@@ -239,7 +239,7 @@ async function antreanModal() {
       if (H[k] && H[k].box === it.box_no) { H[k] = { box: Math.max(0, (it.box_no ?? 1) - 1), to: Number(it.depth_from) || 0 }; localStorage.setItem("coreHist", JSON.stringify(H)); } }
     await qDel(it.client_uuid); m.remove(); antreanModal(); cekAntreLama(); if (typeof render === "function") render(); }));
 }
-const APP_VERSION = "2026-11-28.134";
+const APP_VERSION = "2026-11-28.136";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -3061,8 +3061,8 @@ function jendelaDok(judul, ukuran = "A4") {
     if (window._lapDL) { const b = L.querySelector("[data-xl]"); b.style.display = ""; b.onclick = () => window._lapDL(); } };
   return { document: { open() { buf = ""; }, write(h) { buf += h; }, close() { tampil(); }, get body() { return { set innerHTML(h) { buf = `<html><body>${h}</body></html>`; tampil(); } }; } }, close: tutup };
 }
-async function printDDR(id) {
-  const w = jendelaDok("DDR", "A4");
+async function printDDR(id, opsi = {}) {
+  const w = opsi.w ?? jendelaDok("DDR", "A4");
   const { data: d } = await sb.from("ddr").select("*").eq("id", id).single();
   const { data: sg } = await sb.from("ddr_signature").select("*").eq("ddr_id", id);
   const [a, b] = shiftWindow(d.report_date, d.shift);
@@ -3416,13 +3416,54 @@ const CSS_LAPAKHIR = `.cv{position:relative;height:262mm;overflow:hidden;backgro
  .kg{font-style:italic;font-size:10.5px;margin:2px 0 10px;text-align:justify} .ok{color:#1E7A4F;font-weight:700} .blm{color:#9A6700;font-weight:700}`;
 const PIN_SVG = `<svg width="11" height="14" viewBox="0 0 11 14"><path d="M5.5 0C2.5 0 0 2.4 0 5.4 0 9.3 5.5 14 5.5 14S11 9.3 11 5.4C11 2.4 8.5 0 5.5 0z" fill="#1E78E6"/><circle cx="5.5" cy="5.3" r="2" fill="#fff"/></svg>`;
 // panel foto (a)(b)(c)… sejajar dengan strip geotag; stempel bawaan foto aplikasi dipotong (stempel:true)
-function panelFoto(items, tinggi = 210) {
+function panelFoto(items, tinggi = 210, mulai = 0) {
   if (!items.length) return "";
-  return `<div class="pnl">${items.map((it, i) => `<div class="pf" style="height:${tinggi}px;flex:${it.lebar ?? 1}"><img src="${esc(it.url)}" style="height:${it.stempel ? 118 : 100}%"><span class="pl">(${String.fromCharCode(97 + i)})</span>${it.lat != null ? `<span class="pp2">${PIN_SVG}</span>` : ""}
+  return `<div class="pnl">${items.map((it, i) => `<div class="pf" style="height:${tinggi}px;flex:${it.lebar ?? 1}"><img src="${esc(it.url)}" style="height:${it.stempel ? 118 : 100}%"><span class="pl">(${String.fromCharCode(97 + mulai + i)})</span>${it.lat != null ? `<span class="pp2">${PIN_SVG}</span>` : ""}
     <div class="pg"><b>${esc(it.l1)}</b>${it.lat != null ? `<br>${esc(dmsTxt(it.lat, "LU", "LS"))}&nbsp; ${esc(dmsTxt(it.lon, "BT", "BB"))}${it.acc != null ? ` ±${Math.round(it.acc)} m` : ""}${it.ket ? ` · ${esc(it.ket)}` : ""}` : ""}</div></div>`).join("")}</div>`;
 }
-const JENIS_FOTO = { P2H: "pemeriksaan harian rig (P2H) sebelum operasi", MULAI_BOR: "pemboran dimulai", PERBAIKAN: "perbaikan alat di lokasi", TAMBAH_STANG: "penambahan stang bor", SELESAI_BOR: "pemboran selesai (EOH)", FOTO_DRILL_PAD: "lokasi setelah selesai, lubang diamankan dan diberi patok", FOTO_PATOK: "patok titik bor", RUN: "core hasil run", LAINNYA: "kegiatan di lokasi", MASUK: "kru tiba di lokasi", PINDAH_TITIK: "pindah titik" };
+const JENIS_FOTO = { P2H: "pemeriksaan harian rig (P2H) sebelum operasi", MULAI_BOR: "pemboran dimulai", PERBAIKAN: "perbaikan alat di lokasi", TAMBAH_STANG: "penambahan stang bor", SELESAI_BOR: "pemboran selesai (EOH)", FOTO_DRILL_PAD: "lokasi setelah selesai, lubang diamankan dan diberi patok", FOTO_PATOK: "patok titik bor", RUN: "core hasil run", LAINNYA: "kegiatan di lokasi", MASUK: "kru tiba di lokasi", KELUAR: "kru meninggalkan lokasi (akhir shift)", PINDAH_TITIK: "pindah titik (rig dibongkar dan dipindahkan)" };
 const tglJam = (t) => { try { const d = new Date(t); return d.toLocaleDateString("id-ID", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Asia/Jakarta" }) + " " + d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }) + " WIB"; } catch { return ""; } };
+// v.135: dokumentasi per kegiatan — setiap jenis kegiatan lapangan dengan panel foto (a)–(d) dan uraian
+const KEG_DOK = [
+  { k: "mob", judul: "Mobilisasi harian kru ke lokasi pemboran", jenis: ["MASUK", "KELUAR"], max: 4,
+    teks: (n, D) => `Setiap hari kru berangkat dari camp menuju lokasi pemboran dengan kendaraan dan dilanjutkan berjalan kaki pada jalur yang tidak dapat dilalui kendaraan. Saat tiba di lokasi, kru mengambil foto masuk (absen lokasi) dengan APD lengkap, dan pada akhir shift mengambil foto keluar sebelum meninggalkan lokasi. Selama periode laporan tercatat ${n.MASUK ?? 0} foto masuk dan ${n.KELUAR ?? 0} foto keluar ${D}.` },
+  { k: "p2h", judul: "Pemeriksaan harian rig (P2H)", jenis: ["P2H"], max: 4,
+    teks: (n, D) => `Sebelum mesin dihidupkan, operator melakukan Pemeriksaan Harian (P2H) terhadap kondisi mesin, pompa air, sistem hidrolik, wire line, rem dan tali pengikat, kelengkapan APD, APAR dan kotak P3K. Hasil pemeriksaan dicatat pada form P2H aplikasi beserta foto bergeotag; temuan yang mengganggu keselamatan diperbaiki terlebih dahulu sebelum operasi dimulai. Tercatat ${n.P2H ?? 0} pemeriksaan P2H ${D}.` },
+  { k: "pindah", judul: "Pindah titik (traveling rig)", jenis: ["PINDAH_TITIK"], max: 4,
+    teks: (n, D) => `Setelah satu lubang selesai, rig dibongkar menjadi beberapa bagian (mesin, menara, pompa, stang dan peralatan pendukung) lalu dipindahkan ke titik berikutnya secara manual oleh kru melalui jalur rintisan. Di titik baru, rig dirakit kembali, diratakan (leveling) dan diposisikan tepat di atas patok. Kegiatan pindah titik tercatat ${n.PINDAH_TITIK ?? 0} kali ${D}.` },
+  { k: "patok", judul: "Penentuan titik dan patok bor", jenis: ["FOTO_PATOK"], max: 4,
+    teks: (n, D) => `Titik bor ditentukan di lapangan berdasarkan koordinat rencana menggunakan GPS, kemudian diberi patok kayu yang bertuliskan Hole ID. Posisi patok dicocokkan dengan koordinat rencana di aplikasi; bila titik harus digeser karena kondisi lapangan (lereng curam, akses atau vegetasi besar), alasan pergeseran dicatat. Foto patok titik bor tercatat pada ${n.FOTO_PATOK ?? 0} titik ${D}.` },
+  { k: "bor", judul: "Kegiatan pemboran dan pengambilan core", jenis: ["MULAI_BOR", "TAMBAH_STANG", "RUN"], max: 4,
+    teks: (n, D) => `Pemboran dilakukan dengan unit bor MD sistem conventional coring single tube ukuran HQ. Pemboran dimulai setelah rig dinyatakan layak pada P2H; setiap kali panjang stang terpakai, kru menambah stang bor, dan core diangkat per run untuk diukur panjangnya lalu disusun berurutan di core box. Setiap tahapan didokumentasikan dengan foto bergeotag: ${n.MULAI_BOR ?? 0} foto mulai bor, ${n.TAMBAH_STANG ?? 0} foto penambahan stang dan ${n.RUN ?? 0} foto core hasil run ${D}.` },
+  { k: "perbaikan", judul: "Perbaikan alat di lokasi", jenis: ["PERBAIKAN"], max: 4,
+    teks: (n, D) => `Kerusakan alat yang terjadi selama operasi ditangani langsung di lokasi oleh mekanik/operator dengan mesin dimatikan, dan waktu perbaikan dicatat sebagai jam standby perbaikan pada DDR. Tercatat ${n.PERBAIKAN ?? 0} kejadian perbaikan ${D}.` },
+  { k: "selesai", judul: "Penyelesaian lubang dan pengamanan drill pad", jenis: ["SELESAI_BOR", "FOTO_DRILL_PAD"], max: 4,
+    teks: (n, D) => `Setelah lubang mencapai batuan dasar (EOH) atau dihentikan (STB), kedalaman akhir dicatat, casing dicabut, lubang ditutup dan diberi patok akhir bertuliskan Hole ID serta kedalaman. Area drill pad dibersihkan dari sampah, ceceran oli dan sisa material sebelum rig dipindahkan. Tercatat ${n.SELESAI_BOR ?? 0} foto selesai bor dan ${n.FOTO_DRILL_PAD ?? 0} foto drill pad setelah pengamanan ${D}.` },
+  { k: "lain", judul: "Kegiatan pendukung lainnya", jenis: ["LAINNYA"], max: 4,
+    teks: (n, D) => `Kegiatan pendukung lain di lokasi, seperti pembersihan jalur, pengangkutan air dan peralatan, serta koordinasi kru, didokumentasikan sebagai kegiatan lainnya; tercatat ${n.LAINNYA ?? 0} foto ${D}.` },
+];
+async function fotoDokumentasi(st, LB) {
+  const bh = new Set(LB.map((x) => x.bhid)), sel = "id,rig,bhid,event_type,photo_path,lat,lon,gps_accuracy_m,captured_at";
+  const [a, b] = await Promise.all([sb.from("drill_event").select(sel).not("photo_path", "is", null).gte("captured_at", st.from).lte("captured_at", st.to + "T23:59:59").order("captured_at").limit(2000),
+    sb.from("p2h_check").select("id,rig,photo_path,lat,lon,gps_accuracy_m,captured_at").not("photo_path", "is", null).gte("captured_at", st.from).lte("captured_at", st.to + "T23:59:59").order("captured_at").limit(500)]);
+  const all = [...(a.data ?? []).filter((e) => !e.bhid || bh.has(e.bhid)), ...(b.data ?? []).map((p) => ({ ...p, event_type: "P2H" }))];
+  const pilih = (xs, max) => { // sebar: beda lubang/rig & waktu, utamakan GPS akurat
+    const skor = (x) => (x.gps_accuracy_m == null ? 60 : Math.min(+x.gps_accuracy_m, 999)); const out = [], pakai = new Set();
+    const jenisU = [...new Set(xs.map((x) => x.event_type))];
+    for (let r = 0; out.length < max && r < 6; r++) for (const j of jenisU) { if (out.length >= max) break;
+      const c = xs.filter((x) => x.event_type === j && !out.includes(x)).sort((p, q) => (pakai.has(p.bhid ?? p.rig) - pakai.has(q.bhid ?? q.rig)) || skor(p) - skor(q))[0];
+      if (c) { out.push(c); pakai.add(c.bhid ?? c.rig); } }
+    return out.sort((p, q) => String(p.captured_at).localeCompare(String(q.captured_at))); };
+  const grup = KEG_DOK.map((K) => { const xs = all.filter((x) => K.jenis.includes(x.event_type)); return { ...K, xs, foto: pilih(xs, K.max) }; }).filter((g) => g.xs.length);
+  const U = await signedUrls("progress-photos", grup.flatMap((g) => g.foto.map((x) => x.photo_path)));
+  const tglP = (t) => new Date(t).toLocaleDateString("id-ID", { day: "numeric", month: "long", timeZone: "Asia/Jakarta" });
+  return grup.map((g) => { const n = {}; for (const x of g.xs) n[x.event_type] = (n[x.event_type] ?? 0) + 1;
+    const lub = [...new Set(g.xs.map((x) => x.bhid).filter(Boolean))].sort(), rig = [...new Set(g.xs.map((x) => x.rig).filter(Boolean))].sort();
+    const D = `pada ${lub.length ? `${lub.length} lubang (${lub.join(", ")})` : `${rig.join(" dan ")}`} antara ${tglP(g.xs[0].captured_at)} dan ${tglP(g.xs.at(-1).captured_at)}`;
+    const foto = g.foto.filter((x) => U[x.photo_path]).map((x) => ({ url: U[x.photo_path], stempel: true, l1: `${x.bhid ?? x.rig ?? ""} · ${tglJam(x.captured_at)}`, lat: x.lat, lon: x.lon, acc: x.gps_accuracy_m,
+      cap: `${(JENIS_FOTO[x.event_type] ?? x.event_type).replace(/^./, (c) => c.toUpperCase())}${x.bhid ? `, ${x.bhid}` : ""}${x.rig ? ` (${x.rig})` : ""}, ${tglJam(x.captured_at)}` }));
+    return { ...g, n, teks: g.teks(n, D), foto }; });
+}
 // foto kegiatan: pilihan di Naskah laporan (e:<id drill_event> / p:<id p2h>) atau otomatis satu per jenis
 async function fotoKegiatanLaporan(PJ, st) {
   const pil = PJ?.laporan?.foto_kegiatan ?? [], idE = pil.filter((x) => x.startsWith("e:")).map((x) => x.slice(2)), idP = pil.filter((x) => x.startsWith("p:")).map((x) => x.slice(2));
@@ -3551,7 +3592,7 @@ async function depanLaporanAkhir({ PJ, N, st, LB, HR, W, extra }) {
 const SKRIP_PENOMORAN = `<script>(function(){if(document.body.dataset.nomor)return;document.body.dataset.nomor=1;var rom={I:1,II:2,III:3,IV:4,V:5,VI:6,VII:7,VIII:8,IX:9,X:10};var isi=document.getElementById("isi");if(!isi)return;var bab="",nt={},ng={},nl={},T=[],G=[],L=[],H=[],k=0;
 function teks(e){return (e.textContent||"").replace(/\\s+/g," ").trim()}function id(e){if(!e.id)e.id="h"+(++k);return e.id}
 var hs=isi.querySelectorAll("h2.bab, h2, h3, table, .fig, .ctb, .cgb, .clp");var judulTerakhir="",sec="",K={};function kunci(t,k,lb){if(k&&!K[t+":"+k])K[t+":"+k]=lb}function sumber(tb){var n=tb.nextElementSibling;if(!(n&&n.classList&&(n.classList.contains("sb")||/^Sumber|^Rumus|^Catatan|^SELESAI/.test(n.textContent||"")))){var s=document.createElement("p");s.className="sb";s.textContent="Sumber: database aplikasi X-Terra.";tb.parentNode.insertBefore(s,tb.nextSibling)}}
-for(var i=0;i<hs.length;i++){var e=hs[i];if(e.closest(".cv")||e.closest(".fig")&&!e.classList.contains("fig"))continue;
+for(var i=0;i<hs.length;i++){var e=hs[i];if(e.closest(".dkL"))continue;if(e.closest(".cv")||e.closest(".fig")&&!e.classList.contains("fig"))continue;
  if(e.matches("h2.bab")){var t=teks(e),m=t.match(/^BAB\\s+([IVX]+|\\d+)\\s+(.*)$/i),ml=t.match(/^LAMPIRAN\\s+([A-Z])\\b[.\\s]*(.*)$/i);
   if(m){bab=String(rom[m[1].toUpperCase()]||m[1]);e.innerHTML="BAB "+bab+"<br>"+m[2].toUpperCase();H.push([1,"BAB "+bab+"  "+m[2].toUpperCase(),id(e)]);}
   else if(ml){bab=ml[1].toUpperCase();H.push([1,"LAMPIRAN "+bab+"  "+ml[2].toUpperCase(),id(e)]);L.push([1,"LAMPIRAN "+bab+"  "+ml[2].toUpperCase(),id(e)]);}
@@ -3649,25 +3690,66 @@ async function babAkhirLaporan({ PJ, st, LB, HR, mCum }) {
   const st5 = [[sel.length >= tl && nLog >= sel.length, `${sel.length}/${tl} titik selesai; Form Logging lengkap ${nLog}/${sel.length}`], [sel.length && baOk >= sel.length, `BA stop bor FINAL ${baOk}/${sel.length} titik`],
     [conto && nTerima >= conto, `${nTerima}/${conto} conto diterima (${nKirim} dikirim)`], [sel.length && nLog >= sel.length && ncore > 0, `logging ${nLog}/${sel.length} titik · foto core ${ncore}`], [bastp, bastp ? "BASTP ditandatangani" : "menunggu BASTP"]];
   const krit = String(N.kriteria ?? "").split(/\n+/).filter((x) => x.trim());
-  const [FK, FC, LA] = await Promise.all([fotoKegiatanLaporan(PJ, st).catch(() => []), fotoCoreLaporan(PJ, LB).catch(() => []), urlDokumen(PJ?.laporan?.lampiran_iup ?? [])]);
+  const [FK, FC, LA, DK] = await Promise.all([fotoKegiatanLaporan(PJ, st).catch(() => []), fotoCoreLaporan(PJ, LB).catch(() => []), urlDokumen(PJ?.laporan?.lampiran_iup ?? []), fotoDokumentasi(st, LB).catch(() => [])]);
   const capL = (xs) => xs.map((x, i) => `(${String.fromCharCode(97 + i)}) ${x.cap}`).join("; ");
+  const pnl22 = (xs, m) => (xs.length <= 2 ? panelFoto(xs, 260, m) : panelFoto(xs.slice(0, 2), 230, m) + (xs.length === 3 ? panelFoto(xs.slice(2, 3), 230, m + 2).replace(/<\/div>$/, '<div style="flex:1"></div></div>') : panelFoto(xs.slice(2, 4), 230, m + 2)));
   const iv = `<h2>4.14 Status deliverables SOW</h2><p class="nar">Status penyerahan ${DLV.length} deliverables sesuai SOW dirangkum pada [[T:4.14]]. Status diperbarui otomatis dari data aplikasi; butir bertanda kuning perlu dilengkapi sebelum laporan akhir.</p><table><tr><th>No</th><th>Deliverable</th><th>Status</th></tr>${DLV.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r[0])}</td><td>${tanda(r[1])}</td></tr>`).join("")}</table>
-    <h2>4.15 Dokumentasi pekerjaan</h2><p>${tanda(N.ket_foto)}</p>${FK.length || FC.length ? `<p class="nar">${FK.length ? "Penerapan K3 di lokasi pemboran ditunjukkan pada [[G:4.15]]" : ""}${FK.length && FC.length ? ", sedangkan " : ""}${FC.length ? "dokumentasi core box ditunjukkan pada [[G:core]]" : ""}. Setiap foto dilengkapi tanggal, jam dan koordinat GPS saat pengambilan.</p>` : ""}
-    ${FK.length ? `${panelFoto(FK, 200)}<p class="cgb">Penerapan K3 selama kegiatan pemboran: ${esc(capL(FK))}. Sumber: foto bergeotag aplikasi X-Terra.</p>` : "<p>Belum ada foto kegiatan pada periode ini.</p>"}
-    ${FC.length ? `${panelFoto(FC, 230)}<p class="cgb" data-key="core">Dokumentasi core box dengan papan identitas dan pita ukur: ${esc(capL(FC))}. Sumber: foto core aplikasi X-Terra; koordinat dari collar lubang.</p>` : ""}`;
+    <h2>4.15 Dokumentasi pekerjaan</h2><p>${tanda(N.ket_foto)}</p><p class="nar">Seluruh tahapan kegiatan lapangan didokumentasikan dengan foto bergeotag dari aplikasi X-Terra. Setiap foto memuat Hole ID atau rig, tanggal dan jam pengambilan, serta koordinat GPS dengan perkiraan akurasinya, sehingga dapat ditelusuri kembali ke catatan DDR dan Form Logging. Dokumentasi disajikan per jenis kegiatan, dimulai dari penerapan K3, mobilisasi harian, pemeriksaan rig, pindah titik, pematokan, pemboran, sampai penyelesaian lubang dan core box.</p>
+    ${FK.length ? `<h3>4.15.1 Penerapan K3 di lokasi pemboran</h3><p class="nar">Penerapan K3 di lokasi pemboran ditunjukkan pada [[G:dok-k3]]: kru menggunakan APD (helm, sepatu keselamatan, rompi, sarung tangan) selama bekerja, area kerja dibatasi, dan alat keselamatan tersedia di lokasi.</p>${pnl22(FK, 0)}<p class="cgb" data-key="dok-k3">Penerapan K3 selama kegiatan pemboran: ${esc(capL(FK))}. Sumber: foto bergeotag aplikasi X-Terra.</p>` : ""}
+    ${DK.map((g, i) => `<h3>4.15.${i + (FK.length ? 2 : 1)} ${esc(g.judul)}</h3><p class="nar">${esc(g.teks)}${g.foto.length ? ` Contoh dokumentasi ditunjukkan pada [[G:dok-${g.k}]].` : ""}</p>${g.foto.length ? `${pnl22(g.foto, 0)}<p class="cgb" data-key="dok-${g.k}">${esc(g.judul)}: ${esc(capL(g.foto))}. Sumber: foto bergeotag aplikasi X-Terra.</p>` : ""}`).join("")}
+    ${!FK.length && !DK.length ? "<p>Belum ada foto kegiatan pada periode ini.</p>" : ""}
+    ${FC.length ? `<h3>4.15.${DK.length + (FK.length ? 2 : 1)} Dokumentasi core box</h3><p class="nar">Core dari setiap run disusun berurutan di core box berlabel, dilengkapi papan identitas (Hole ID, nomor kotak, interval kedalaman) dan pita ukur, kemudian difoto dalam keadaan utuh dan setelah dibelah sebelum diambil conto ([[G:core]]).</p>${panelFoto(FC, 230)}<p class="cgb" data-key="core">Dokumentasi core box dengan papan identitas dan pita ukur: ${esc(capL(FC))}. Sumber: foto core aplikasi X-Terra; koordinat dari collar lubang.</p>` : ""}`;
   const vi = `<h3>Kriteria penerimaan pekerjaan</h3><table><tr><th>Kriteria</th><th>Status</th></tr>${krit.map((k, i) => { const s = st5[i]; return `<tr><td>${tanda(k)}</td><td>${s ? `<span class="${s[0] ? "ok" : "blm"}">${s[0] ? "✓ terpenuhi" : "○ belum"}</span> · ${esc(s[1])}` : "–"}</td></tr>`; }).join("")}</table>`;
   // lampiran: A SK IUP (bila diunggah), lalu data titik bor dan daftar conto dari database
   let col2 = [], smp = [];
   try { const [c1, c2] = await Promise.all([bh.length ? sb.from("v_dh_collar").select("holeid,east,north,rl,depth,start_date,stop_date,coord_source").in("holeid", bh) : { data: [] },
     sel.length ? sb.from("v_sample_qc").select("sample_no,bhid,depth_from,depth_to,core_length,core_recovery,geozone_id,geolithcode_id_1").in("bhid", sel.map((x) => x.bhid)).order("bhid").order("depth_from").limit(5000) : { data: [] }]); col2 = c1.data ?? []; smp = c2.data ?? []; } catch {}
+  const LD = await lampiranDokumen(st, LB).catch(() => ({ ddr: [], ba: [], bt: [] }));
   const GU2 = await gambarURL(PJ).catch(() => ({})), GL = GBR.filter(([k]) => GU2[k]).map(([k, j]) => [GU2[k], `${j} (format A3)`]);
-  const huruf = "ABCDEFG"; let nl = 0; const judulL = (t) => `<h2 class="bab halbaru">LAMPIRAN ${huruf[nl++]}. ${esc(t)}</h2>`, C2 = Object.fromEntries(col2.map((c) => [c.holeid, c]));
+  const huruf = "ABCDEFGHIJ"; let nl = 0; const judulL = (t) => `<h2 class="bab halbaru">LAMPIRAN ${huruf[nl++]}. ${esc(t)}</h2>`, C2 = Object.fromEntries(col2.map((c) => [c.holeid, c]));
   const lamp = (LA.length ? `${judulL(`SK IUP ${String(N.pemilik_iup).toUpperCase()}`)}${LA.map((u, i) => `<div style="break-inside:avoid;text-align:center"><img src="${esc(u)}" style="max-width:100%;max-height:230mm;border:1px solid #ccc"><p class="clp">Salinan SK IUP ${esc(N.pemilik_iup)}, halaman ${i + 1}</p></div>`).join("")}` : "")
     + (GL.length ? `${judulL("PETA-PETA")}${GL.map(([u, j]) => `<div style="break-inside:avoid;text-align:center"><img src="${esc(u)}" style="max-width:100%;border:1px solid #ccc"><p class="clp">${esc(j)}</p></div>`).join("")}` : "")
     + `${judulL("DATA TITIK BOR")}<p class="ctb">Koordinat collar, kedalaman dan status titik bor</p><table><tr><th>Hole ID</th><th>Rig</th><th>Status</th><th>X UTM (m)</th><th>Y UTM (m)</th><th>Elevasi (m)</th><th>Kedalaman (m)</th><th>Mulai</th><th>Selesai</th><th>Sumber koordinat</th></tr>${LB.map((x) => { const c = C2[x.bhid] ?? {};
       return `<tr><td>${esc(x.bhid)}</td><td>${esc(x.rig ?? "")}</td><td>${esc(LABEL_STATUS[x.status] ?? x.status)}</td><td>${c.east != null ? f1(c.east, 2) : "–"}</td><td>${c.north != null ? f1(c.north, 2) : "–"}</td><td>${c.rl != null ? f1(c.rl, 1) : "–"}</td><td>${x.kedalaman != null ? f1(x.kedalaman, 2) : "–"}</td><td>${esc(String(c.start_date ?? "").slice(0, 10))}</td><td>${esc(String(c.stop_date ?? "").slice(0, 10))}</td><td>${esc(c.coord_source ?? (x.sumber_posisi === "RENCANA" ? "rencana" : ""))}</td></tr>`; }).join("")}</table>`
-    + (smp.length ? `${judulL("DAFTAR CONTO")}<p class="ctb">Daftar interval dan nomor conto titik bor yang selesai</p><table><tr><th>No. conto</th><th>Hole ID</th><th>Dari (m)</th><th>Sampai (m)</th><th>Core (m)</th><th>Recovery (%)</th><th>Zona</th><th>Litologi</th></tr>${smp.map((s) => `<tr><td>${esc(s.sample_no)}</td><td>${esc(s.bhid)}</td><td>${f1(s.depth_from, 2)}</td><td>${f1(s.depth_to, 2)}</td><td>${f1(s.core_length, 2)}</td><td>${f1(s.core_recovery, 1)}</td><td>${esc(s.geozone_id ?? "")}</td><td>${esc(s.geolithcode_id_1 ?? "")}</td></tr>`).join("")}</table>` : "");
+    + (smp.length ? `${judulL("DAFTAR CONTO")}<p class="ctb">Daftar interval dan nomor conto titik bor yang selesai</p><table><tr><th>No. conto</th><th>Hole ID</th><th>Dari (m)</th><th>Sampai (m)</th><th>Core (m)</th><th>Recovery (%)</th><th>Zona</th><th>Litologi</th></tr>${smp.map((s) => `<tr><td>${esc(s.sample_no)}</td><td>${esc(s.bhid)}</td><td>${f1(s.depth_from, 2)}</td><td>${f1(s.depth_to, 2)}</td><td>${f1(s.core_length, 2)}</td><td>${f1(s.core_recovery, 1)}</td><td>${esc(s.geozone_id ?? "")}</td><td>${esc(s.geolithcode_id_1 ?? "")}</td></tr>`).join("")}</table>` : "")
+    + `${judulL("DRILLING DAILY REPORT (DDR)")}${LD.ddr.length ? `<p>Drilling Daily Report setiap rig dan shift selama periode laporan (${LD.ddr.length} lembar), disusun dari aplikasi X-Terra beserta tanda tangan driller, wellsite geologist dan client representative.</p>${LD.ddr.map((x, i) => `<div class="dkW"${i ? ' style="break-before:page"' : ""}>${x.html}<p class="clp">${esc(x.cap)}</p></div>`).join("")}` : "<p>Belum ada DDR pada periode ini.</p>"}`
+    + `${judulL("BERITA ACARA STOP BOR")}${LD.ba.length ? `<p>Berita acara stop bor untuk setiap titik yang telah selesai (${LD.ba.length} titik), termasuk lampiran dokumentasi titik.</p>${LD.ba.map((x, i) => `<div class="dkW"${i ? ' style="break-before:page"' : ""}>${x.html}<p class="clp">${esc(x.cap)}</p></div>`).join("")}` : "<p>Belum ada berita acara stop bor.</p>"}`
+    + `${judulL("BERITA ACARA SERAH TERIMA PEKERJAAN (BASTP)")}${LD.bt.length ? LD.bt.map((x, i) => `<div class="dkW"${i ? ' style="break-before:page"' : ""}>${x.html}<p class="clp">${esc(x.cap)}</p></div>`).join("") : "<p>BASTP diterbitkan setelah seluruh titik bor selesai dan diterima oleh pemberi kerja, dan akan dilampirkan pada laporan akhir.</p>"}`;
   return { iv, vi, lamp };
+}
+// v.135: dokumen (DDR / BA stop bor / BASTP) ditangkap sebagai HTML lalu disisipkan ke lampiran laporan dengan CSS terkurung
+function penangkapDok() { let buf = "", ok; const hasil = new Promise((r) => (ok = r));
+  return { w: { document: { open() { buf = ""; }, write(h) { buf += h; }, close() { ok(buf); }, get body() { return { set innerHTML(h) { ok(`<html><body>${h}</body></html>`); } }; } }, close() {} }, hasil }; }
+function kurungCSS(css, sc) { // awali setiap selektor dengan sc; body → sc
+  let out = "", i = 0; const n = css.length;
+  while (i < n) { const b = css.indexOf("{", i); if (b < 0) break; const head = css.slice(i, b).trim();
+    let d = 1, j = b + 1; while (j < n && d) { if (css[j] === "{") d++; else if (css[j] === "}") d--; j++; } const body = css.slice(b + 1, j - 1);
+    if (head.startsWith("@media")) out += `${head}{${kurungCSS(body, sc)}}`;
+    else if (head.startsWith("@")) { if (!/^@page/.test(head)) out += `${head}{${body}}`; }
+    else out += head.split(",").map((x) => { x = x.trim(); return /^(body|html)\b/.test(x) ? x.replace(/^(body|html)/, sc) : `${sc} ${x}`; }).join(",") + `{${body}}`;
+    i = j; }
+  return out; }
+async function dokumenLampiran(fn, a4p) {
+  const P = penangkapDok(); fn(P.w).catch(() => P.w.document.close());
+  const buf = await Promise.race([P.hasil, new Promise((r) => setTimeout(() => r(""), 25000))]); if (!buf) return null;
+  const doc = new DOMParser().parseFromString(buf, "text/html"), css = [...doc.querySelectorAll("style")].map((x) => x.textContent).join("\n");
+  doc.querySelectorAll(".bar0,.bar,script,link,button").forEach((x) => x.remove());
+  let html = doc.body.innerHTML;
+  if (a4p) { const host = document.createElement("div"); host.style.cssText = "position:fixed;left:-30000px;top:0;width:210mm;background:#fff"; document.body.appendChild(host);
+    const sh = host.attachShadow({ mode: "open" }); sh.innerHTML = `<style>${css.replace(/@page\s*\{[^}]*\}/g, "").replace(/\bbody\b/g, ".dok-body")}</style><div class="dok-body">${html}</div>`;
+    try { await paginasiA4(sh); html = sh.querySelector(".halaman")?.outerHTML ?? html; } catch {} host.remove(); }
+  const sc = `.dk${Math.random().toString(36).slice(2, 8)}`;
+  return { html: `<style>${kurungCSS(css, sc)}${a4p ? "" : `${sc}{zoom:.6;width:1000px;background:#fff}`}${sc} .hal{zoom:.74;box-shadow:none!important;margin:0 auto 4mm!important;border:1px solid #bbb;break-after:page;page-break-after:always}${sc} .hal:last-child{break-after:auto}</style><div class="dkL ${sc.slice(1)}">${html}</div>` }; }
+async function lampiranDokumen(st, LB) {
+  const bh = LB.map((x) => x.bhid), rig = [...new Set(LB.map((x) => x.rig).filter(Boolean))];
+  const aman = async (q) => { try { return (await q).data ?? []; } catch { return []; } };
+  const [D, B] = await Promise.all([aman(sb.from("ddr").select("id,rig,report_date,shift,status").gte("report_date", st.from).lte("report_date", st.to).order("report_date").order("rig").order("shift")),
+    aman(sb.from("berita_acara").select("*").order("created_at"))]);
+  const DD = D.filter((d) => !rig.length || rig.includes(d.rig)), BS = B.filter((b) => b.jenis === "BA_STOP" && bh.includes(b.bhid ?? b.isi?.bhid)).sort((a, b) => String(a.bhid).localeCompare(String(b.bhid))), BT = B.filter((b) => b.jenis === "BASTP");
+  const ddr = []; for (const d of DD) { const x = await dokumenLampiran((w) => printDDR(d.id, { w }), false); if (x) ddr.push({ ...x, cap: `DDR ${d.rig}, ${d.report_date}, shift ${d.shift === "MALAM" ? "malam" : "siang"}${d.status === "SIGNED" ? "" : " (draf)"}` }); }
+  const ba = []; for (const b of BS) { const x = await dokumenLampiran((w) => cetakBA(b.id, { r: b, w }), true); if (x) ba.push({ ...x, cap: `Berita acara stop bor ${b.bhid ?? b.isi?.bhid}${b.nomor ? `, nomor ${b.nomor}` : ""}${b.status === "FINAL" ? "" : " (draf)"}` }); }
+  const bt = []; for (const b of BT) { const x = await dokumenLampiran((w) => cetakBA(b.id, { r: b, w }), true); if (x) bt.push({ ...x, cap: `BASTP${b.nomor ? ` nomor ${b.nomor}` : ""}, periode ${b.dari ?? ""} s/d ${b.sampai ?? ""}${b.status === "FINAL" ? "" : " (draf)"}` }); }
+  return { ddr, ba, bt };
 }
 // catatan logging untuk laporan (lempung/pasir → indikasi sedimen, swelling)
 async function catatanLoggingHTML(bh) {
@@ -7952,13 +8034,13 @@ async function ttdKlienDaftar(el) {
 async function cetakBA(id, opsi = {}) {
   const r0 = opsi.r ?? (await sb.from("berita_acara").select("*").eq("id", id).single()).data; if (!r0) return alert("Berita acara tidak ditemukan");
   const r = r0; const I = { ...(r.isi ?? {}) }, bast = r.jenis === "BASTP"; // v.91: penanda tangan sudah terkunci, tidak ditanya lagi saat cetak
-  if (!bast && r.status !== "FINAL" && isStaff()) { try { await sb.rpc("ttd_ba_wellsite", { p_ba: r.id }); } catch {} } // v.92: TTD wellsite otomatis dari TTD terdaftar
+  if (!opsi.w && !bast && r.status !== "FINAL" && isStaff()) { try { await sb.rpc("ttd_ba_wellsite", { p_ba: r.id }); } catch {} } // v.92: TTD wellsite otomatis dari TTD terdaftar
   const { data: SG } = await sb.from("ba_signature").select("slot,signer_name,signer_title,signature_path,method,signed_at").eq("ba_id", r.id);
   const SU = await signedUrls("signatures", (SG ?? []).map((g) => g.signature_path)).catch(() => ({}));
   const ttdG = (slot) => { const g = (SG ?? []).find((x) => x.slot === slot), u = g && SU[g.signature_path]; return u ? `<img src="${esc(u)}" alt="">` : `<div class="kosong"></div>`; };
   const ttdT = (slot) => { const g = (SG ?? []).find((x) => x.slot === slot); return g ? `<span class="te">TTD elektronik ${esc(fmtT(new Date(g.signed_at)))}</span>` : ""; };
   if (r.status !== "FINAL") { I.penerima = SITE_REP.nama; I.penerima_jabatan = SITE_REP.jabatan; I.penerima_pt = KOP.pemberi; }
-  const w = jendelaDok(bast ? "BASTP" : `BA stop bor ${r.bhid}`, "A4P");
+  const w = opsi.w ?? jendelaDok(bast ? "BASTP" : `BA stop bor ${r.bhid}`, "A4P");
   // v.60: LAMPIRAN foto — halaman baru (mulai dari atas kertas) setelah tanda tangan: foto patok, foto selesai bor, foto pengerjaan, foto core box.
   // BA stop bor: titik itu; BASTP: tiap titik dalam tabel, masing-masing mulai di halaman baru.
   const lampiranTitik = async (bh, no) => {
