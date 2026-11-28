@@ -154,7 +154,7 @@ export async function pdfDDR(d: any, sig: any[], ttdBytes: Record<string, Uint8A
     k.bungkus(ket, k.f, 6.5, lb - 8).slice(0, 3).forEach((ln, j) => k.pg.drawText(ln, { x: x + 4, y: y0 - 96 - j * 8, size: 6.5, font: k.f, color: ABU }));
   });
   k.y = y0 - h - 10;
-  k.teks(`Dokumen elektronik database TGEP (X-Terra) - ID ${d.id} - dibuat ${jamWIB(d.created_at)} WIB - PDF dibuat otomatis ${jamWIB(new Date())} WIB. Foto aktivitas hari ini ada di folder yang sama.`, { sz: 6.5, i: true, warna: ABU });
+  k.teks(`Dokumen elektronik database T-Grap (X-Terra) - ID ${d.id} - dibuat ${jamWIB(d.created_at)} WIB - PDF dibuat otomatis ${jamWIB(new Date())} WIB. Foto aktivitas hari ini ada di folder yang sama.`, { sz: 6.5, i: true, warna: ABU });
   return await doc.save();
 }
 
