@@ -239,7 +239,7 @@ async function antreanModal() {
       if (H[k] && H[k].box === it.box_no) { H[k] = { box: Math.max(0, (it.box_no ?? 1) - 1), to: Number(it.depth_from) || 0 }; localStorage.setItem("coreHist", JSON.stringify(H)); } }
     await qDel(it.client_uuid); m.remove(); antreanModal(); cekAntreLama(); if (typeof render === "function") render(); }));
 }
-const APP_VERSION = "2026-11-29.139";
+const APP_VERSION = "2026-11-29.140";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -4181,7 +4181,7 @@ function petaA3Dialog(L, mode = {}) {
     ${mode.tampilan ? `<p class="muted" style="font-size:12px;margin:2px 0 6px">Isi peta mengikuti tampilan di layar: latar ${({ sat: "citra satelit", osm: "peta jalan OSM", none: "tanpa latar" })[mode.tampilan.basemap] ?? ""}, lapisan yang dicentang, status lubang yang tampil${mode.tampilan.vis.hs ? ", bayangan relief" : ""}${mode.tampilan.vis.kontur ? ", kontur" : ""}. Ubah lewat tombol Lapisan sebelum mengekspor.</p>` : ""}
     <label ${mode.tampilan ? 'style="display:none"' : ""}>Bayangan relief (hillshade)</label><select data-k="hillshade" ${mode.tampilan ? 'style="display:none"' : ""}><option value="ya" ${S.hillshade !== "tidak" ? "selected" : ""}>Tampilkan (kesan 3D)</option><option value="tidak" ${S.hillshade === "tidak" ? "selected" : ""}>Tidak</option></select></div>
     ${f("lampiran", "Keterangan lampiran")}<div class="row"><div>${f("nomor", "Nomor")}</div><div>${f("tanggal", "Tanggal")}</div></div>
-    <div class="row"><div>${f("kota", "Kota (tanda tangan)", "mis. Luwuk")}</div><div>${f("jabatan", "Jabatan penandatangan")}</div></div>${f("nama", "Nama penandatangan", me?.full_name ?? "")}
+    <div class="row"><div>${f("kota", "Kota (tanda tangan)", "mis. Bungku Utara")}</div><div>${f("jabatan", "Jabatan penandatangan")}</div></div>${f("nama", "Nama penandatangan", me?.full_name ?? "")}
     <label>Dasar / sumber tambahan (satu per baris, opsional)</label><textarea data-k="dasar" rows="3" placeholder="mis. SK IUP OP No. ...">${esc(S.dasar)}</textarea>
     <label>Catatan</label><textarea data-k="catatan" rows="3">${esc(S.catatan)}</textarea>
     <p class="err" id="pae"></p><p class="muted" id="pap"></p><div class="row"><button class="sec" id="pab">Batal</button><button class="sec" id="pav">Pratinjau</button><button id="pak">⬇ Unduh PDF A3</button></div>`);
@@ -7833,8 +7833,8 @@ async function baView(v) {
     if ($("#baEd")?.querySelector("#eaN")) $("#baEd").innerHTML = ""; toast("🗑 Berita acara dihapus"); daftar(); };
   const prof = (await sb.from("signature_profile").select("full_name,title").eq("user_id", session.user.id).maybeSingle()).data;
   const ttdAwal = (jenis, b) => jenis === "BASTP"
-    ? { direktur: KOP.direktur, direktur_jabatan: KOP.jabatanDir, penerima: SITE_REP.nama, penerima_jabatan: SITE_REP.jabatan, penerima_pt: KOP.pemberi, tempat: "Luwuk", tanggal: todayWIB() }
-    : { geologist: WSG[b] ?? prof?.full_name ?? me?.full_name ?? "", geologist_jabatan: "Wellsite Geologist", penerima: SITE_REP.nama, penerima_jabatan: SITE_REP.jabatan, penerima_pt: KOP.pemberi, tempat: "Luwuk", tanggal: todayWIB() };
+    ? { direktur: KOP.direktur, direktur_jabatan: KOP.jabatanDir, penerima: SITE_REP.nama, penerima_jabatan: SITE_REP.jabatan, penerima_pt: KOP.pemberi, tempat: "Bungku Utara", tanggal: todayWIB() }
+    : { geologist: WSG[b] ?? prof?.full_name ?? me?.full_name ?? "", geologist_jabatan: "Wellsite Geologist", penerima: SITE_REP.nama, penerima_jabatan: SITE_REP.jabatan, penerima_pt: KOP.pemberi, tempat: "Bungku Utara", tanggal: todayWIB() };
   $("#baBuat").onclick = async () => { const b = $("#baB").value; if (!b) return;
     const isi = { ...ringkas(b), ...ttdAwal("BA_STOP", b), catatan: "", pernyataan: "Pada hari ini telah dilakukan pemberhentian pemboran (stop bor) pada titik tersebut di atas dengan rincian sebagai berikut. Berita acara ini dibuat dengan sebenarnya untuk dipergunakan sebagaimana mestinya." };
     const { data, error } = await sb.from("berita_acara").insert({ jenis: "BA_STOP", nomor: nomor("BA_STOP", b), bhid: b, isi }).select("id").single(); if (error) return ($("#baE").textContent = error.message);
