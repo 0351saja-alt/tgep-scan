@@ -239,7 +239,7 @@ async function antreanModal() {
       if (H[k] && H[k].box === it.box_no) { H[k] = { box: Math.max(0, (it.box_no ?? 1) - 1), to: Number(it.depth_from) || 0 }; localStorage.setItem("coreHist", JSON.stringify(H)); } }
     await qDel(it.client_uuid); m.remove(); antreanModal(); cekAntreLama(); if (typeof render === "function") render(); }));
 }
-const APP_VERSION = "2026-11-29.145";
+const APP_VERSION = "2026-11-29.146";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -3338,7 +3338,7 @@ function computeKPI(days, tm, cu, holes) {
 const NASKAH = [
   ["pemberi", "Pemberi kerja", "PT Nusa Prima Gemilang", 1],
   ["pemilik_iup", "Pemegang IUP", "PT Luwuk Gas Sejati", 1],
-  ["kontrak", "Nomor & tanggal kontrak / SPK", "[lengkapi: nomor dan tanggal kontrak/SPK]", 1],
+  ["kontrak", "Dasar pekerjaan (nomor & tanggal kontrak / SPK / PO)", "[lengkapi: nomor dan tanggal kontrak/SPK]", 1],
   ["penyusun", "Lembar kontrol: disusun oleh (Nama — Jabatan)", "[lengkapi: nama] — Geologist", 1],
   ["pemeriksa", "Lembar kontrol: diperiksa oleh (Nama — Jabatan)", "[lengkapi: nama] — [lengkapi: jabatan]", 1],
   ["latar", "1.1 Latar belakang", "Pemegang IUP merencanakan pemboran eksplorasi untuk memperoleh informasi bawah permukaan, karakteristik litologi dan profil pelapukan sebagai data pendukung evaluasi potensi sumber daya nikel laterit. Pemberi kerja menetapkan lingkup pekerjaan dalam Scope of Work (SOW), dan PT Terra Grapindo Eco Prima (T-Grap) melaksanakan pemboran inti, logging geologi serta pengambilan conto sesuai SOW tersebut."],
@@ -3440,6 +3440,140 @@ function panelFoto(items, tinggi = 210, mulai = 0) {
 }
 const JENIS_FOTO = { P2H: "pemeriksaan harian rig (P2H) sebelum operasi", MULAI_BOR: "pemboran dimulai", PERBAIKAN: "perbaikan alat di lokasi", TAMBAH_STANG: "penambahan stang bor", SELESAI_BOR: "pemboran selesai (EOH)", FOTO_DRILL_PAD: "lokasi setelah selesai, lubang diamankan dan diberi patok", FOTO_PATOK: "patok titik bor", RUN: "core hasil run", LAINNYA: "kegiatan di lokasi", MASUK: "kru tiba di lokasi", KELUAR: "kru meninggalkan lokasi (akhir shift)", PINDAH_TITIK: "pindah titik (rig dibongkar dan dipindahkan)" };
 const tglJam = (t) => { try { const d = new Date(t); return d.toLocaleDateString("id-ID", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Asia/Jakarta" }) + " " + d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }) + " WIB"; } catch { return ""; } };
+// v.146: unduh laporan sebagai Word (.docx) — dibuat langsung di HP/browser dari laporan yang sama (grafik & panel foto dijadikan gambar,
+// teks, judul, tabel dan keterangan tetap bisa disunting; daftar isi/tabel/gambar/lampiran berupa field Word yang diperbarui saat dibuka).
+async function laporanWord(st, kabar = () => {}) {
+  if (!online()) return alert("Unduh Word perlu sinyal internet.");
+  const { docx: D, htmlToImage: H } = await import("./vendor/wordlib.mjs");
+  kabar("Menyusun laporan…");
+  const fr = document.createElement("iframe"); fr.style.cssText = "position:fixed;left:-20000px;top:0;width:1000px;height:1400px;border:0;background:#fff"; document.body.appendChild(fr);
+  try {
+    await laporanProgres({ ...st, wadah: fr.contentWindow });
+    const doc = fr.contentDocument, tunggu = (ms) => new Promise((r) => setTimeout(r, ms));
+    for (let i = 0; i < 60 && !doc.body?.dataset.nomor; i++) await tunggu(250);
+    await Promise.all([...doc.images].map((im) => (im.complete ? 0 : new Promise((r) => { im.onload = im.onerror = r; setTimeout(r, 15000); }))));
+    await tunggu(400);
+    const TW = 586, MAXH = 860; // lebar teks (px @96dpi, 155 mm) dan tinggi gambar maksimum
+    const b64 = (u) => { const s = atob(u.split(",")[1]); const a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; };
+    const ukur = (w, h, maxW = TW, maxH = MAXH) => { const k = Math.min(maxW / w, maxH / h, 1.6); return { width: Math.round(w * k), height: Math.round(h * k) }; };
+    const gambarEl = async (el, jpg = false) => { const r = el.getBoundingClientRect(); if (r.width < 4 || r.height < 4) return null;
+      const o = { pixelRatio: jpg ? 1.6 : 2, backgroundColor: "#ffffff", skipFonts: true, cacheBust: false, quality: 0.82, imagePlaceholder: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=" };
+      const u = await (jpg ? H.toJpeg(el, o) : H.toPng(el, o)).catch(() => null); if (!u) return null;
+      return { data: b64(u), type: jpg ? "jpg" : "png", w: r.width, h: r.height }; };
+    const gambarImg = async (im) => { try { const bl = await (await fetch(im.currentSrc || im.src)).blob(); const ab = new Uint8Array(await bl.arrayBuffer());
+      const t = /png/.test(bl.type) ? "png" : /gif/.test(bl.type) ? "gif" : "jpg"; return { data: ab, type: t, w: im.naturalWidth || 800, h: im.naturalHeight || 600 }; } catch { return null; } };
+    const potongTinggi = async (g, tinggiHal) => { // potong gambar tinggi (DDR) menjadi beberapa lembar
+      const im = new Image(); im.src = URL.createObjectURL(new Blob([g.data], { type: g.type === "jpg" ? "image/jpeg" : "image/png" })); await im.decode();
+      const out = [], ph = Math.round(im.naturalWidth * tinggiHal); for (let y = 0; y < im.naturalHeight - 10; y += ph) { const c = document.createElement("canvas"); c.width = im.naturalWidth; c.height = Math.min(ph, im.naturalHeight - y);
+        c.getContext("2d").drawImage(im, 0, -y); out.push({ data: b64(c.toDataURL("image/jpeg", 0.82)), type: "jpg", w: c.width / 1.6, h: c.height / 1.6 }); } return out; };
+    const pImg = (g, o = {}) => new D.Paragraph({ alignment: D.AlignmentType.CENTER, keepNext: !!o.keepNext, spacing: { before: 60, after: 60, line: 240, lineRule: D.LineRuleType.AUTO }, children: [new D.ImageRun({ type: g.type ?? "png", data: g.data, transformation: ukur(g.w, g.h, o.maxW, o.maxH) })] });
+    // ---- teks inline → TextRun
+    const runs = (node, gaya = {}) => { const out = [];
+      for (const c of node.childNodes) {
+        if (c.nodeType === 3) { const t = c.textContent.replace(/\s+/g, " "); if (t) out.push(new D.TextRun({ text: t, ...gaya })); continue; }
+        if (c.nodeType !== 1) continue; const tg = c.tagName;
+        if (tg === "BR") { out.push(new D.TextRun({ text: "", break: 1 })); continue; }
+        if (["STYLE", "SCRIPT", "SVG", "IMG", "BUTTON"].includes(tg)) continue;
+        const g2 = { ...gaya }; if (tg === "B" || tg === "STRONG" || tg === "TH") g2.bold = true; if (tg === "I" || tg === "EM") g2.italics = true; if (tg === "MARK") g2.highlight = "yellow";
+        if (tg === "SUP") g2.superScript = true; if (tg === "SUB") g2.subScript = true; if (tg === "SMALL") g2.size = 18;
+        out.push(...runs(c, g2)); }
+      return out; };
+    const teksBersih = (el) => el.textContent.replace(/\s+/g, " ").trim();
+    // ---- tabel
+    const tabel = (t) => { const rows = [...t.rows]; if (!rows.length) return null;
+      const nKol = Math.max(...rows.map((r) => [...r.cells].reduce((s, c) => s + (c.colSpan || 1), 0)));
+      const bobot = Array(nKol).fill(4); for (const r of rows) { let i = 0; for (const c of r.cells) { const sp = c.colSpan || 1; if (sp === 1 && i < nKol) { const t2 = teksBersih(c), wl = Math.max(0, ...t2.split(" ").map((w) => w.length)); bobot[i] = Math.max(bobot[i], Math.min(c.tagName === "TH" ? 9 : 18, t2.length <= 11 ? t2.length : wl) * 1.4, Math.min(t2.length, 45) * 0.7); } i += sp; } }
+      const tot = bobot.reduce((a, b) => a + b, 0), lebar = bobot.map((b) => Math.round((8787 * b) / tot)), garis = { style: D.BorderStyle.SINGLE, size: 4, color: "8C8C8C" };
+      const kepala = (r) => [...r.cells].every((c) => c.tagName === "TH");
+      return new D.Table({ width: { size: 8787, type: D.WidthType.DXA }, columnWidths: lebar, borders: { top: garis, bottom: garis, left: garis, right: garis, insideHorizontal: garis, insideVertical: garis },
+        rows: rows.map((r) => { const h = kepala(r); let i = 0;
+          return new D.TableRow({ tableHeader: h, cantSplit: true, children: [...r.cells].map((c) => { const sp = c.colSpan || 1, w = lebar.slice(i, i + sp).reduce((a, b) => a + b, 0); i += sp;
+            return new D.TableCell({ columnSpan: sp > 1 ? sp : undefined, width: { size: w, type: D.WidthType.DXA }, verticalAlign: h ? D.VerticalAlign.CENTER : D.VerticalAlign.TOP,
+              shading: c.tagName === "TH" ? { type: D.ShadingType.CLEAR, color: "auto", fill: h ? "D9E5DC" : "EEF3EF" } : undefined, margins: { left: 60, right: 60, top: 20, bottom: 20 },
+              children: [new D.Paragraph({ alignment: h ? D.AlignmentType.CENTER : D.AlignmentType.LEFT, spacing: { before: 0, after: 0 }, children: runs(c, { size: h ? 17 : 19, bold: c.tagName === "TH" || undefined }) })] }); }) }); }) }); };
+    // ---- telusuri isi laporan
+    const out = { depan: [], isi: [] }; let sampul = null, ke = out.depan; const toc = (judul, o) => new D.TableOfContents(judul, { hyperlink: true, ...o });
+    const PAR = (el, o = {}) => new D.Paragraph({ children: runs(el), ...o });
+    const caption = (el, gaya) => { const b = el.querySelector("b"), lbl = b ? teksBersih(b) : "", sisa = teksBersih(el).slice(lbl.length).trim();
+      const st2 = /^Lampiran /.test(lbl) ? "KeteranganLampiran" : gaya; return new D.Paragraph({ style: st2, children: [new D.TextRun({ text: lbl, bold: true }), new D.TextRun({ text: st2 === "KeteranganTabel" ? " " : "\t" }), new D.TextRun(sisa)] }); };
+    let nEl = 0; const totalEl = doc.querySelectorAll("#isi > *, .depan > *").length || 1;
+    const jalan = async (el, dalamDepan) => {
+      for (const c of [...el.children]) {
+        const tg = c.tagName, cl = c.classList; if (["STYLE", "SCRIPT", "BUTTON", "LINK"].includes(tg) || cl.contains("bar")) continue;
+        if (cl.contains("sampul")) { const cv = c.querySelector(".cv"); if (cv) { const s0 = cv.style.cssText; cv.style.cssText += ";width:794px;height:1123px;border-radius:0;padding:60px 60px 46px"; sampul = await gambarEl(cv, true); cv.style.cssText = s0; } continue; }
+        if (cl.contains("depan")) { ke = out.depan; await jalan(c, true); continue; }
+        if (c.id === "isi") { ke = out.isi; await jalan(c, false); continue; }
+        if (++nEl % 5 === 0) kabar(`Menyusun Word… ${Math.min(99, Math.round((100 * nEl) / totalEl))} %`);
+        if (tg === "H2" && cl.contains("bab")) { const lamp = /^LAMPIRAN/.test(teksBersih(c));
+          ke.push(new D.Paragraph({ style: lamp ? "JudulLampiran" : undefined, heading: lamp ? undefined : D.HeadingLevel.HEADING_1, pageBreakBefore: true, alignment: D.AlignmentType.CENTER, children: runs(c) })); continue; }
+        if (tg === "H2") { ke.push(new D.Paragraph({ heading: D.HeadingLevel.HEADING_2, children: runs(c) })); continue; }
+        if (tg === "H3" || tg === "H4") { ke.push(dalamDepan ? new D.Paragraph({ spacing: { before: 160, after: 60 }, keepNext: true, children: runs(c, { bold: true }) }) : new D.Paragraph({ heading: D.HeadingLevel.HEADING_3, children: runs(c) })); continue; }
+        if (tg === "OL" && c.id === "dIsi") { ke.push(toc("Daftar Isi", { headingStyleRange: "1-3", stylesWithLevels: [new D.StyleLevel("Judul Lampiran", 1)] })); continue; }
+        if (tg === "OL" && c.id === "dTabel") { ke.push(toc("Daftar Tabel", { stylesWithLevels: [new D.StyleLevel("Keterangan Tabel", 1)] })); continue; }
+        if (tg === "OL" && c.id === "dGambar") { ke.push(toc("Daftar Gambar", { stylesWithLevels: [new D.StyleLevel("Keterangan Gambar", 1)] })); continue; }
+        if (tg === "OL" && c.id === "dLamp") { ke.push(toc("Daftar Lampiran", { stylesWithLevels: [new D.StyleLevel("Judul Lampiran", 1), new D.StyleLevel("Keterangan Lampiran", 2)] })); continue; }
+        if (tg === "UL" || tg === "OL") { for (const li of c.querySelectorAll(":scope > li")) ke.push(new D.Paragraph({ bullet: { level: 0 }, spacing: { after: 40 }, children: runs(li) })); continue; }
+        if (tg === "TABLE") { const t = tabel(c); if (t) { ke.push(t); ke.push(new D.Paragraph({ spacing: { after: 0 }, children: [] })); } continue; }
+        if (cl.contains("cgb")) { ke.push(caption(c, "KeteranganGambar")); continue; }
+        if (cl.contains("ctb")) { ke.push(caption(c, "KeteranganTabel")); continue; }
+        if (cl.contains("sb")) { ke.push(PAR(c, { style: "Sumber" })); continue; }
+        if (cl.contains("dkW") || cl.contains("dkL")) { const dk = cl.contains("dkL") ? c : c.querySelector(".dkL");
+          if (dk) { const hal = [...dk.querySelectorAll(".hal")];
+            if (hal.length) for (const h of hal) { const z = h.style.zoom; h.style.zoom = "1"; const g = await gambarEl(h, true); h.style.zoom = z; if (g) ke.push(pImg(g, { maxH: 880 })); }
+            else { const z = dk.style.zoom; dk.style.zoom = "1"; const g = await gambarEl(dk, true); dk.style.zoom = z; if (g) for (const p of await potongTinggi(g, 1.38)) ke.push(pImg(p, { maxH: 880 })); } }
+          for (const p of c.querySelectorAll(":scope > p")) ke.push(p.classList.contains("cgb") ? caption(p, "KeteranganGambar") : PAR(p)); continue; }
+        if (cl.contains("fig") && cl.contains("peta")) { const im = c.querySelector("img"); const g = im && (await gambarImg(im)); if (g) ke.push(pImg(g, { keepNext: true })); continue; }
+        if (cl.contains("fig") || cl.contains("pnl") || tg === "svg" || tg === "SVG" || cl.contains("cv")) { const g = await gambarEl(c, cl.contains("pnl")); if (g) ke.push(pImg(g, { keepNext: true })); continue; }
+        if (tg === "DIV") { const imgs = c.querySelectorAll(":scope > img");
+          if (imgs.length) { for (const im of imgs) { const g = await gambarImg(im); if (g) ke.push(pImg(g, { maxH: 820, keepNext: true })); } for (const p of c.querySelectorAll(":scope > p")) ke.push(p.classList.contains("cgb") ? caption(p, "KeteranganGambar") : PAR(p)); continue; }
+          if (c.querySelector("svg,canvas")) { const g = await gambarEl(c); if (g) ke.push(pImg(g)); continue; }
+          if ([...c.children].some((x) => /^(P|H\d|TABLE|DIV|UL|OL)$/.test(x.tagName))) { await jalan(c, dalamDepan); continue; }
+          if (teksBersih(c)) ke.push(PAR(c)); continue; }
+        if (tg === "IMG") { const g = await gambarImg(c); if (g) ke.push(pImg(g)); continue; }
+        if (tg === "P" || tg === "SMALL") { if (!teksBersih(c)) continue; ke.push(PAR(c, cl.contains("kg") ? { style: "Catatan" } : {})); continue; }
+        if (teksBersih(c)) ke.push(PAR(c));
+      } };
+    await jalan(doc.body, false);
+    kabar("Mengemas file Word…");
+    const css = [...doc.querySelectorAll("style")].map((s) => s.textContent).join("\n"), ambilK = (k) => (css.match(new RegExp(`@${k}\\{content:"([^"]*)"`))?.[1] ?? "").split("\\A");
+    const [kiri1, kiri2] = ambilK("top-left"), [kanan1, kanan2] = ambilK("top-right");
+    const tab = [{ type: D.TabStopType.RIGHT, position: 8787 }], hd = (a, b, bold, border) => new D.Paragraph({ tabStops: tab, spacing: { after: 0 }, border: border ? { bottom: { style: D.BorderStyle.SINGLE, size: 6, color: "1E9E69", space: 4 } } : undefined,
+      children: [new D.TextRun({ text: a ?? "", bold, size: 15, font: "Cambria", color: "444444" }), new D.TextRun({ text: "\t" }), new D.TextRun({ text: b ?? "", bold, size: 15, font: "Cambria", color: "1E7A4F" })] });
+    const header = new D.Header({ children: [hd(kiri1, kanan1, true), hd(kiri2, kanan2, false, true)] });
+    const footer = new D.Footer({ children: [new D.Paragraph({ alignment: D.AlignmentType.CENTER, border: { top: { style: D.BorderStyle.SINGLE, size: 4, color: "1E9E69", space: 4 } }, children: [new D.TextRun({ children: [D.PageNumber.CURRENT], size: 18 })] })] });
+    const hal = { size: { width: 11906, height: 16838 }, margin: { top: 1701, right: 1418, bottom: 1418, left: 1701, header: 709, footer: 709 } };
+    const sections = [];
+    if (sampul) sections.push({ properties: { page: { size: hal.size, margin: { top: 0, right: 0, bottom: 0, left: 0, header: 0, footer: 0 } } }, children: [new D.Paragraph({ children: [new D.ImageRun({ type: sampul.type, data: sampul.data, transformation: { width: 794, height: 1123 },
+      floating: { horizontalPosition: { relative: D.HorizontalPositionRelativeFrom.PAGE, offset: 0 }, verticalPosition: { relative: D.VerticalPositionRelativeFrom.PAGE, offset: 0 }, behindDocument: true, allowOverlap: true } })] })] });
+    sections.push({ properties: { page: { ...hal, pageNumbers: { start: 1, formatType: D.NumberFormat.LOWER_ROMAN } } }, headers: { default: header }, footers: { default: footer }, children: out.depan.length ? out.depan : [new D.Paragraph("")] });
+    sections.push({ properties: { page: { ...hal, pageNumbers: { start: 1, formatType: D.NumberFormat.DECIMAL } } }, headers: { default: header }, footers: { default: footer }, children: out.isi });
+    const C = "Cambria", hitam = "000000";
+    const dok = new D.Document({ creator: "X-Terra · " + KOP.pt, title: "Laporan Kegiatan Pemboran", features: { updateFields: true },
+      numbering: { config: [] },
+      styles: { default: { document: { run: { font: C, size: 22, color: hitam }, paragraph: { spacing: { after: 120, line: 276, lineRule: D.LineRuleType.AUTO }, alignment: D.AlignmentType.JUSTIFIED } },
+          heading1: { run: { font: C, size: 28, bold: true, color: hitam }, paragraph: { alignment: D.AlignmentType.CENTER, spacing: { before: 0, after: 360 }, keepNext: true } },
+          heading2: { run: { font: C, size: 26, bold: true, color: hitam }, paragraph: { spacing: { before: 280, after: 120 }, keepNext: true } },
+          heading3: { run: { font: C, size: 23, bold: true, color: hitam }, paragraph: { spacing: { before: 200, after: 80 }, keepNext: true } } },
+        paragraphStyles: [
+          { id: "JudulLampiran", name: "Judul Lampiran", basedOn: "Heading1", next: "Normal", quickFormat: true, run: { font: C, size: 28, bold: true, color: hitam }, paragraph: { alignment: D.AlignmentType.CENTER, outlineLevel: 0, spacing: { before: 0, after: 360 } } },
+          { id: "KeteranganGambar", name: "Keterangan Gambar", basedOn: "Normal", quickFormat: true, run: { size: 20 }, paragraph: { indent: { left: 1361, hanging: 1361 }, tabStops: [{ type: D.TabStopType.LEFT, position: 1361 }], spacing: { before: 40, after: 240 } } },
+          { id: "KeteranganTabel", name: "Keterangan Tabel", basedOn: "Normal", quickFormat: true, run: { size: 21 }, paragraph: { alignment: D.AlignmentType.CENTER, keepNext: true, spacing: { before: 200, after: 80 } } },
+          { id: "KeteranganLampiran", name: "Keterangan Lampiran", basedOn: "Normal", quickFormat: true, run: { size: 20 }, paragraph: { alignment: D.AlignmentType.CENTER, spacing: { before: 60, after: 240 } } },
+          { id: "Sumber", name: "Sumber", basedOn: "Normal", run: { size: 18, italics: true, color: "444444" }, paragraph: { alignment: D.AlignmentType.LEFT, spacing: { before: 40, after: 200 } } },
+          { id: "Catatan", name: "Catatan", basedOn: "Normal", run: { size: 20, italics: true }, paragraph: { spacing: { after: 160 } } }] },
+      sections });
+    let blob = await D.Packer.toBlob(dok);
+    try { // rapikan paket: tanpa entri folder (agar bisa dibuka lewat OneDrive/Drive), tanpa fontTable yatim & highlightCs
+      await muatJS("vendor/jszip.min.js", () => window.JSZip); const z0 = await JSZip.loadAsync(blob), z = new JSZip();
+      for (const [n, f] of Object.entries(z0.files)) { if (f.dir || n === "word/fontTable.xml") continue; let d = await f.async(/\.(xml|rels)$/.test(n) ? "string" : "uint8array");
+        if (n === "word/document.xml") d = d.replace(/<w:highlightCs [^>]*\/>/g, ""); if (n === "[Content_Types].xml") d = d.replace(/<Override PartName="\/word\/fontTable\.xml"[^>]*\/>/, "");
+        z.file(n, d, { createFolders: false }); }
+      blob = await z.generateAsync({ type: "blob", compression: "DEFLATE", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }); } catch (e) { console.warn("rapikan docx", e); }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `Laporan_Pemboran_${st.proj || "T-Grap"}_${st.from}_${st.to}.docx`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 60000);
+    kabar(`✓ File Word diunduh (${(blob.size / 1048576).toFixed(1)} MB). Buka di Microsoft Word; bila diminta, pilih "Ya" untuk memperbarui daftar isi.`);
+    return blob;
+  } finally { fr.remove(); }
+}
 // v.137: menu 📄 Laporan — satu tempat untuk laporan kegiatan pemboran: kelengkapan, naskah, pratinjau dan cetak PDF
 async function laporanView(v) {
   const tok = (laporanView.tok = (laporanView.tok ?? 0) + 1), basi = () => tok !== laporanView.tok || tab !== "lapor";
@@ -3455,6 +3589,7 @@ async function laporanView(v) {
       <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:10px">
         <button id="lBuka" style="flex:1 1 200px">📄 Buka laporan lengkap (simpan PDF)</button>
         <button id="lPra" class="sec" style="flex:1 1 160px">👁️ Pratinjau di halaman ini</button>
+        <button id="lWord" class="sec" style="flex:1 1 180px">📝 Unduh Word (.docx)</button>
         <button id="lPres" class="sec" style="flex:1 1 140px">📊 Presentasi 16:9</button>
         ${staf ? `<button id="lNas" class="sec" style="flex:1 1 140px">✍️ Naskah laporan</button>` : ""}</div></div>
     <div class="card"><h2 style="margin-top:0">Kelengkapan laporan</h2><div id="lCek" class="muted">Memeriksa…</div></div>
@@ -3466,6 +3601,8 @@ async function laporanView(v) {
     sessionStorage.setItem("lapor", JSON.stringify({ from: s.from, to: s.to, rig: s.rig })); sessionStorage.setItem("filterProyek", s.proj); if (!s.from) s.from = await awalProyek(); return s; };
   $("#lBuka").onclick = async () => laporanProgres(await ambil());
   $("#lPres").onclick = async () => laporanProgres({ ...(await ambil()), slide: true });
+  $("#lWord").onclick = async () => { const b = $("#lWord"), t0 = b.textContent; b.disabled = true; let info = $("#lWInfo"); if (!info) { info = document.createElement("p"); info.id = "lWInfo"; info.className = "muted"; info.style.cssText = "margin:8px 0 0;font-size:13px"; b.parentNode.after(info); }
+    try { await laporanWord(await ambil(), (t) => { info.textContent = t; }); } catch (e) { info.textContent = "Gagal membuat Word: " + e.message; console.error(e); } finally { b.disabled = false; b.textContent = t0; } };
   if ($("#lNas")) $("#lNas").onclick = () => (code() ? naskahLaporan(code()).then(() => {}) : alert("Pilih proyek dulu."));
   $("#lTut").onclick = () => { $("#lPraC").style.display = "none"; $("#lFr").src = "about:blank"; };
   $("#lCetak").onclick = () => { try { $("#lFr").contentWindow.print(); } catch {} };
@@ -3757,7 +3894,7 @@ async function babAwalLaporan({ PJ, st, LB, HR, prof, T }) {
     ${await depanLaporanAkhir({ PJ, N, st, LB, HR, W, extra: { mBor: meter } })}<div id="isi">
     <h2 class="bab halbaru">BAB I PENDAHULUAN</h2><h3>1.1 Latar belakang</h3>${par(N.latar)}<h3>1.2 Maksud dan tujuan</h3>${daftar(N.tujuan)}
     <h3>1.3 Lokasi dan koordinat wilayah IUP</h3>${par(N.lokasi)}${await gbr("gbr_kesampaian", "", "Peta kesampaian daerah dan rute darat menuju wilayah IUP")}${wiupHTML}
-    <h3>1.4 Lingkup pekerjaan</h3><p>Pemberi kerja: <b>${tanda(N.pemberi)}</b> · pelaksana: <b>${KOP.pt}</b> · kontrak: ${tanda(N.kontrak)}.</p>${daftar(N.sow, false)}
+    <h3>1.4 Lingkup pekerjaan</h3><p>Pemberi kerja: <b>${tanda(N.pemberi)}</b> · pelaksana: <b>${KOP.pt}</b> · dasar pekerjaan: ${tanda(N.kontrak)}.</p>${daftar(N.sow, false)}
     <h3>1.5 Spesifikasi teknis SOW dan pelaksanaan</h3><p class="nar">Ketentuan teknis SOW dan pelaksanaannya sampai ${esc(tglP(st.to))} dibandingkan pada [[T:1.5]]. Kolom pelaksanaan dihitung otomatis dari database setiap laporan dibuat.</p>${tb(["Parameter", "Ketentuan SOW", `Pelaksanaan s.d. ${tglP(st.to)}`], barisPipa(N.sow_spek).map(([a, b]) => [a, b ?? "", pelaksanaan(a ?? "")]))}${par(N.alasan_unit)}
     <h3>1.6 Jadwal pelaksanaan</h3><p class="nar">Rencana jadwal SOW dan realisasinya disajikan pada [[T:1.6]].</p>${tb(["Tahapan", "Rencana SOW", "Pelaksanaan"], jadwal)}${!semua && estHari ? `<p>Dengan produktivitas saat ini (±${f1(laju)} m/hari), sisa ${sisaTitik} titik diperkirakan selesai dalam ±${estHari} hari kerja.</p>` : ""}
     <h3>1.7 Tanggung jawab para pihak</h3>${daftar(N.tanggungjawab, false)}<h3>1.8 Sistem pelaporan</h3>${daftar(N.pelaporan, false)}
