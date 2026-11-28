@@ -239,7 +239,7 @@ async function antreanModal() {
       if (H[k] && H[k].box === it.box_no) { H[k] = { box: Math.max(0, (it.box_no ?? 1) - 1), to: Number(it.depth_from) || 0 }; localStorage.setItem("coreHist", JSON.stringify(H)); } }
     await qDel(it.client_uuid); m.remove(); antreanModal(); cekAntreLama(); if (typeof render === "function") render(); }));
 }
-const APP_VERSION = "2026-11-29.141";
+const APP_VERSION = "2026-11-29.142";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -3068,6 +3068,14 @@ async function rasioFoto(urls) {
     im.onload = () => { clearTimeout(t); if (im.naturalHeight) R[u] = im.naturalWidth / im.naturalHeight; ok(); }; im.onerror = () => { clearTimeout(t); ok(); }; im.src = u; })));
   return R; }
 const potret = (R, u) => R[u] != null && R[u] < 0.95;
+// v.142: susun foto per baris rata (justified) — tinggi foto sama dalam satu baris, lebar mengikuti rasio sehingga tidak ada ruang kosong;
+// portrait otomatis lebih sempit/kecil. cap = jumlah rasio per baris (mis. 2 foto landscape 4:3 → 2,67).
+function barisFoto(xs, rasio, cap, cls = "fr") {
+  const R = (x) => Math.min(1.8, Math.max(0.56, rasio(x) ?? 4 / 3)), rows = []; let cur = [], sum = 0;
+  for (const x of xs) { const r = R(x); if (cur.length && sum + r > cap * 1.12) { rows.push([cur, sum]); cur = []; sum = 0; } cur.push([x, r]); sum += r; }
+  if (cur.length) rows.push([cur, sum]);
+  if (rows.length > 1) { const [a, ta] = rows.at(-1), [b, tb] = rows.at(-2); if (ta < cap * 0.75 && ta + tb <= cap * 1.5) rows.splice(-2, 2, [[...b, ...a], ta + tb]); } // baris terakhir pendek digabung ke baris sebelumnya
+  return (isi) => rows.map(([c, t], i) => `<div class="${cls}">${c.map(([x, r]) => `<div style="flex:${r.toFixed(3)} 1 0;min-width:0">${isi(x, r)}</div>`).join("")}${i === rows.length - 1 && t < cap * 0.88 ? `<div style="flex:${(cap - t).toFixed(3)} 1 0"></div>` : ""}</div>`).join(""); }
 async function printDDR(id, opsi = {}) {
   const w = opsi.w ?? jendelaDok("DDR", "A4");
   const { data: d } = await sb.from("ddr").select("*").eq("id", id).single();
@@ -3085,7 +3093,7 @@ async function printDDR(id, opsi = {}) {
   const cons = (d.consumables ?? []).filter((c) => !(isClient() && BARANG_BBM.test(`${c.item} ${c.kategori}`))), cats = [...new Set(cons.map((c) => c.kategori))];
   w.document.open(); w.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>DDR ${esc(d.rig)} ${esc(d.report_date)} ${d.shift === "PAGI" ? "Day" : "Night"}</title>
   <style>body{font-family:Arial,sans-serif;font-size:11px;margin:16px;color:#111} h1{font-size:17px;margin:0} p{text-align:justify;hyphens:auto} h3{margin:10px 0 2px;font-size:12px} table{border-collapse:collapse;width:100%;margin:4px 0} td,th{border:1px solid #888;padding:3px 5px;text-align:left} th{background:#e6efe9}
-  .g{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:6px} .g img{width:100%;aspect-ratio:4/3;object-fit:cover;object-position:50% 100%;border:1px solid #ccc;display:block} .g.p4{grid-template-columns:repeat(4,1fr)} .g.p4 img{aspect-ratio:3/4} .g small{font-size:10px} .two{display:grid;grid-template-columns:1fr 1fr;gap:10px} @media print{button{display:none}}</style></head><body>
+  .fr{display:flex;gap:6px;margin-bottom:6px;break-inside:avoid} .fr img{width:100%;object-fit:cover;object-position:50% 100%;border:1px solid #ccc;display:block} .fr small{font-size:10px;display:block} .two{display:grid;grid-template-columns:1fr 1fr;gap:10px} @media print{button{display:none}}</style></head><body>
   <button onclick="print()">Cetak / simpan PDF</button>
   <h1>DAILY DRILLING REPORT</h1><div>CLIENT: <b>${esc(d.contractor ?? "")}</b> · status: <b>${d.status === "SIGNED" ? "LENGKAP DITANDATANGANI" : "DRAF"}</b></div>
   <table><tr><th>PROJECT</th><td>${esc(d.project ?? "")}</td><th>DATE</th><td>${esc(d.report_date)}</td><th>DRILLER</th><td>${esc(d.driller_name ?? "")}</td></tr>
@@ -3102,8 +3110,8 @@ async function printDDR(id, opsi = {}) {
   <h3>4. COMMENTS</h3><p>${esc(d.notes ?? "-")}</p>
   <h3>5. SIGNATURE</h3><table><tr>${sigBox("DRILLER")}${sigBox("WELLSITE")}${sigBox("CLIENT")}</tr></table>
   <h3>Lampiran: foto aktivitas bergeotag</h3><table><tr><th>Jam</th><th>Kegiatan</th><th>Kedalaman</th><th>Koordinat</th><th>Catatan cek</th></tr>${(ev ?? []).map((e) => `<tr><td>${T(e.captured_at).slice(-8)}</td><td>${esc(EV[e.event_type])}${e.reason ? " · " + esc(e.reason) : ""}</td><td>${e.event_type === "RUN" ? `${e.depth_from}–${e.depth_to} (core ${e.core_length})` : ""}</td><td>${e.lat ? `${e.lat.toFixed(5)}, ${e.lon.toFixed(5)} ±${e.gps_accuracy_m}m` : "-"}</td><td>${esc(e.flags ?? "")}</td></tr>`).join("")}</table>
-  ${(() => { const F = (ev ?? []).filter((e) => e.photo_path), kot = (e) => `<div><img src="${ph[e.photo_path] ?? ""}"><small>${T(e.captured_at).slice(-8)} · ${esc(EV[e.event_type])}</small></div>`, L = F.filter((e) => !potret(RF, ph[e.photo_path])), P = F.filter((e) => potret(RF, ph[e.photo_path]));
-    return (L.length ? `<div class="g">${L.map(kot).join("")}</div>` : "") + (P.length ? `<div class="g p4">${P.map(kot).join("")}</div>` : ""); })()}
+  ${(() => { const F = (ev ?? []).filter((e) => e.photo_path);
+    return barisFoto(F, (e) => RF[ph[e.photo_path]], 4)((e, r) => `<img src="${ph[e.photo_path] ?? ""}" style="aspect-ratio:${r.toFixed(3)}"><small>${T(e.captured_at).slice(-8)} · ${esc(EV[e.event_type])}</small>`); })()}
   <small>Dokumen elektronik database TGEP · ID ${d.id} · dibuat ${T(d.created_at)} WIB.</small></body></html>`);
   w.document.close();
 }
@@ -8133,8 +8141,8 @@ async function cetakBA(id, opsi = {}) {
     const fe = (e) => `<figure><img src="${u[e.photo_path] ?? ""}" alt=""><figcaption>${esc(EV[e.event_type] ?? e.event_type)} · ${esc(fmtT(new Date(e.captured_at)))}${e.depth_to != null ? ` · ${d2(e.depth_from)}–${d2(e.depth_to)} m` : ""}${e.reason ? " · " + esc(e.reason) : ""}${e.lat != null ? ` · GPS ${(+e.lat).toFixed(6)}, ${(+e.lon).toFixed(6)}${e.gps_accuracy_m != null ? ` ±${fmtD(e.gps_accuracy_m)} m` : ""}` : ""}${u[e.photo_path] ? "" : " · <i>(foto sudah dipindah ke Google Drive)</i>"}</figcaption></figure>`;
     const fc = (c) => { const x = uc[c.preview_path] ?? uc[c.photo_path]; return `<figure><img src="${x ?? ""}" alt="" style="object-fit:contain;background:#f2f2f2"><figcaption>Kotak ${esc(c.box_no ?? "")} · ${esc(c.photo_type ?? "")} · ${d2(c.depth_from)}–${d2(c.depth_to)} m${x ? "" : " · <i>(di Google Drive)</i>"}</figcaption></figure>`; };
     const RF = await rasioFoto([...Object.values(u), ...Object.values(uc)]), urlE = (e) => u[e.photo_path], urlC = (c) => uc[c.preview_path] ?? uc[c.photo_path];
-    const bag = (judul, xs, f, kosong) => { const uf = f === fc ? urlC : urlE, L = xs.filter((x) => !potret(RF, uf(x))), P = xs.filter((x) => potret(RF, uf(x)));
-      return `<h3>${judul}</h3>${xs.length ? (L.length ? `<div class="fg">${L.map(f).join("")}</div>` : "") + (P.length ? `<div class="fg fg3">${P.map(f).join("")}</div>` : "") : `<p class="m">${kosong}</p>`}`; };
+    const bag = (judul, xs, f, kosong) => { const uf = f === fc ? urlC : urlE;
+      return `<h3>${judul}</h3>${xs.length ? barisFoto(xs, (x) => RF[uf(x)], 2.7)((x, r) => f(x).replace("<img ", `<img style="aspect-ratio:${r.toFixed(3)}" `)) : `<p class="m">${kosong}</p>`}`; };
     return `<section class="alir lamp"><h2>LAMPIRAN${no ? " " + no : ""} — DOKUMENTASI TITIK ${esc(bh)}</h2><div class="no">Nomor BA: ${esc(r.nomor ?? "")}</div>
       ${bag("A. Foto drill pad / selesai bor", selesai, fe, "Foto drill pad / selesai bor belum ada di aplikasi.")}${bag("B. Foto aktivitas pemboran", kerja, fe, "Foto aktivitas belum ada di aplikasi.")}
       ${bag("C. Foto patok", patok, fe, "Foto patok belum ada di aplikasi.")}${bag(`D. Foto core box (${C.length})`, C, fc, "Foto core box belum ada di aplikasi.")}</section>`; };
@@ -8184,7 +8192,7 @@ async function cetakBA(id, opsi = {}) {
   .src{box-sizing:border-box;width:210mm;background:#fff;padding:2mm 20mm}
   @media print{.hal{margin:0;box-shadow:none;height:296.5mm;break-after:page;page-break-after:always} .hal:last-child{break-after:auto;page-break-after:auto}}
   h1{text-align:center;font-size:15px;margin:14px 0 2px;text-decoration:underline} .no{text-align:center;margin-bottom:12px} p{text-align:justify;text-justify:inter-word;hyphens:auto;-webkit-hyphens:auto;line-height:1.45} table.p td{text-align:justify} table{border-collapse:collapse;width:100%;margin:6px 0} td,th{border:1px solid #999;padding:4px 6px;text-align:left;vertical-align:top} th{background:#e6efe9} table.d td,table.d th{font-size:10px;padding:3px}
-  .blok{break-inside:avoid;page-break-inside:avoid} ${CSS_TTDT} .ttd{break-inside:avoid;display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:22px;text-align:center} .ttd div{min-height:120px} .sp{height:70px} .nm{font-weight:bold;text-decoration:underline} .m{color:#666} table.p td{border:0;padding:1px 4px} .fg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px} .fg img{width:100%;aspect-ratio:4/3;object-fit:cover;object-position:50% 100%;border:1px solid #ccc;display:block} .fg.fg3{grid-template-columns:repeat(3,1fr)} .fg.fg3 img{aspect-ratio:3/4} figure{margin:0} figcaption{font-size:9.5px;color:#444} .satu .ttd{margin-top:10px} .satu .ttd div{min-height:0} .satu .sp{height:52px} .satu td,.satu th{padding:2px 5px} .satu p{margin:4px 0;line-height:1.35} .satu h3{margin:7px 0 3px} .satu table{margin:3px 0} .lamp h2{text-align:center;font-size:14px;margin:6px 0 2px;text-decoration:underline} .lamp h3{margin:10px 0 4px;font-size:12.5px} .lamp figure{break-inside:avoid;page-break-inside:avoid} .lamp .fg img{height:62mm;object-fit:cover}
+  .blok{break-inside:avoid;page-break-inside:avoid} ${CSS_TTDT} .ttd{break-inside:avoid;display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:22px;text-align:center} .ttd div{min-height:120px} .sp{height:70px} .nm{font-weight:bold;text-decoration:underline} .m{color:#666} table.p td{border:0;padding:1px 4px} .fr{display:flex;gap:8px;margin-bottom:8px;break-inside:avoid} .fr img{width:100%;object-fit:cover;object-position:50% 100%;border:1px solid #ccc;display:block} figure{margin:0} figcaption{font-size:9.5px;color:#444} .satu .ttd{margin-top:10px} .satu .ttd div{min-height:0} .satu .sp{height:52px} .satu td,.satu th{padding:2px 5px} .satu p{margin:4px 0;line-height:1.35} .satu h3{margin:7px 0 3px} .satu table{margin:3px 0} .lamp h2{text-align:center;font-size:14px;margin:6px 0 2px;text-decoration:underline} .lamp h3{margin:10px 0 4px;font-size:12.5px} .lamp figure{break-inside:avoid;page-break-inside:avoid} .lamp .fg img{height:62mm;object-fit:cover}
 
   </style></head><body>
   <div class="src" data-kh="${KOP_HEADER}" data-kf="${KOP_FOOTER}"><section class="alir${bast ? "" : " satu"}"${bast ? "" : ' data-satu="1"'}>
