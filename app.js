@@ -239,7 +239,7 @@ async function antreanModal() {
       if (H[k] && H[k].box === it.box_no) { H[k] = { box: Math.max(0, (it.box_no ?? 1) - 1), to: Number(it.depth_from) || 0 }; localStorage.setItem("coreHist", JSON.stringify(H)); } }
     await qDel(it.client_uuid); m.remove(); antreanModal(); cekAntreLama(); if (typeof render === "function") render(); }));
 }
-const APP_VERSION = "2026-11-29.144";
+const APP_VERSION = "2026-11-29.145";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -3510,21 +3510,21 @@ async function laporanView(v) {
 }
 // v.135: dokumentasi per kegiatan — setiap jenis kegiatan lapangan dengan panel foto (a)–(d) dan uraian
 const KEG_DOK = [
-  { k: "mob", judul: "Mobilisasi harian kru ke lokasi pemboran", jenis: ["MASUK", "KELUAR"], max: 4,
+  { k: "mob", ganti: ["LAINNYA", "P2H", "MULAI_BOR"], judul: "Mobilisasi harian kru ke lokasi pemboran", jenis: ["MASUK", "KELUAR"], max: 4,
     teks: (n, D) => `Setiap hari kru berangkat dari camp menuju lokasi pemboran dengan kendaraan dan dilanjutkan berjalan kaki pada jalur yang tidak dapat dilalui kendaraan. Saat tiba di lokasi, kru mengambil foto masuk (absen lokasi) dengan APD lengkap, dan pada akhir shift mengambil foto keluar sebelum meninggalkan lokasi. Selama periode laporan tercatat ${n.MASUK ?? 0} foto masuk dan ${n.KELUAR ?? 0} foto keluar ${D}.` },
-  { k: "p2h", judul: "Pemeriksaan harian rig (P2H)", jenis: ["P2H"], max: 4,
+  { k: "p2h", ganti: ["MASUK", "MULAI_BOR", "LAINNYA"], judul: "Pemeriksaan harian rig (P2H)", jenis: ["P2H"], max: 4,
     teks: (n, D) => `Sebelum mesin dihidupkan, operator melakukan Pemeriksaan Harian (P2H) terhadap kondisi mesin, pompa air, sistem hidrolik, wire line, rem dan tali pengikat, kelengkapan APD, APAR dan kotak P3K. Hasil pemeriksaan dicatat pada form P2H aplikasi beserta foto bergeotag; temuan yang mengganggu keselamatan diperbaiki terlebih dahulu sebelum operasi dimulai. Tercatat ${n.P2H ?? 0} pemeriksaan P2H ${D}.` },
-  { k: "pindah", judul: "Pindah titik (traveling rig)", jenis: ["PINDAH_TITIK"], max: 4,
+  { k: "pindah", ganti: ["FOTO_PATOK", "FOTO_DRILL_PAD", "MASUK", "LAINNYA"], judul: "Pindah titik (traveling rig)", jenis: ["PINDAH_TITIK"], max: 4,
     teks: (n, D) => `Setelah satu lubang selesai, rig dibongkar menjadi beberapa bagian (mesin, menara, pompa, stang dan peralatan pendukung) lalu dipindahkan ke titik berikutnya secara manual oleh kru melalui jalur rintisan. Di titik baru, rig dirakit kembali, diratakan (leveling) dan diposisikan tepat di atas patok. Kegiatan pindah titik tercatat ${n.PINDAH_TITIK ?? 0} kali ${D}.` },
-  { k: "patok", judul: "Penentuan titik dan patok bor", jenis: ["FOTO_PATOK"], max: 4,
+  { k: "patok", ganti: ["FOTO_DRILL_PAD", "SELESAI_BOR", "PINDAH_TITIK"], judul: "Penentuan titik dan patok bor", jenis: ["FOTO_PATOK"], max: 4,
     teks: (n, D) => `Titik bor ditentukan di lapangan berdasarkan koordinat rencana menggunakan GPS, kemudian diberi patok kayu yang bertuliskan Hole ID. Posisi patok dicocokkan dengan koordinat rencana di aplikasi; bila titik harus digeser karena kondisi lapangan (lereng curam, akses atau vegetasi besar), alasan pergeseran dicatat. Foto patok titik bor tercatat pada ${n.FOTO_PATOK ?? 0} titik ${D}.` },
-  { k: "bor", judul: "Kegiatan pemboran dan pengambilan core", jenis: ["MULAI_BOR", "TAMBAH_STANG", "RUN"], max: 4,
+  { k: "bor", ganti: ["LAINNYA", "PERBAIKAN"], judul: "Kegiatan pemboran dan pengambilan core", jenis: ["MULAI_BOR", "TAMBAH_STANG", "RUN"], max: 4,
     teks: (n, D) => `Pemboran dilakukan dengan unit bor MD sistem conventional coring single tube ukuran HQ. Pemboran dimulai setelah rig dinyatakan layak pada P2H; setiap kali panjang stang terpakai, kru menambah stang bor, dan core diangkat per run untuk diukur panjangnya lalu disusun berurutan di core box. Setiap tahapan didokumentasikan dengan foto bergeotag: ${n.MULAI_BOR ?? 0} foto mulai bor, ${n.TAMBAH_STANG ?? 0} foto penambahan stang dan ${n.RUN ?? 0} foto core hasil run ${D}.` },
-  { k: "perbaikan", judul: "Perbaikan alat di lokasi", jenis: ["PERBAIKAN"], max: 4,
+  { k: "perbaikan", ganti: ["TAMBAH_STANG", "MULAI_BOR", "RUN", "LAINNYA"], judul: "Perbaikan alat di lokasi", jenis: ["PERBAIKAN"], max: 4,
     teks: (n, D) => `Kerusakan alat yang terjadi selama operasi ditangani langsung di lokasi oleh mekanik/operator dengan mesin dimatikan, dan waktu perbaikan dicatat sebagai jam standby perbaikan pada DDR. Tercatat ${n.PERBAIKAN ?? 0} kejadian perbaikan ${D}.` },
-  { k: "selesai", judul: "Penyelesaian lubang dan pengamanan drill pad", jenis: ["SELESAI_BOR", "FOTO_DRILL_PAD"], max: 4,
+  { k: "selesai", ganti: ["FOTO_PATOK", "KELUAR"], judul: "Penyelesaian lubang dan pengamanan drill pad", jenis: ["SELESAI_BOR", "FOTO_DRILL_PAD"], max: 4,
     teks: (n, D) => `Setelah lubang mencapai batuan dasar (EOH) atau dihentikan (STB), kedalaman akhir dicatat, casing dicabut, lubang ditutup dan diberi patok akhir bertuliskan Hole ID serta kedalaman. Area drill pad dibersihkan dari sampah, ceceran oli dan sisa material sebelum rig dipindahkan. Tercatat ${n.SELESAI_BOR ?? 0} foto selesai bor dan ${n.FOTO_DRILL_PAD ?? 0} foto drill pad setelah pengamanan ${D}.` },
-  { k: "lain", judul: "Kegiatan pendukung lainnya", jenis: ["LAINNYA"], max: 4,
+  { k: "lain", ganti: ["MASUK", "KELUAR", "P2H"], judul: "Kegiatan pendukung lainnya", jenis: ["LAINNYA"], max: 4,
     teks: (n, D) => `Kegiatan pendukung lain di lokasi, seperti pembersihan jalur, pengangkutan air dan peralatan, serta koordinasi kru, didokumentasikan sebagai kegiatan lainnya; tercatat ${n.LAINNYA ?? 0} foto ${D}.` },
 ];
 async function fotoDokumentasi(st, LB) {
@@ -3539,15 +3539,24 @@ async function fotoDokumentasi(st, LB) {
       const c = xs.filter((x) => x.event_type === j && !out.includes(x)).sort((p, q) => (pakai.has(p.bhid ?? p.rig) - pakai.has(q.bhid ?? q.rig)) || skor(p) - skor(q))[0];
       if (c) { out.push(c); pakai.add(c.bhid ?? c.rig); } }
     return out.sort((p, q) => String(p.captured_at).localeCompare(String(q.captured_at))); };
-  const grup = KEG_DOK.map((K) => { const xs = all.filter((x) => K.jenis.includes(x.event_type)); return { ...K, xs, foto: pilih(xs, K.max) }; }).filter((g) => g.xs.length);
-  const U = await signedUrls("progress-photos", grup.flatMap((g) => g.foto.map((x) => x.photo_path)));
+  // v.145: setiap kegiatan minimal 4 foto; bila foto kegiatan itu kurang, diisi foto kegiatan terkait (pengganti), lalu foto lain yang belum dipakai
+  const MIN = 4, dipakai = new Set(), skor = (x) => (x.gps_accuracy_m == null ? 60 : Math.min(+x.gps_accuracy_m, 999));
+  const grup = KEG_DOK.map((K) => { const xs = all.filter((x) => K.jenis.includes(x.event_type)); const foto = pilih(xs, Math.max(K.max, MIN)); foto.forEach((x) => dipakai.add(x)); return { ...K, xs, foto }; });
+  for (const g of grup) { if (g.foto.length >= MIN) continue;
+    const ada = new Set(g.foto), cari = (pool) => pool.filter((x) => !ada.has(x)).sort((p, q) => (dipakai.has(p) - dipakai.has(q)) || ((g.foto.some((f) => f.bhid && f.bhid === p.bhid) ? 0 : 1) - (g.foto.some((f) => f.bhid && f.bhid === q.bhid) ? 0 : 1)) || skor(p) - skor(q));
+    for (const j of [...(g.ganti ?? []), null]) { if (g.foto.length >= MIN) break;
+      for (const x of cari(all.filter((y) => (j ? y.event_type === j : !g.jenis.includes(y.event_type))))) { if (g.foto.length >= MIN) break; g.foto.push(x); ada.add(x); dipakai.add(x); x._ganti = true; } }
+    g.foto.sort((p, q) => String(p.captured_at).localeCompare(String(q.captured_at))); }
+  const grup2 = grup.filter((g) => g.foto.length);
+  const U = await signedUrls("progress-photos", grup2.flatMap((g) => g.foto.map((x) => x.photo_path)));
   const tglP = (t) => new Date(t).toLocaleDateString("id-ID", { day: "numeric", month: "long", timeZone: "Asia/Jakarta" });
-  return grup.map((g) => { const n = {}; for (const x of g.xs) n[x.event_type] = (n[x.event_type] ?? 0) + 1;
+  return grup2.map((g) => { const n = {}; for (const x of g.xs) n[x.event_type] = (n[x.event_type] ?? 0) + 1;
     const lub = [...new Set(g.xs.map((x) => x.bhid).filter(Boolean))].sort(), rig = [...new Set(g.xs.map((x) => x.rig).filter(Boolean))].sort();
-    const D = `pada ${lub.length ? `${lub.length} lubang (${lub.join(", ")})` : `${rig.join(" dan ")}`} antara ${tglP(g.xs[0].captured_at)} dan ${tglP(g.xs.at(-1).captured_at)}`;
+    const D = g.xs.length ? `pada ${lub.length ? `${lub.length} lubang (${lub.join(", ")})` : `${rig.join(" dan ")}`} antara ${tglP(g.xs[0].captured_at)} dan ${tglP(g.xs.at(-1).captured_at)}` : "pada periode laporan";
+    const nG = g.foto.filter((x) => x._ganti).length;
     const foto = g.foto.filter((x) => U[x.photo_path]).map((x) => ({ url: U[x.photo_path], stempel: true, l1: `${x.bhid ?? x.rig ?? ""} · ${tglJam(x.captured_at)}`, lat: x.lat, lon: x.lon, acc: x.gps_accuracy_m,
       cap: `${(JENIS_FOTO[x.event_type] ?? x.event_type).replace(/^./, (c) => c.toUpperCase())}${x.bhid ? `, ${x.bhid}` : ""}${x.rig ? ` (${x.rig})` : ""}, ${tglJam(x.captured_at)}` }));
-    return { ...g, n, teks: g.teks(n, D), foto }; });
+    return { ...g, n, teks: g.teks(n, D) + (nG ? ` ${g.xs.length ? `Karena foto kegiatan ini kurang dari ${MIN}, ${nG} foto` : `Foto khusus kegiatan ini belum tersedia; ${nG} foto`} kegiatan terkait ditampilkan sebagai pelengkap (jenis kegiatan tercantum pada keterangan gambar).` : ""), foto }; });
 }
 // foto kegiatan: pilihan di Naskah laporan (e:<id drill_event> / p:<id p2h>) atau otomatis satu per jenis
 async function fotoKegiatanLaporan(PJ, st) {
@@ -3567,8 +3576,11 @@ async function fotoCoreLaporan(PJ, LB) {
   const pil = PJ?.laporan?.foto_core ?? [], sel = LB.filter((x) => ["EOH", "STB", "SELESAI"].includes(x.status)).map((x) => x.bhid);
   let C = [];
   if (pil.length) C = (await sb.from("core_photo").select("id,bhid,box_no,depth_from,depth_to,photo_type,preview_path,photo_path,captured_at").in("id", pil)).data ?? [];
-  else if (sel.length) { const { data } = await sb.from("core_photo").select("id,bhid,box_no,depth_from,depth_to,photo_type,preview_path,photo_path,captured_at").in("bhid", sel).eq("photo_type", "UTUH").not("ditolak", "is", true).order("depth_from").limit(200);
-    const per = {}; for (const c of data ?? []) per[c.bhid] ??= c; C = Object.values(per).sort((a, b) => String(b.captured_at).localeCompare(String(a.captured_at))).slice(0, 3); }
+  else if (sel.length) { const { data } = await sb.from("core_photo").select("id,bhid,box_no,depth_from,depth_to,photo_type,preview_path,photo_path,captured_at").in("bhid", sel).not("ditolak", "is", true).order("depth_from").limit(400);
+    // v.145: minimal 4 foto — satu foto utuh per lubang (terbaru dulu), lalu dilengkapi foto belah / kotak lain
+    const D = data ?? [], per = {}; for (const c of D.filter((c) => c.photo_type === "UTUH")) per[c.bhid] ??= c;
+    C = Object.values(per).sort((a, b) => String(b.captured_at).localeCompare(String(a.captured_at))).slice(0, 4);
+    for (const c of [...D.filter((c) => c.photo_type !== "UTUH"), ...D]) { if (C.length >= 4) break; if (!C.includes(c)) C.push(c); } }
   if (pil.length) C = pil.map((id) => C.find((c) => c.id === id)).filter(Boolean);
   const U = await signedUrls("core-photos", C.map((c) => c.preview_path || c.photo_path)), L = Object.fromEntries(LB.map((x) => [x.bhid, x]));
   return C.filter((c) => U[c.preview_path || c.photo_path]).map((c) => ({ url: U[c.preview_path || c.photo_path], stempel: false, lebar: 1.4, l1: `${c.bhid} · ${tglJam(c.captured_at)}`, lat: L[c.bhid]?.lat, lon: L[c.bhid]?.lon, ket: "koordinat collar",
@@ -3776,6 +3788,7 @@ async function babAkhirLaporan({ PJ, st, LB, HR, mCum }) {
     [conto && nTerima >= conto, `${nTerima}/${conto} conto diterima (${nKirim} dikirim)`], [sel.length && nLog >= sel.length && ncore > 0, `logging ${nLog}/${sel.length} titik · foto core ${ncore}`], [bastp, bastp ? "BASTP ditandatangani" : "menunggu BASTP"]];
   const krit = String(N.kriteria ?? "").split(/\n+/).filter((x) => x.trim());
   const [FK, FC, LA, DK] = await Promise.all([fotoKegiatanLaporan(PJ, st).catch(() => []), fotoCoreLaporan(PJ, LB).catch(() => []), urlDokumen(PJ?.laporan?.lampiran_iup ?? []), fotoDokumentasi(st, LB).catch(() => [])]);
+  if (FK.length && FK.length < 4) { const ada = new Set(FK.map((x) => x.l1)); for (const f of DK.flatMap((g) => g.foto)) { if (FK.length >= 4) break; if (!ada.has(f.l1)) { FK.push(f); ada.add(f.l1); } } } // K3 juga minimal 4 foto
   const capL = (xs) => xs.map((x, i) => `(${String.fromCharCode(97 + i)}) ${x.cap}`).join("; ");
   const pnl22 = (xs, m) => (xs.length <= 2 ? panelFoto(xs, 260, m) : panelFoto(xs.slice(0, 2), 230, m) + (xs.length === 3 ? panelFoto(xs.slice(2, 3), 230, m + 2).replace(/<\/div>$/, '<div style="flex:1"></div></div>') : panelFoto(xs.slice(2, 4), 230, m + 2)));
   const iv = `<h2>4.14 Status deliverables SOW</h2><p class="nar">Status penyerahan ${DLV.length} deliverables sesuai SOW dirangkum pada [[T:4.14]]. Status diperbarui otomatis dari data aplikasi; butir bertanda kuning perlu dilengkapi sebelum laporan akhir.</p><table><tr><th>No</th><th>Deliverable</th><th>Status</th></tr>${DLV.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r[0])}</td><td>${tanda(r[1])}</td></tr>`).join("")}</table>
@@ -3783,7 +3796,7 @@ async function babAkhirLaporan({ PJ, st, LB, HR, mCum }) {
     ${FK.length ? `<h3>4.15.1 Penerapan K3 di lokasi pemboran</h3><p class="nar">Penerapan K3 di lokasi pemboran ditunjukkan pada [[G:dok-k3]]: kru menggunakan APD (helm, sepatu keselamatan, rompi, sarung tangan) selama bekerja, area kerja dibatasi, dan alat keselamatan tersedia di lokasi.</p>${pnl22(FK, 0)}<p class="cgb" data-key="dok-k3">Penerapan K3 selama kegiatan pemboran: ${esc(capL(FK))}. Sumber: foto bergeotag aplikasi X-Terra.</p>` : ""}
     ${DK.map((g, i) => `<h3>4.15.${i + (FK.length ? 2 : 1)} ${esc(g.judul)}</h3><p class="nar">${esc(g.teks)}${g.foto.length ? ` Contoh dokumentasi ditunjukkan pada [[G:dok-${g.k}]].` : ""}</p>${g.foto.length ? `${pnl22(g.foto, 0)}<p class="cgb" data-key="dok-${g.k}">${esc(g.judul)}: ${esc(capL(g.foto))}. Sumber: foto bergeotag aplikasi X-Terra.</p>` : ""}`).join("")}
     ${!FK.length && !DK.length ? "<p>Belum ada foto kegiatan pada periode ini.</p>" : ""}
-    ${FC.length ? `<h3>4.15.${DK.length + (FK.length ? 2 : 1)} Dokumentasi core box</h3><p class="nar">Core dari setiap run disusun berurutan di core box berlabel, dilengkapi papan identitas (Hole ID, nomor kotak, interval kedalaman) dan pita ukur, kemudian difoto dalam keadaan utuh dan setelah dibelah sebelum diambil conto ([[G:core]]).</p>${panelFoto(FC, 230)}<p class="cgb" data-key="core">Dokumentasi core box dengan papan identitas dan pita ukur: ${esc(capL(FC))}. Sumber: foto core aplikasi X-Terra; koordinat dari collar lubang.</p>` : ""}`;
+    ${FC.length ? `<h3>4.15.${DK.length + (FK.length ? 2 : 1)} Dokumentasi core box</h3><p class="nar">Core dari setiap run disusun berurutan di core box berlabel, dilengkapi papan identitas (Hole ID, nomor kotak, interval kedalaman) dan pita ukur, kemudian difoto dalam keadaan utuh dan setelah dibelah sebelum diambil conto ([[G:core]]).</p>${pnl22(FC.map((x) => ({ ...x, lebar: 1 })), 0)}<p class="cgb" data-key="core">Dokumentasi core box dengan papan identitas dan pita ukur: ${esc(capL(FC))}. Sumber: foto core aplikasi X-Terra; koordinat dari collar lubang.</p>` : ""}`;
   const vi = `<h3>Kriteria penerimaan pekerjaan</h3><table><tr><th>Kriteria</th><th>Status</th></tr>${krit.map((k, i) => { const s = st5[i]; return `<tr><td>${tanda(k)}</td><td>${s ? `<span class="${s[0] ? "ok" : "blm"}">${s[0] ? "✓ terpenuhi" : "○ belum"}</span> · ${esc(s[1])}` : "–"}</td></tr>`; }).join("")}</table>`;
   // lampiran: A SK IUP (bila diunggah), lalu data titik bor dan daftar conto dari database
   let col2 = [], smp = [];
