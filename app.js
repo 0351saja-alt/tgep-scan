@@ -239,7 +239,7 @@ async function antreanModal() {
       if (H[k] && H[k].box === it.box_no) { H[k] = { box: Math.max(0, (it.box_no ?? 1) - 1), to: Number(it.depth_from) || 0 }; localStorage.setItem("coreHist", JSON.stringify(H)); } }
     await qDel(it.client_uuid); m.remove(); antreanModal(); cekAntreLama(); if (typeof render === "function") render(); }));
 }
-const APP_VERSION = "2026-11-28.138";
+const APP_VERSION = "2026-11-29.139";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -7731,7 +7731,7 @@ async function cetakKirim(id) {
   <table class="d"><tr><th style="width:24px">No</th><th>Titik</th><th>No. sample</th><th>ID</th><th>From (m)</th><th>To (m)</th><th>Zona</th><th>Core (m)</th><th>Berat (kg)</th><th>No. kantong</th><th>Catatan</th></tr>
   ${I.map((r) => `<tr><td>${esc(r.urut)}</td><td>${esc(r.bhid ?? "")}</td><td>${esc(r.sample_no ?? "")}</td><td>${esc(r.sample_id ?? "")}</td><td class="r">${n2(r.depth_from)}</td><td class="r">${n2(r.depth_to)}</td><td>${esc(r.geozone_id ?? "")}</td><td class="r">${n2(r.core_length)}</td><td class="r">${n2(r.berat_kg)}</td><td>${esc(r.no_kantong ?? "")}</td><td>${esc(r.catatan ?? "")}</td></tr>`).join("")}
   <tr><th colspan="8" style="text-align:right">Total ${I.length} sample</th><th style="text-align:right">${n2(tot)}</th><th colspan="2"></th></tr></table>
-  <div class="blok"><p>Luwuk, ${esc(tglPanjang(k.tanggal))}</p>
+  <div class="blok"><p>Bungku Utara, ${esc(tglPanjang(k.tanggal))}</p>
   ${ttdTabel([{ hd: `Pengirim,<br><b>${KOP.pt}</b>`, img: ttdU ? `<img src="${esc(ttdU)}" alt="">` : `<div class="kosong"></div>`, nm: esc(k.pengirim || "(......................)"), ket: `${esc(k.pengirim_jabatan ?? "")}${k.pengirim_ttd_at ? `<span class="te">Ditandatangani elektronik ${esc(fmtT(new Date(k.pengirim_ttd_at)))}</span>` : ""}` },
     { hd: `Penerima,<br><b>${esc(k.tujuan || TUJUAN_KIRIM)}</b>`, img: ttdR ? `<img src="${esc(ttdR)}" alt="">` : `<div class="kosong"></div>`, nm: esc(k.penerima_ttd_nama || k.penerima || "(......................)"), ket: `${k.penerima_ttd_at ? `Diterima ${esc(fmtT(new Date(k.penerima_ttd_at)))}<span class="te">TTD elektronik penerima</span>` : ""}` }])}
   ${k.diterima_catatan ? `<p style="font-size:10.5px"><b>Catatan penerima:</b> ${esc(k.diterima_catatan)}</p>` : ""}</div>
