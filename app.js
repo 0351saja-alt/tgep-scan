@@ -239,7 +239,7 @@ async function antreanModal() {
       if (H[k] && H[k].box === it.box_no) { H[k] = { box: Math.max(0, (it.box_no ?? 1) - 1), to: Number(it.depth_from) || 0 }; localStorage.setItem("coreHist", JSON.stringify(H)); } }
     await qDel(it.client_uuid); m.remove(); antreanModal(); cekAntreLama(); if (typeof render === "function") render(); }));
 }
-const APP_VERSION = "2026-11-28.137";
+const APP_VERSION = "2026-11-28.138";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -4931,20 +4931,20 @@ async function presentasiHTML(D) {
   const RC = await recoveryData(LB, HR, prof);
   const rcL = RC.lubang, dua2 = rcL.length > 16, hL = dua2 ? Math.ceil(rcL.length / 2) : rcL.length;
   const rcBar = (rows) => barH(rows, { lw: 92, rh: rcL.length > 24 ? 15 : rcL.length > 12 ? 19 : 24, max: 100, w: dua2 ? 420 : 560 });
-  S.push(slide("Recovery core", RC.nLubang || RC.layer.length ? `<div class="dua" style="grid-template-columns:1.1fr 1fr;gap:20px;align-items:start">
-    <div><h3 style="margin:0 0 4px">Recovery per lubang <span style="font-weight:400;color:#6b7a72;font-size:13px">· hijau ≥ 90 % · kuning 80–90 % · merah &lt; 80 %</span></h3>
-      ${dua2 ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${rcBar(rcL.slice(0, hL))}${rcBar(rcL.slice(hL))}</div>` : rcBar(rcL)}</div>
-    <div><div class="grid4" style="grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px">${card(RC.total != null ? RC.total.toFixed(1) + "%" : "–", "Recovery rata-rata", RC.adaLogging ? "tertimbang panjang interval" : "dari laporan harian", RC.total != null && RC.total < 90 ? "#D62828" : "#1E9E69")}
-      ${card(`${RC.okLubang}/${RC.nLubang}`, "Lubang ≥ 90 %", "")}${card(RC.nInt ? `${RC.low}/${RC.nInt}` : "–", "Interval < 90 %", RC.nInt ? `${RC.mInt.toFixed(1)} m ter-logging` : "belum ada logging", RC.low ? "#E0A100" : "#1E9E69")}</div>
-      <h3 style="margin:4px 0 4px">Recovery per layer</h3>${RC.layer.length ? barH(RC.layer.map((z) => ({ ...z, label: z.nama })), { lw: 110, rh: 24, max: 100 }) : `<p class="ket" style="font-size:13px">Recovery per layer muncul setelah Form Logging lubang disetujui verifier.</p>`}
-      ${RC.titik.length >= 2 ? recoverySVG(RC.titik) : ""}
-      <p class="ket">Recovery = Σ panjang core ÷ Σ panjang interval (core lebih panjang dari interval karena swelling dihitung apa adanya, recovery bisa &gt; 100 %). Recovery rendah di satu layer menurunkan keterwakilan conto layer tersebut.</p></div></div>`
-    : `<p class="kosong">Belum ada data recovery (Form Logging atau laporan harian).</p>`, "per lubang & per layer"));
-  S.push(slide("Hubungan & sebaran layer", `<div class="dua" style="grid-template-columns:1.3fr 1fr;align-items:start"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start">
-    ${pencarSVG(A.hub.eohL, { judul: "Kedalaman vs tebal limonit", sx: "kedalaman akhir (m)", sy: "limonit (m)", maxH: 190 })}${pencarSVG(A.hub.eohS, { judul: "Kedalaman vs tebal saprolit", sx: "kedalaman akhir (m)", sy: "saprolit (m)", maxH: 190 })}
-    ${pencarSVG(A.hub.lerEoh, { judul: "Lereng vs kedalaman", sx: "lereng collar (°)", sy: "kedalaman (m)", maxH: 190 })}${pencarSVG(A.hub.lerL, { judul: "Lereng vs tebal limonit", sx: "lereng collar (°)", sy: "limonit (m)", maxH: 190 })}</div>
-    <div><h3 style="margin:0 0 6px">Histogram ketebalan tiap layer</h3><div style="display:grid;grid-template-columns:repeat(${A.zona.length > 4 ? 3 : 2},1fr);gap:6px">${A.zona.slice(0, 9).map((z) => `<div class="kpi hk" style="padding:3px 6px">${histKecil(z.tebal, z.warna, z.nama)}</div>`).join("") || `<p class="kosong">Menunggu Form Logging disetujui.</p>`}</div>
-    <p class="ket">r = korelasi Pearson; n &lt; 3 tidak dihitung, n &lt; 5 belum stabil. Lereng dari DEMNAS di posisi collar.</p></div></div>`, "kedalaman · ketebalan · lereng"));
+  // v.138: slide Recovery core + Hubungan & sebaran layer digabung jadi satu
+  const rcBar2 = (rows) => barH(rows, { lw: 86, rh: rcL.length > 16 ? 13 : rcL.length > 10 ? 16 : 19, max: 100, w: 420 });
+  S.push(slide("Recovery core & hubungan layer", `<style>.rcmini svg{max-height:150px!important}.rcmini>div>div{font-size:9.5px!important}</style><div class="dua" style="grid-template-columns:1fr 1.05fr .95fr;gap:14px;align-items:start">
+    <div>${RC.nLubang || RC.layer.length ? `<div class="grid4" style="grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:6px">${card(RC.total != null ? RC.total.toFixed(1) + "%" : "–", "Recovery rata-rata", RC.adaLogging ? "tertimbang panjang" : "laporan harian", RC.total != null && RC.total < 90 ? "#D62828" : "#1E9E69")}
+      ${card(`${RC.okLubang}/${RC.nLubang}`, "Lubang ≥ 90 %", "")}${card(RC.nInt ? `${RC.low}/${RC.nInt}` : "–", "Interval < 90 %", RC.nInt ? `${RC.mInt.toFixed(1)} m logging` : "", RC.low ? "#E0A100" : "#1E9E69")}</div>
+      <h3 style="margin:2px 0 2px;font-size:14px">Recovery per lubang <span style="font-weight:400;color:#6b7a72;font-size:11.5px">· hijau ≥ 90 % · kuning 80–90 % · merah &lt; 80 %</span></h3>
+      ${dua2 ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${rcBar2(rcL.slice(0, hL))}${rcBar2(rcL.slice(hL))}</div>` : rcBar2(rcL)}
+      <h3 style="margin:6px 0 2px;font-size:14px">Recovery per layer</h3>${RC.layer.length ? barH(RC.layer.map((z) => ({ ...z, label: z.nama })), { lw: 100, rh: 18, max: 100, w: 420 }) : `<p class="ket" style="font-size:12px">Muncul setelah Form Logging disetujui verifier.</p>`}
+      ${RC.titik.length >= 2 ? `<div class="rcmini">${recoverySVG(RC.titik)}</div>` : `<p class="ket" style="font-size:11px">Recovery = Σ panjang core ÷ Σ panjang interval; swelling dihitung apa adanya sehingga bisa &gt; 100 %.</p>`}` : `<p class="kosong">Belum ada data recovery.</p>`}</div>
+    <div><h3 style="margin:0 0 4px;font-size:14px">Hubungan kedalaman, ketebalan & lereng</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+      ${pencarSVG(A.hub.eohL, { judul: "Kedalaman vs limonit", sx: "kedalaman akhir (m)", sy: "limonit (m)", maxH: 200 })}${pencarSVG(A.hub.eohS, { judul: "Kedalaman vs saprolit", sx: "kedalaman akhir (m)", sy: "saprolit (m)", maxH: 200 })}
+      ${pencarSVG(A.hub.lerEoh, { judul: "Lereng vs kedalaman", sx: "lereng collar (°)", sy: "kedalaman (m)", maxH: 200 })}${pencarSVG(A.hub.lerLS ?? A.hub.lerL, { judul: "Lereng vs laterit (L+S)", sx: "lereng collar (°)", sy: "L + S (m)", maxH: 200 })}</div>
+      <p class="ket" style="font-size:11px">r = korelasi Pearson; n &lt; 3 tidak dihitung, n &lt; 5 belum stabil. Lereng dari DEMNAS di posisi collar.</p></div>
+    <div><h3 style="margin:0 0 4px;font-size:14px">Histogram ketebalan tiap layer</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${A.zona.slice(0, 6).map((z) => `<div class="kpi hk" style="padding:3px 6px">${histKecil(z.tebal, z.warna, z.nama)}</div>`).join("") || `<p class="kosong">Menunggu Form Logging disetujui.</p>`}</div></div></div>`, "per lubang · per layer · kedalaman · lereng"));
   // ===== Ringkasan data, conto & kepatuhan (isi Laporan PDF diringkas) =====
   const half2 = Math.ceil(ringkas.length / 2), tRk = (rows) => `<table class="t kc rk"><tr><th>Indikator</th><th class="r">Nilai</th></tr>${rows.map(([a, b]) => `<tr><td>${esc(a)}</td><td class="r"><b>${esc(String(b))}</b></td></tr>`).join("")}</table>`;
   const contoBar = nCt ? [{ label: "Limonit", v: nCl, t: String(nCl), c: "#D62828" }, { label: "Saprolit", v: nCs, t: String(nCs), c: "#9AAE3A" }, { label: "TP / lainnya", v: nCt - nCl - nCs, t: String(nCt - nCl - nCs), c: "#8B3A1F" }] : [];
