@@ -1,5 +1,5 @@
-// pdf.ts — PDF dokumen final (DDR bertanda tangan & form kirim sample) untuk diunggah ke Google Drive.
-// Dibuat di server (pdf-lib, font standar Helvetica/Times) — tata letak mengikuti cetakan di aplikasi.
+// pdf.ts - PDF dokumen final (DDR bertanda tangan & form kirim sample) untuk diunggah ke Google Drive.
+// Dibuat di server (pdf-lib, font standar Helvetica/Times) - tata letak mengikuti cetakan di aplikasi.
 import { PDFDocument, StandardFonts, rgb } from "npm:pdf-lib@1.17.1";
 
 const A4: [number, number] = [595.28, 841.89];
@@ -11,9 +11,9 @@ const HOUR_CAT: [string, string[]][] = [["DRILLING SYSTEM", ["CORING DRILLING", 
 
 // font standar hanya WinAnsi: ganti karakter lain
 export function aman(s: unknown): string {
-  return String(s ?? "").replace(/[→⇒]/g, "->").replace(/[←]/g, "<-").replace(/[≤]/g, "<=").replace(/[≥]/g, ">=")
-    .replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/…/g, "...").replace(/[\r\t]/g, " ")
-    .replace(/[^\n\x20-\x7e -ÿ–—•€]/g, "");
+  return String(s ?? "").replace(/[\u2192\u21d2]/g, "->").replace(/[\u2190]/g, "<-").replace(/[\u2264]/g, "<=").replace(/[\u2265]/g, ">=")
+    .replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/\u2026/g, "...").replace(/[\r\t]/g, " ")
+    .replace(/[^\n\x20-\x7e\u00a0-\u00ff\u2013\u2014\u2022\u20ac]/g, "");
 }
 const f2 = (x: any) => (x == null || x === "" || !Number.isFinite(Number(x)) ? "" : Number(x).toFixed(2));
 const dk = (x: any) => (x == null || x === "" || !Number.isFinite(Number(x)) ? "" : String(Number(x)).replace(".", ","));
@@ -181,7 +181,7 @@ export async function pdfKirim(kp: any, items: any[], kopAtas: Uint8Array, kopBa
   for (const r of items) k.baris([String(r.urut ?? ""), r.bhid ?? "", r.sample_no ?? "", r.sample_id ?? "", dk(r.depth_from), dk(r.depth_to), r.geozone_id ?? "", dk(r.core_length), dk(r.berat_kg), r.no_kantong ?? "", r.catatan ?? ""], KD, { sz: 7.5 });
   k.baris([`Total ${items.length} sample`, dk(tot.toFixed(2)), ""], [{ w: 8.1, al: "r" }, { w: 0.9, al: "r" }, { w: 2.3 }], { tebal: [true, true, false], sz: 7.5 });
   k.y -= 14; k.cukup(150);
-  k.teks(`Luwuk, ${tglPanjang(kp.tanggal)}`, { sz: 10, jarak: 6 });
+  k.teks(`Bungku Utara, ${tglPanjang(kp.tanggal)}`, { sz: 10, jarak: 6 });
   const y0 = k.y, lb = k.lebar / 2, ttdImg = await gambar(doc, ttd);
   if (ttdImg) { const sc = Math.min((lb - 40) / ttdImg.width, 52 / ttdImg.height), w = ttdImg.width * sc, h = ttdImg.height * sc;
     k.pg.drawImage(ttdImg, { x: k.m + lb / 2 - w / 2, y: y0 - 88, width: w, height: h }); }
