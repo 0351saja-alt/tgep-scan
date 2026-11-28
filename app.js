@@ -239,7 +239,7 @@ async function antreanModal() {
       if (H[k] && H[k].box === it.box_no) { H[k] = { box: Math.max(0, (it.box_no ?? 1) - 1), to: Number(it.depth_from) || 0 }; localStorage.setItem("coreHist", JSON.stringify(H)); } }
     await qDel(it.client_uuid); m.remove(); antreanModal(); cekAntreLama(); if (typeof render === "function") render(); }));
 }
-const APP_VERSION = "2026-11-28.136";
+const APP_VERSION = "2026-11-28.137";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -342,8 +342,8 @@ async function render() {
     $("#out").onclick = () => { localStorage.setItem("manualLogout", "1"); localStorage.removeItem("lastUser"); sb.auth.signOut(); }; return; }
   if (!["client", "admin", "verifier", "admin_lapangan"].includes(me?.role) && (!myTugas || myTugas.pilih_rig) && !sessionStorage.getItem("proyekOk")) return pilihProyekView(false);
   const R = me?.role, staff = ["geologist", "verifier", "admin"].includes(R), ver = ["verifier", "admin"].includes(R);
-  const navs = R === "admin_lapangan" ? [["keu", "Keuangan"], ["absl", "Absensi tim"], ["peta", "Peta"], ["dok", "Dokumen"]] : R === "client" ? [["dash", "Dashboard"], ["dbu", "📁 Database utama"], ["peta", "Peta"], ["ttdk", "✍️ Tanda tangan"]] : [["prog", "Progres bor"], ["ddr", "DDR"], ["foto", "Foto formulir"], ...(staff ? [["core", "Foto core"], ["sampel", "Kirim sample"], ["ba", "BA & BASTP"]] : []),
-    ...(ver ? [["review", "Periksa scan"]] : []), ...(staff ? [["dbu", "📁 Database utama"], ["data", "Data & cek"], ["db", "Database"]] : []), ...(ver ? [["dash", "Dashboard"], ["rekap", "Rekap operator"]] : []), ["simpan", "Data tersimpan"], ["peta", "Peta"], ...(R === "admin" ? [["keu", "Keuangan"], ["absl", "Absensi tim"], ["users", "Pengguna"]] : []), ["dok", "Dokumen"], ["ttd", "TTD saya"]];
+  const navs = R === "admin_lapangan" ? [["keu", "Keuangan"], ["absl", "Absensi tim"], ["peta", "Peta"], ["dok", "Dokumen"]] : R === "client" ? [["dash", "Dashboard"], ["lapor", "📄 Laporan"], ["dbu", "📁 Database utama"], ["peta", "Peta"], ["ttdk", "✍️ Tanda tangan"]] : [["prog", "Progres bor"], ["ddr", "DDR"], ["foto", "Foto formulir"], ...(staff ? [["core", "Foto core"], ["sampel", "Kirim sample"], ["ba", "BA & BASTP"]] : []),
+    ...(ver ? [["review", "Periksa scan"]] : []), ...(staff ? [["dbu", "📁 Database utama"], ["data", "Data & cek"], ["db", "Database"]] : []), ...(ver ? [["dash", "Dashboard"]] : []), ...(staff ? [["lapor", "📄 Laporan"]] : []), ...(ver ? [["rekap", "Rekap operator"]] : []), ["simpan", "Data tersimpan"], ["peta", "Peta"], ...(R === "admin" ? [["keu", "Keuangan"], ["absl", "Absensi tim"], ["users", "Pengguna"]] : []), ["dok", "Dokumen"], ["ttd", "TTD saya"]];
   if (!navs.some(([k]) => k === tab)) tab = navs[0][0];
   // Tombol 📖 Panduan di kepala aplikasi: membuka panduan sesuai peran akun ini (PDF di menu Dokumen juga)
   const PANDUAN = { driller: "driller", geologist: "geologist", verifier: "verifier", admin: "admin", client: "client", admin_lapangan: "admin_lapangan" };
@@ -361,7 +361,7 @@ async function render() {
   $("#out").onclick = async () => { if (!confirm("Keluar dari akun? Foto di antrean tetap tersimpan di HP.")) return; localStorage.setItem("manualLogout", "1"); localStorage.removeItem("lastUser"); session = null; await sb.auth.signOut().catch(() => {}); render(); };
   if (me?.role === "admin" && navigator.onLine && !session.offline) sb.from("registration_request").select("user_id", { count: "exact", head: true }).eq("status", "PENDING")
     .then(({ count }) => { const b = app.querySelector('nav [data-t="users"]'); if (b && count) b.textContent = `Pengguna (${count} baru)`; });
-  document.querySelector("main").style.maxWidth = tab === "db" || tab === "dash" || tab === "rekap" || tab === "klien" || tab === "peta" ? "none" : "";
+  document.querySelector("main").style.maxWidth = tab === "db" || tab === "dash" || tab === "lapor" || tab === "rekap" || tab === "klien" || tab === "peta" ? "none" : "";
   if (tab === "foto") return fotoView($("#v"));
   if (tab === "review") return reviewList($("#v"));
   if (tab === "data") return dataView($("#v"));
@@ -377,6 +377,7 @@ async function render() {
   if (tab === "simpan") return simpanView($("#v"));
   if (tab === "rekap") return rekapView($("#v"));
   if (tab === "dash") return dashView($("#v"));
+  if (tab === "lapor") return laporanView($("#v"));
   if (tab === "klien") return klienView($("#v"));
   if (tab === "fk") return fotoKlienView($("#v"));
   if (tab === "kirimk") return kirimKlienView($("#v"));
@@ -3423,6 +3424,74 @@ function panelFoto(items, tinggi = 210, mulai = 0) {
 }
 const JENIS_FOTO = { P2H: "pemeriksaan harian rig (P2H) sebelum operasi", MULAI_BOR: "pemboran dimulai", PERBAIKAN: "perbaikan alat di lokasi", TAMBAH_STANG: "penambahan stang bor", SELESAI_BOR: "pemboran selesai (EOH)", FOTO_DRILL_PAD: "lokasi setelah selesai, lubang diamankan dan diberi patok", FOTO_PATOK: "patok titik bor", RUN: "core hasil run", LAINNYA: "kegiatan di lokasi", MASUK: "kru tiba di lokasi", KELUAR: "kru meninggalkan lokasi (akhir shift)", PINDAH_TITIK: "pindah titik (rig dibongkar dan dipindahkan)" };
 const tglJam = (t) => { try { const d = new Date(t); return d.toLocaleDateString("id-ID", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Asia/Jakarta" }) + " " + d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }) + " WIB"; } catch { return ""; } };
+// v.137: menu 📄 Laporan — satu tempat untuk laporan kegiatan pemboran: kelengkapan, naskah, pratinjau dan cetak PDF
+async function laporanView(v) {
+  const tok = (laporanView.tok = (laporanView.tok ?? 0) + 1), basi = () => tok !== laporanView.tok || tab !== "lapor";
+  const pjL = JSON.parse(localStorage.getItem("projects") || "[]"); if (!sessionStorage.getItem("filterProyek") && pjL[0]) sessionStorage.setItem("filterProyek", pjL[0].code);
+  const st0 = JSON.parse(sessionStorage.getItem("lapor") || "null") ?? { from: "", to: todayWIB(), rig: "" };
+  const staf = isStaff();
+  v.innerHTML = `<div class="card" style="display:flex;align-items:center;gap:14px;background:linear-gradient(120deg,#0d1f18,#12251E 60%,#1b4a37);color:#fff">${logoPT(46)}
+    <div style="flex:1"><div style="font:700 11px Arial;letter-spacing:.16em;color:#7CE0B0">LAPORAN KEGIATAN</div><div style="font:800 21px Arial">Laporan pemboran eksplorasi</div><div style="font-size:12px;opacity:.8">Sampul, BAB I–VI, peta, grafik, dokumentasi dan lampiran disusun otomatis dari database. ${staf ? "Teks tetap diisi di ✍️ Naskah laporan." : ""}</div></div></div>
+    <div class="card"><div class="row" style="flex-wrap:wrap;align-items:flex-end;gap:8px">
+      <div style="flex:1 1 130px"><label>Dari</label><input id="lf" type="date" value="${st0.from}"></div><div style="flex:1 1 130px"><label>Sampai</label><input id="lt" type="date" value="${st0.to}"></div>
+      <div style="flex:1 1 160px">${proyekSelect()}</div><div style="flex:1 1 120px"><label>Rig</label>${rigSelect("lr", st0.rig)}</div></div>
+      <p class="muted" style="margin:6px 0 0;font-size:12px">Kosongkan <b>Dari</b> untuk memakai tanggal awal pemboran proyek (laporan akhir); isi tanggal untuk laporan periode (mingguan/bulanan).</p>
+      <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:10px">
+        <button id="lBuka" style="flex:1 1 200px">📄 Buka laporan lengkap (simpan PDF)</button>
+        <button id="lPra" class="sec" style="flex:1 1 160px">👁️ Pratinjau di halaman ini</button>
+        <button id="lPres" class="sec" style="flex:1 1 140px">📊 Presentasi 16:9</button>
+        ${staf ? `<button id="lNas" class="sec" style="flex:1 1 140px">✍️ Naskah laporan</button>` : ""}</div></div>
+    <div class="card"><h2 style="margin-top:0">Kelengkapan laporan</h2><div id="lCek" class="muted">Memeriksa…</div></div>
+    <div class="card" id="lPraC" style="display:none;padding:6px"><div class="row" style="justify-content:space-between;align-items:center;padding:4px 6px"><b>Pratinjau laporan</b><span><button id="lCetak" style="width:auto;padding:6px 12px">Simpan PDF</button> <button id="lTut" class="sec" style="width:auto;padding:6px 12px">Tutup</button></span></div>
+      <iframe id="lFr" style="width:100%;height:80vh;border:1px solid #cfd8d3;border-radius:8px;background:#fff"></iframe></div>`;
+  const code = () => $("#fproj")?.value || sessionStorage.getItem("filterProyek") || "";
+  const awalProyek = async () => { try { sessionStorage.setItem("filterProyek", code()); const pf = await proyekFilter(); let q = sb.from("ddr").select("report_date").order("report_date").limit(1); if (pf?.rigs?.length) q = q.in("rig", pf.rigs); const { data } = await q; return data?.[0]?.report_date ?? todayWIB(); } catch { return todayWIB(); } };
+  const ambil = async () => { const s = { from: $("#lf").value, to: $("#lt").value || todayWIB(), rig: $("#lr").value.trim().toUpperCase(), proj: code() };
+    sessionStorage.setItem("lapor", JSON.stringify({ from: s.from, to: s.to, rig: s.rig })); sessionStorage.setItem("filterProyek", s.proj); if (!s.from) s.from = await awalProyek(); return s; };
+  $("#lBuka").onclick = async () => laporanProgres(await ambil());
+  $("#lPres").onclick = async () => laporanProgres({ ...(await ambil()), slide: true });
+  if ($("#lNas")) $("#lNas").onclick = () => (code() ? naskahLaporan(code()).then(() => {}) : alert("Pilih proyek dulu."));
+  $("#lTut").onclick = () => { $("#lPraC").style.display = "none"; $("#lFr").src = "about:blank"; };
+  $("#lCetak").onclick = () => { try { $("#lFr").contentWindow.print(); } catch {} };
+  $("#lPra").onclick = async () => { const s = await ambil(), c = $("#lPraC"), fr = $("#lFr"); c.style.display = ""; fr.srcdoc = `<p style="font-family:Arial;padding:20px;color:#555">Menyusun laporan… (peta, grafik, dokumentasi dan lampiran DDR/BA bisa memerlukan 1–2 menit)</p>`;
+    await new Promise((r) => setTimeout(r, 300)); c.scrollIntoView({ behavior: "smooth" }); await laporanProgres({ ...s, wadah: fr.contentWindow }).catch((e) => { fr.srcdoc = `<p style="color:#b00;padding:20px">${esc(e.message)}</p>`; }); };
+  ["#lf", "#lt", "#lr", "#fproj"].forEach((k) => { const e = $(k); if (e) e.onchange = () => { ambil().then(() => cek()); }; });
+  const cek = async () => {
+    const box = $("#lCek"); if (!box) return; if (!online()) return (box.textContent = "Perlu sinyal internet.");
+    const s = await ambil(); if (basi()) return; const cd = s.proj;
+    if (!cd) return (box.innerHTML = "Pilih proyek dulu.");
+    const pf = await proyekFilter(), inR = (q) => (s.rig ? q.eq("rig", s.rig) : pf?.rigs?.length ? q.in("rig", pf.rigs) : q);
+    const aman = async (q) => { try { const r = await q; return r.data ?? []; } catch { return []; } };
+    const [pjR, LB0, BA, DD, EV, P2] = await Promise.all([aman(sb.from("project").select("code,nama,laporan,target_lubang,target_meter").eq("code", cd)), ambilLubangPeta().then((r) => r.data ?? []).catch(() => []),
+      aman(sb.from("berita_acara").select("jenis,bhid,status,isi,dari,sampai")), aman(inR(sb.from("ddr").select("id,status,report_date,rig").gte("report_date", s.from).lte("report_date", s.to))),
+      aman(inR(sb.from("drill_event").select("event_type").not("photo_path", "is", null).gte("captured_at", s.from).lte("captured_at", s.to + "T23:59:59")).limit(3000)),
+      aman(inR(sb.from("p2h_check").select("id").not("photo_path", "is", null).gte("captured_at", s.from).lte("captured_at", s.to + "T23:59:59")).limit(1000))]);
+    if (basi()) return;
+    const PJ = pjR[0] ?? {}, L = PJ.laporan ?? {}, N = naskahIsi(PJ), LB = LB0.filter((x) => !pf || pf.bhids.includes(x.bhid) || x.status === "RENCANA");
+    const sel = LB.filter((x) => ["EOH", "STB", "SELESAI"].includes(x.status)), tl = PJ.target_lubang || LB.length, selB = new Set(sel.map((x) => x.bhid));
+    const lengkapi = NASKAH.filter(([k]) => /\[(lengkapi|sesuaikan)/i.test(String(N[k] ?? ""))).map(([, l]) => l.split(":")[0].split("(")[0].trim()).filter((x, i, a) => a.indexOf(x) === i);
+    const gbrK = GBR.filter(([k]) => !L[k]).map(([, j]) => j), baOk = BA.filter((b) => b.jenis === "BA_STOP" && selB.has(b.bhid ?? b.isi?.bhid)), baF = baOk.filter((b) => b.status === "FINAL").length, bastp = BA.filter((b) => b.jenis === "BASTP");
+    const ddrS = DD.filter((d) => d.status === "SIGNED").length, nE = {}; for (const e of EV) nE[e.event_type] = (nE[e.event_type] ?? 0) + 1; nE.P2H = P2.length;
+    const ok = (b) => `<span style="display:inline-block;min-width:22px;font-weight:700;color:${b === true ? "#1E7A4F" : b === false ? "#B45309" : "#6b7a72"}">${b === true ? "✓" : b === false ? "!" : "•"}</span>`;
+    const baris = (b, judul, ket, tombol = "") => `<div style="display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #eef2ef">${ok(b)}<div style="flex:1"><b>${judul}</b><div class="muted" style="font-size:12.5px">${ket}</div></div>${tombol}</div>`;
+    const tb = (id, t) => (staf ? `<button class="sec" data-ke="${id}" style="width:auto;flex:0 0 auto;padding:5px 10px;font-size:12px">${t}</button>` : "");
+    const keg = [["MASUK", "Mobilisasi kru"], ["P2H", "P2H"], ["PINDAH_TITIK", "Pindah titik"], ["FOTO_PATOK", "Patok titik"], ["MULAI_BOR", "Mulai bor"], ["TAMBAH_STANG", "Tambah stang"], ["RUN", "Core run"], ["PERBAIKAN", "Perbaikan"], ["SELESAI_BOR", "Selesai bor"], ["FOTO_DRILL_PAD", "Drill pad"]];
+    box.classList.remove("muted");
+    const _x = 0; box.innerHTML = `<p class="muted" style="margin:0 0 4px;font-size:12.5px">Periode ${esc(s.from)} s/d ${esc(s.to)} · ${esc(PJ.nama ?? cd)}. Laporan selalu bisa dibuat; butir bertanda <b style="color:#B45309">!</b> tampil sebagai catatan kuning atau bagian kosong di laporan.</p>`
+      + baris(sel.length >= tl, "Titik bor selesai", `${sel.length} dari ${tl} titik (EOH/STB)${sel.length < tl ? " · pekerjaan dinyatakan selesai bila seluruh titik dan datanya lengkap" : ""}`)
+      + (staf ? baris(!lengkapi.length, "Naskah laporan (teks tetap)", lengkapi.length ? `Masih perlu dilengkapi: ${esc(lengkapi.join(", "))}` : "Semua bagian naskah sudah terisi", tb("nas", "✍️ Isi naskah")) : "")
+      + baris(!gbrK.length, "Peta dan gambar", gbrK.length ? `Belum diunggah: ${esc(gbrK.join(", "))}` : `${GBR.length} peta/gambar tersedia`, tb("nas", "Unggah"))
+      + baris((L.lampiran_iup ?? []).length > 0, "Lampiran SK IUP", (L.lampiran_iup ?? []).length ? `${L.lampiran_iup.length} halaman` : "Belum diunggah (Lampiran A)", tb("nas", "Unggah"))
+      + baris((L.foto_kegiatan ?? []).length > 0 ? true : null, "Foto penerapan K3 (APD)", (L.foto_kegiatan ?? []).length ? `${L.foto_kegiatan.length} foto dipilih` : "Belum dipilih, laporan memakai foto otomatis", tb("nas", "Pilih foto"))
+      + baris(keg.every(([k]) => nE[k]), "Dokumentasi per kegiatan (4.15)", keg.map(([k, t]) => `<span style="display:inline-block;margin:2px 4px 0 0;padding:1px 7px;border-radius:10px;background:${nE[k] ? "#E3EFE8" : "#FFF1C2"}">${t} ${nE[k] ?? 0}</span>`).join(""))
+      + baris(DD.length > 0 && ddrS === DD.length, "DDR (Lampiran)", `${DD.length} DDR pada periode · ${ddrS} lengkap TTD${DD.length - ddrS ? ` · ${DD.length - ddrS} belum lengkap TTD` : ""}`, staf ? `<button class="sec" data-tab="ddr" style="width:auto;flex:0 0 auto;padding:5px 10px;font-size:12px">Buka DDR</button>` : "")
+      + baris(sel.length > 0 && baF >= sel.length, "BA stop bor (Lampiran)", `${baF} final dari ${sel.length} titik selesai${baOk.length - baF ? ` · ${baOk.length - baF} masih draf` : ""}${sel.filter((x) => !baOk.some((b) => (b.bhid ?? b.isi?.bhid) === x.bhid)).length ? ` · belum dibuat: ${esc(sel.filter((x) => !baOk.some((b) => (b.bhid ?? b.isi?.bhid) === x.bhid)).map((x) => x.bhid).join(", "))}` : ""}`, `<button class="sec" data-tab="ba" style="width:auto;flex:0 0 auto;padding:5px 10px;font-size:12px">BA & BASTP</button>`)
+      + baris(bastp.some((b) => b.status === "FINAL") ? true : sel.length >= tl ? false : null, "BASTP (Lampiran)", bastp.length ? bastp.map((b) => `${esc(b.dari ?? "")} s/d ${esc(b.sampai ?? "")} (${esc(b.status)})`).join("; ") : "Belum dibuat; diterbitkan setelah seluruh titik selesai dan diterima");
+    box.querySelectorAll("[data-ke=nas]").forEach((b) => (b.onclick = () => naskahLaporan(cd).then(() => {})));
+    box.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => { tab = b.dataset.tab; localStorage.setItem("tab", tab); render(); }));
+  };
+  cek().catch((e) => { const b = $("#lCek"); if (b) b.textContent = "Gagal memeriksa: " + e.message; });
+}
 // v.135: dokumentasi per kegiatan — setiap jenis kegiatan lapangan dengan panel foto (a)–(d) dan uraian
 const KEG_DOK = [
   { k: "mob", judul: "Mobilisasi harian kru ke lokasi pemboran", jenis: ["MASUK", "KELUAR"], max: 4,
