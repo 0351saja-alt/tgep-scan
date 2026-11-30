@@ -23,6 +23,138 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 const app = $("#app");
 let session = null, me = null, tab = localStorage.getItem("tab") || "prog";
 
+// ---------- v.148: PROYEK AKTIF (multi-proyek) ----------
+// Admin & verifier memilih proyek di kepala aplikasi (samping tulisan online); peran lain terkunci ke proyek penugasannya.
+// Semua bacaan data (sb.from(...).select) otomatis dibatasi ke proyek aktif, sehingga proyek baru tampil kosong sampai ada data lapangan.
+// Data lama tanpa kolom proyek (NULL) dianggap milik proyek pertama (proyek induk, mis. TGEP).
+const sbAsli = { from: sb.from.bind(sb) }; // tanpa pembatasan proyek (daftar proyek, peta lubang→proyek)
+const bolehPilihProyek = () => ["admin", "verifier"].includes(me?.role);
+const tugasPj = () => { try { return myTugas?.project ?? null; } catch { try { return JSON.parse(localStorage.getItem("myTugas") || "null")?.project ?? null; } catch { return null; } } };
+const daftarProyek = () => { try { return JSON.parse(localStorage.getItem("projects") || "[]"); } catch { return []; } };
+function proyekAktif() {
+  if (!me) return null;
+  const pj = daftarProyek();
+  if (!bolehPilihProyek()) return tugasPj();
+  const pilih = localStorage.getItem("proyekAktif");
+  if (pilih && pj.some((p) => p.code === pilih)) return pilih;
+  return tugasPj() || pj[0]?.code || null;
+}
+// Tabel/view berkolom project; data lama NULL ikut proyek induk.
+const T_PROYEK = new Set(["absensi_lapangan", "berita_acara", "core_photo", "ddr", "dokumen_final", "drill_event", "form_photo", "keu_rekap_file", "keu_transaksi", "kirim_preparasi", "marking", "p2h_check", "personil", "peta_layer", "rencana_lubang", "scan_job", "tindak_lanjut", "wilayah",
+  "fix_absensi", "fix_ddr", "v_absensi_crew", "v_absensi_lapangan_cek", "v_absensi_personil", "v_ddr_baris", "v_dokumen_perlu", "v_keu_transaksi", "v_kirim_preparasi", "v_personil_shift", "v_peta_lubang", "v_rilis_lubang", "v_survey_marking", "v_titik_belum_marking"]);
+// Tabel/view tanpa kolom project: dibatasi lewat Hole ID (kolom kunci), lalu rig bila Hole ID kosong.
+const T_LUBANG = { borehole: "bhid", client_release: "bhid", koordinat_log: "bhid", sample: "bhid", survey: "bhid", deleted_record: "bhid", drive_file: "bhid",
+  v_borehole_summary: "bhid", v_dash_hole: "bhid", v_foto_bermasalah_saya: "bhid", v_lanjutan: "bhid", v_lubang_wilayah: "bhid", v_penolakan: "bhid", v_profil_bor: "bhid", v_sample_belum_kirim: "bhid", v_sample_photo: "bhid", v_sample_qc: "bhid",
+  v_uji_silang_interval: "bhid", v_uji_silang_lubang: "bhid", v_aktivitas_operator: "bhid", v_consumable_use: "bhid", v_ddr_crew_cek: "bhid", v_ddr_hours: "bhid", v_ddr_list: "bhid", v_drill_event_qc: "bhid", v_drill_progress_daily: "bhid", v_logging_lubang: "bhid", v_upload_item: "bhid",
+  fix_assay: "holeid", fix_collar: "holeid", fix_density: "holeid", fix_geology: "holeid", fix_survey: "holeid", fix_ddr_barang: "holeid", fix_ddr_jam: "holeid", fix_progres_harian: "holeid",
+  v_dh_assay: "holeid", v_dh_collar: "holeid", v_dh_density: "holeid", v_dh_geology: "holeid", v_dh_survey: "holeid" };
+const T_LUBANG_RIG = new Set(["v_aktivitas_operator", "v_consumable_use", "v_ddr_crew_cek", "v_ddr_hours", "v_ddr_list", "v_drill_event_qc", "v_drill_progress_daily", "v_logging_lubang", "fix_ddr_barang", "fix_ddr_jam", "fix_progres_harian"]);
+// Hanya punya rig (tanpa Hole ID): dibatasi rig proyek. Nama rig sebaiknya unik per proyek (mis. "DSN RIG 1").
+const T_RIG = { v_dash_rig_day: "rig", v_dash_time: "rig", v_kepatuhan_harian: "rig", v_rekap_operator_harian: "rig_tugas" };
+// Hanya punya nomor conto (diawali Hole ID).
+const T_CONTO = { sample_edit_log: "sample_no", kirim_preparasi_item: "sample_no" };
+let LINGKUP = (() => { try { return JSON.parse(localStorage.getItem("lingkupProyek") || "null"); } catch { return null; } })();
+const KOSONG = "__tidak_ada__";
+const qv = (v) => `"${String(v).replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
+const daftarIn = (xs) => `(${xs.map(qv).join(",")})`;
+function lingkupi(t, q) {
+  const P = proyekAktif(), L = LINGKUP;
+  if (!P || !L || L.code !== P) return q; // lingkup belum termuat: jangan menyaring (perilaku lama)
+  const induk = L.induk === P;
+  if (T_PROYEK.has(t)) return induk ? q.or(`project.eq.${qv(P)},project.is.null`) : q.eq("project", P);
+  if (T_LUBANG[t]) {
+    const k = T_LUBANG[t];
+    if (induk) return L.bhLain.length ? q.or(`${k}.is.null,${k}.not.in.${daftarIn(L.bhLain)}`) : q;
+    const bh = L.bh.length ? L.bh : [KOSONG];
+    if (T_LUBANG_RIG.has(t) && L.rig.length) return q.or(`${k}.in.${daftarIn(bh)},and(${k}.is.null,rig.in.${daftarIn(L.rig)})`);
+    return q.in(k, bh);
+  }
+  if (T_RIG[t]) {
+    const k = T_RIG[t];
+    if (induk) return L.rigLain.length ? q.or(`${k}.is.null,${k}.not.in.${daftarIn(L.rigLain)}`) : q;
+    return q.in(k, L.rig.length ? L.rig : [KOSONG]);
+  }
+  if (T_CONTO[t]) {
+    const k = T_CONTO[t];
+    if (induk) { for (const b of L.bhLain) q = q.not(k, "like", `${b}*`); return q; }
+    return L.bh.length ? q.or(L.bh.map((b) => `${k}.like.${qv(b + "*")}`).join(",")) : q.in(k, [KOSONG]);
+  }
+  return q;
+}
+// Penyaring baris untuk hasil RPC (bukan sb.from): baris berkolom project/bhid milik proyek aktif?
+function cocokProyek(r) {
+  const P = proyekAktif(), L = LINGKUP; if (!P || !L || L.code !== P || !r) return true;
+  const induk = L.induk === P;
+  if ("project" in r && r.project) return r.project === P;
+  if (r.bhid) return induk ? !L.bhLain.includes(r.bhid) : L.bh.includes(r.bhid);
+  return induk;
+}
+sb.from = (t) => { const qb = sbAsli.from(t), sel = qb.select.bind(qb); qb.select = (...a) => lingkupi(t, sel(...a)); return qb; };
+// Peta Hole ID & rig per proyek (dimuat saat masuk, saat ganti proyek, dan saat proyek baru dibuat)
+async function muatLingkup() {
+  const P = proyekAktif(); if (!P || !navigator.onLine) return LINGKUP;
+  const [{ data: pj }, { data: m1 }, { data: m2 }, { data: m3 }] = await Promise.all([
+    sbAsli.from("project").select("code,rigs,created_at").order("created_at"),
+    sbAsli.from("v_bhid_project").select("bhid,project"), sbAsli.from("rencana_lubang").select("bhid,project"), sbAsli.from("marking").select("bhid,project")]);
+  if (!pj?.length) return LINGKUP;
+  const induk = pj[0].code, milik = new Map();
+  for (const r of [...(m2 ?? []), ...(m3 ?? []), ...(m1 ?? [])]) if (r.bhid && r.project) milik.set(r.bhid, r.project);
+  const bh = [], bhLain = []; for (const [b, p] of milik) (p === P ? bh : bhLain).push(b);
+  const up = (xs) => (xs ?? []).map((x) => String(x).trim().toUpperCase()).filter(Boolean);
+  const rig = up(pj.find((p) => p.code === P)?.rigs), rigLain = [...new Set(pj.filter((p) => p.code !== P).flatMap((p) => up(p.rigs)))].filter((r) => !rig.includes(r));
+  LINGKUP = { code: P, induk, bh, bhLain, rig, rigLain, t: Date.now() };
+  localStorage.setItem("lingkupProyek", JSON.stringify(LINGKUP));
+  return LINGKUP;
+}
+// Kontrol proyek di kepala aplikasi (samping "online")
+function tampilProyekKepala() {
+  let el = document.getElementById("proyekKepala");
+  if (!session || !me) { el?.remove(); return; }
+  if (!el) { el = Object.assign(document.createElement("span"), { id: "proyekKepala" }); el.style.cssText = "display:inline-flex;align-items:center;gap:6px;margin-right:8px;min-width:0"; document.getElementById("net")?.before(el); }
+  const P = proyekAktif(), pj = daftarProyek();
+  if (!bolehPilihProyek()) { el.innerHTML = P ? `<span title="Proyek penugasan Anda" style="font-size:12px;padding:3px 8px;border-radius:10px;background:#2f4a3f;color:#fff;white-space:nowrap">📁 ${esc(P)}</span>` : ""; return; }
+  const gaya = "width:auto;max-width:34vw;padding:4px 6px;font-size:13px;border-radius:8px;border:0;background:#2f4a3f;color:#fff";
+  el.innerHTML = `<select id="pjKepala" title="Pilih proyek" style="${gaya}">${pj.map((p) => `<option value="${esc(p.code)}" ${p.code === P ? "selected" : ""}>${esc(p.code)} · ${esc(p.nama)}</option>`).join("") || `<option value="">(belum ada proyek)</option>`}</select>${me?.role === "admin" ? `<button id="pjBaru" title="Tambah proyek baru" style="padding:4px 9px;font-size:13px;border-radius:8px;background:var(--orange);white-space:nowrap">+ Proyek</button>` : ""}`;
+  el.querySelector("#pjKepala").onchange = (e) => gantiProyek(e.target.value);
+  el.querySelector("#pjBaru")?.addEventListener("click", proyekBaruModal);
+}
+async function gantiProyek(code) {
+  if (!code) return;
+  localStorage.setItem("proyekAktif", code); sessionStorage.setItem("filterProyek", code);
+  for (const k of ["dash", "lapor", "dbF", "rekapTgl"]) sessionStorage.removeItem(k);
+  for (const k of ["lanjut", "rencanaLubang", "daftarBH", "daftarRigDB", "wilayah"]) localStorage.removeItem(k);
+  app.innerHTML = `<div class="card"><p class="muted">Membuka proyek ${esc(code)}…</p></div>`;
+  try { await muatLingkup(); await loadTugas(); } catch {}
+  toast(`Proyek aktif: ${code}`); render();
+}
+function proyekBaruModal() {
+  const lain = daftarProyek();
+  const m = modal(`<h3>Proyek baru</h3><p class="muted">Proyek baru memakai tampilan dan menu yang sama. Isinya kosong sampai data lapangan proyek ini masuk (DDR, progres bor, Form Logging, foto core, dll.).</p>
+    <label>Kode proyek (singkat, huruf besar)</label><input id="nbK" placeholder="mis. DSN" autocapitalize="characters">
+    <label>Nama proyek</label><input id="nbN" placeholder="mis. Eksplorasi Nikel PT …">
+    <label>Rig proyek (pisah koma)</label><input id="nbR" placeholder="mis. DSN RIG 1, DSN RIG 2">
+    <p class="muted" style="margin:4px 0 0">Nama rig sebaiknya unik per proyek (jangan sama dengan rig proyek lain: ${esc([...new Set(lain.flatMap((p) => p.rigs ?? []))].join(", ") || "-")}), agar dashboard rig tidak tercampur.</p>
+    <div class="row"><div><label>Target lubang</label><input id="nbTL" type="number" min="0"></div><div><label>Target meter</label><input id="nbTM" type="number" step="0.1" min="0"></div></div>
+    <div id="nbE" class="err"></div><div class="row" style="margin-top:10px"><button id="nbS">Simpan & buka proyek</button><button class="sec" id="nbX">Batal</button></div>`);
+  m.querySelector("#nbX").onclick = () => m.remove();
+  m.querySelector("#nbS").onclick = async () => {
+    const code = m.querySelector("#nbK").value.trim().toUpperCase().replace(/\s+/g, "-"), nama = m.querySelector("#nbN").value.trim(), E = m.querySelector("#nbE");
+    const rigs = m.querySelector("#nbR").value.split(",").map((x) => x.trim().toUpperCase()).filter(Boolean);
+    const nv = (s) => { const x = m.querySelector(s).value; return x === "" ? null : Number(x); };
+    if (!/^[A-Z0-9][A-Z0-9_-]{1,19}$/.test(code)) return (E.textContent = "Kode 2–20 karakter: huruf, angka, - atau _.");
+    if (!nama) return (E.textContent = "Isi nama proyek.");
+    if (lain.some((p) => p.code === code)) return (E.textContent = `Kode ${code} sudah dipakai.`);
+    const bentrok = rigs.filter((r) => lain.some((p) => (p.rigs ?? []).map((x) => String(x).toUpperCase()).includes(r)));
+    if (bentrok.length && !confirm(`Rig ${bentrok.join(", ")} sudah dipakai proyek lain. Dashboard per rig bisa tercampur. Tetap simpan?`)) return;
+    if (!navigator.onLine) return (E.textContent = "Perlu sinyal internet.");
+    m.querySelector("#nbS").disabled = true;
+    const { error } = await sbAsli.from("project").insert({ code, nama, rigs, target_lubang: nv("#nbTL"), target_meter: nv("#nbTM") });
+    if (error) { m.querySelector("#nbS").disabled = false; return (E.textContent = error.message); }
+    const { data: pj } = await sbAsli.from("project").select("*").eq("aktif", true).order("nama"); localStorage.setItem("projects", JSON.stringify(pj ?? []));
+    m.remove(); gantiProyek(code);
+  };
+}
+
 // ---------- kolom formulir (harus sama dengan fungsi process-scan) ----------
 const LOG = [["seq","No sample"],["depth_from","From"],["depth_to","To"],["core_length","Core L"],["lose_from","Lose F"],["lose_to","Lose T"],["geozone_id","Zona"],
  ["geolithcode_id_1","Lito1"],["geolithcode_prc_1","%1"],["geolithcode_gs_1","GS1"],["geolithcode_id_2","Lito2"],["geolithcode_prc_2","%2"],["geolithcode_gs_2","GS2"],
@@ -239,7 +371,7 @@ async function antreanModal() {
       if (H[k] && H[k].box === it.box_no) { H[k] = { box: Math.max(0, (it.box_no ?? 1) - 1), to: Number(it.depth_from) || 0 }; localStorage.setItem("coreHist", JSON.stringify(H)); } }
     await qDel(it.client_uuid); m.remove(); antreanModal(); cekAntreLama(); if (typeof render === "function") render(); }));
 }
-const APP_VERSION = "2026-11-30.147";
+const APP_VERSION = "2026-12-01.148";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -318,10 +450,11 @@ async function syncCore(it) {
 const LABEL_PERAN = { driller: "Driller", geologist: "Wellsite geologist", verifier: "Verifier", admin: "General admin", client: "Client", admin_lapangan: "Admin lapangan" };
 // nama akun yang sedang masuk, di kiri kepala aplikasi (semua peran)
 function tampilAkun() {
+  tampilProyekKepala();
   const el = document.getElementById("akun"); if (!el) return;
   if (!session) { el.style.display = "none"; el.innerHTML = ""; return; }
   const nama = me?.full_name || session.user?.email || "", inisial = nama.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((x) => x[0].toUpperCase()).join("") || "?";
-  const sub = [(me?.is_owner ? "Owner" : null) ?? LABEL_PERAN[me?.role] ?? (me ? me.role : "menunggu persetujuan"), myTugas?.project && me?.role !== "admin" ? myTugas.project : ""].filter(Boolean).join(" · ");
+  const sub = [(me?.is_owner ? "Owner" : null) ?? LABEL_PERAN[me?.role] ?? (me ? me.role : "menunggu persetujuan"), ""].filter(Boolean).join(" · ");
   el.innerHTML = `<span class="av">${esc(inisial)}</span><span class="nm">${esc(nama)}<small>${esc(sub)}</small></span>`; el.title = `Masuk sebagai ${nama}${session.user?.email && session.user.email !== nama ? ` (${session.user.email})` : ""}`; el.style.display = "";
 }
 async function render() {
@@ -341,6 +474,7 @@ async function render() {
   if (me?.role === "admin_lapangan" && !myTugas?.project) { app.innerHTML = `<div class="card"><h2>Belum ada proyek</h2><p>Akun admin lapangan ini belum ditetapkan ke proyek. Minta admin menetapkan proyek di menu Pengguna, lalu buka ulang aplikasi.</p><button class="sec" id="out">Keluar</button></div>`;
     $("#out").onclick = () => { localStorage.setItem("manualLogout", "1"); localStorage.removeItem("lastUser"); sb.auth.signOut(); }; return; }
   if (!["client", "admin", "verifier", "admin_lapangan"].includes(me?.role) && (!myTugas || myTugas.pilih_rig) && !sessionStorage.getItem("proyekOk")) return pilihProyekView(false);
+  if (proyekAktif()) sessionStorage.setItem("filterProyek", proyekAktif());
   const R = me?.role, staff = ["geologist", "verifier", "admin"].includes(R), ver = ["verifier", "admin"].includes(R);
   const navs = R === "admin_lapangan" ? [["keu", "Keuangan"], ["absl", "Absensi tim"], ["peta", "Peta"], ["dok", "Dokumen"]] : R === "client" ? [["dash", "Dashboard"], ["lapor", "📄 Laporan"], ["dbu", "📁 Database utama"], ["peta", "Peta"], ["ttdk", "✍️ Tanda tangan"]] : [["prog", "Progres bor"], ["ddr", "DDR"], ["foto", "Foto formulir"], ...(staff ? [["core", "Foto core"], ["sampel", "Kirim sample"], ["ba", "BA & BASTP"]] : []),
     ...(ver ? [["review", "Periksa scan"]] : []), ...(staff ? [["dbu", "📁 Database utama"], ["data", "Data & cek"], ["db", "Database"]] : []), ...(ver ? [["dash", "Dashboard"]] : []), ...(staff ? [["lapor", "📄 Laporan"]] : []), ...(ver ? [["rekap", "Rekap operator"]] : []), ["simpan", "Data tersimpan"], ["peta", "Peta"], ...(R === "admin" ? [["keu", "Keuangan"], ["absl", "Absensi tim"], ["users", "Pengguna"]] : []), ["dok", "Dokumen"], ["ttd", "TTD saya"]];
@@ -4012,7 +4146,7 @@ function taruhDash(el, key) {
 // Data DDR lubang lama tetap ada (meter, jam, BBM) dan arsip geologinya tetap bisa dilihat di Database (pilihan "arsip").
 async function ambilLubangPeta() {
   const [r0, RDR] = await Promise.all([sb.rpc("peta_lubang"), petaRedrill().catch(() => ({}))]);
-  const r = r0.error ? await sb.from("v_peta_lubang").select("*") : r0;
+  const r = r0.error ? await sb.from("v_peta_lubang").select("*") : { ...r0, data: Array.isArray(r0.data) ? r0.data.filter(cocokProyek) : r0.data };
   if (r.error || !Array.isArray(r.data)) return r;
   return { ...r, data: r.data.filter((x) => !RDR[x.bhid]) };
 }
@@ -5928,17 +6062,20 @@ function pasangPilihBH(inp) {
 new MutationObserver(() => document.querySelectorAll("input[data-bhid]:not([data-bh-ok])").forEach(pasangPilihBH)).observe(document.body, { childList: true, subtree: true });
 async function loadTugas() {
   if (!online()) return myTugas;
-  const [{ data: a, error }, { data: pj }] = await Promise.all([sb.rpc("my_assignment"), sb.from("project").select("*").eq("aktif", true).order("nama")]);
+  const [{ data: a, error }, { data: pj }] = await Promise.all([sb.rpc("my_assignment"), sbAsli.from("project").select("*").eq("aktif", true).order("nama")]);
   localStorage.setItem("projects", JSON.stringify(pj ?? []));
+  if (!error) {
+    const rigs = a?.rigs ?? [], simpan = localStorage.getItem("rig");
+    myTugas = a?.ada_penugasan ? { project: a.proyek, nama: a.nama_proyek ?? a.proyek, rigs, pilih_rig: !!a.pilih_rig, akses_geologi: !!a.akses_geologi, wajib_harian: a.wajib_harian,
+      rig: rigs.includes(simpan) ? simpan : rigs[0] ?? null } : null;
+    localStorage.setItem("myTugas", JSON.stringify(myTugas));
+    if (myTugas?.rig) localStorage.setItem("rig", myTugas.rig);
+  }
+  // v.148: lingkup proyek aktif dimuat dulu agar daftar titik, Hole ID dan wilayah di HP hanya milik proyek aktif
+  await muatLingkup().catch(() => {}); tampilProyekKepala(); sessionStorage.setItem("filterProyek", proyekAktif() || "");
   loadPersonil(); muatRencana().then(() => muatDaftarBH()).catch(() => {});
   sb.from("wilayah").select("nama,nomor_sk,titik").eq("aktif", true).then(({ data }) => { if (data) localStorage.setItem("wilayah", JSON.stringify(data)); });
   sb.from("qc_param").select("value").eq("name", "CREW_MIN").maybeSingle().then(({ data }) => { if (data?.value) localStorage.setItem("crewMin", data.value); });
-  if (error) return myTugas;
-  const rigs = a?.rigs ?? [], simpan = localStorage.getItem("rig");
-  myTugas = a?.ada_penugasan ? { project: a.proyek, nama: a.nama_proyek ?? a.proyek, rigs, pilih_rig: !!a.pilih_rig, akses_geologi: !!a.akses_geologi, wajib_harian: a.wajib_harian,
-    rig: rigs.includes(simpan) ? simpan : rigs[0] ?? null } : null;
-  localStorage.setItem("myTugas", JSON.stringify(myTugas));
-  if (myTugas?.rig) localStorage.setItem("rig", myTugas.rig);
   return myTugas;
 }
 // Proyek & rig diatur admin (penugasan). Driller/geologist tidak bisa mengetik rig; wellsite dengan >1 rig memilih rig yang sedang diisi.
@@ -6037,19 +6174,19 @@ async function proyekAdmin(box) {
     <div class="row" style="flex-wrap:wrap;align-items:flex-end"><div><label>Kode</label><input id="pc" placeholder="mis. TGEP-BLK-A" autocapitalize="characters"></div><div><label>Nama proyek</label><input id="pn" placeholder="mis. Eksplorasi Blok A"></div><div><label>Rig (pisah koma)</label><input id="pr2" placeholder="RIG03, RIG04"></div><button id="pa" style="flex:0">Tambah</button></div><div id="pe" class="err"></div>`;
   const rigs = (s) => s.split(",").map((x) => x.trim().toUpperCase()).filter(Boolean);
   box.querySelector("#pa").onclick = async () => { const code = box.querySelector("#pc").value.trim().toUpperCase(), nama = box.querySelector("#pn").value.trim(); if (!code || !nama) return (box.querySelector("#pe").textContent = "Isi kode dan nama.");
-    const { error } = await sb.from("project").insert({ code, nama, rigs: rigs(box.querySelector("#pr2").value) }); if (error) return (box.querySelector("#pe").textContent = error.message); proyekAdmin(box); };
+    const { error } = await sb.from("project").insert({ code, nama, rigs: rigs(box.querySelector("#pr2").value) }); if (error) return (box.querySelector("#pe").textContent = error.message); await loadTugas(); proyekAdmin(box); };
   box.querySelectorAll("[data-sv]").forEach((b) => (b.onclick = async () => { const nv = (s) => { const x = box.querySelector(s).value; return x === "" ? null : Number(x); };
     const { error } = await sb.from("project").update({ rigs: rigs(box.querySelector(`[data-rg="${b.dataset.sv}"]`).value), target_lubang: nv(`[data-tl="${b.dataset.sv}"]`), target_meter: nv(`[data-tm="${b.dataset.sv}"]`) }).eq("code", b.dataset.sv); if (error) return alert(error.message); b.textContent = "✓"; }));
-  box.querySelectorAll("[data-ak]").forEach((b) => (b.onclick = async () => { const { error } = await sb.from("project").update({ aktif: b.dataset.v === "1" }).eq("code", b.dataset.ak); if (error) return alert(error.message); proyekAdmin(box); }));
+  box.querySelectorAll("[data-ak]").forEach((b) => (b.onclick = async () => { const { error } = await sb.from("project").update({ aktif: b.dataset.v === "1" }).eq("code", b.dataset.ak); if (error) return alert(error.message); await loadTugas(); proyekAdmin(box); }));
 }
 async function proyekFilter() {
-  const p = sessionStorage.getItem("filterProyek") || ""; if (!p) return null;
-  const pj = JSON.parse(localStorage.getItem("projects") || "[]").find((x) => x.code === p);
-  const { data } = await sb.from("v_bhid_project").select("bhid").eq("project", p);
-  return { code: p, nama: pj?.nama ?? p, rigs: pj?.rigs ?? [], bhids: (data ?? []).map((r) => r.bhid) };
+  const p = proyekAktif() || ""; if (!p) return null; // v.148: selalu proyek aktif di kepala aplikasi
+  const pj = daftarProyek().find((x) => x.code === p);
+  const bhids = LINGKUP?.code === p ? LINGKUP.bh : ((await sbAsli.from("v_bhid_project").select("bhid").eq("project", p)).data ?? []).map((r) => r.bhid);
+  return { code: p, nama: pj?.nama ?? p, rigs: pj?.rigs ?? [], bhids };
 }
-const proyekSelect = () => { const pj = JSON.parse(localStorage.getItem("projects") || "[]"), cur = sessionStorage.getItem("filterProyek") || "";
-  return `<div><label>Proyek</label><select id="fproj"><option value="">Semua proyek</option>${pj.map((p) => `<option value="${esc(p.code)}" ${cur === p.code ? "selected" : ""}>${esc(p.nama)}</option>`).join("")}</select></div>`; };
+const proyekSelect = () => { const P = proyekAktif() || "", pj = daftarProyek().find((p) => p.code === P);
+  return `<div><label>Proyek <span class="muted">(ganti di kepala aplikasi)</span></label><select id="fproj" disabled><option value="${esc(P)}" selected>${esc(pj?.nama ?? (P || "Semua proyek"))}</option></select></div>`; };
 
 // ---------- Rekap operator: folder per operator, kepatuhan harian, status HP ----------
 let lastBeat = 0;
@@ -6898,7 +7035,7 @@ async function petaView(v) {
     m.querySelector("#iok").onclick = async () => {
       const jenis = m.querySelector("#ijs").value; m.querySelector("#iok").disabled = true;
       if (jenis === "rencana") {
-        const kb = m.querySelector("#ibh").value, kk = m.querySelector("#ikd").value, proj = myTugas?.project ?? JSON.parse(localStorage.getItem("projects") || "[]")[0]?.code ?? null;
+        const kb = m.querySelector("#ibh").value, kk = m.querySelector("#ikd").value, proj = proyekAktif() ?? JSON.parse(localStorage.getItem("projects") || "[]")[0]?.code ?? null;
         const rows = titik.map((f) => ({ project: proj, bhid: String(f.properties?.[kb] ?? "").trim().toUpperCase(), lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1],
           rencana_kedalaman: kk ? Number(String(f.properties?.[kk] ?? "").replace(",", ".")) || null : null, sumber_file: hasil.nama })).filter((r) => r.bhid);
         const dup = rows.map((r) => r.bhid).filter((b2, i, a) => a.indexOf(b2) !== i); if (dup.length) { m.querySelector("#iok").disabled = false; return (m.querySelector("#ime").textContent = "Hole ID ganda di file: " + [...new Set(dup)].slice(0, 10).join(", ")); }
@@ -6908,7 +7045,7 @@ async function petaView(v) {
       const ly = { id: crypto.randomUUID(), nama: m.querySelector("#inm").value.trim() || hasil.nama, warna: m.querySelector("#iwr").value, geojson: fc };
       if (m.querySelector("#itp").value === "server") {
         if (ukuran > 6e6) { m.querySelector("#iok").disabled = false; return (m.querySelector("#ime").textContent = "File terlalu besar untuk server (>6 MB). Sederhanakan/potong ke area IUP dulu."); }
-        const { data, error } = await sb.from("peta_layer").insert({ project: myTugas?.project ?? JSON.parse(localStorage.getItem("projects") || "[]")[0]?.code ?? null, nama: ly.nama, warna: ly.warna, geojson: fc, jumlah_fitur: n, sumber_file: hasil.nama }).select("id").single();
+        const { data, error } = await sb.from("peta_layer").insert({ project: proyekAktif() ?? JSON.parse(localStorage.getItem("projects") || "[]")[0]?.code ?? null, nama: ly.nama, warna: ly.warna, geojson: fc, jumlah_fitur: n, sumber_file: hasil.nama }).select("id").single();
         if (error) { m.querySelector("#iok").disabled = false; return (m.querySelector("#ime").textContent = error.message); } ly.id = data.id; ly.server = true;
       } else { try { localStorage.setItem("petaLokal", JSON.stringify([...lapisanLokal(), ly])); } catch { m.querySelector("#iok").disabled = false; return (m.querySelector("#ime").textContent = "Penyimpanan HP penuh — file terlalu besar untuk disimpan lokal."); } ly.server = false; }
       m.remove(); LAY.push(ly); gambarLapisan(); terapkanVis(); panel();
@@ -7292,9 +7429,9 @@ const KEU_JENIS = { NOTA: "Nota / kuitansi", TRANSFER: "Bukti transfer", PEMBAYA
 const KEU_STATUS = { DIAJUKAN: ["Diajukan", "#dfe7f5", "#1d3a7a"], DISETUJUI: ["Disetujui", "#DCEFE4", "#0F4F35"], PERLU_PERBAIKAN: ["Perlu perbaikan", "#F6C9C3", "#8A1C12"] };
 const fmtRp = (n) => "Rp " + Math.round(+n || 0).toLocaleString("id-ID");
 const isKeu = () => ["admin", "admin_lapangan"].includes(me?.role);
-const proyekKeu = () => (me?.role === "admin" ? sessionStorage.getItem("keuProyek") || myTugas?.project || JSON.parse(localStorage.getItem("projects") || "[]")[0]?.code || "" : myTugas?.project || "");
-const pilihProyekKeu = (id = "kp") => { if (me?.role !== "admin") return ""; const pj = JSON.parse(localStorage.getItem("projects") || "[]"), cur = proyekKeu();
-  return `<div><label>Proyek</label><select id="${id}">${pj.map((p) => `<option value="${esc(p.code)}" ${cur === p.code ? "selected" : ""}>${esc(p.nama)}</option>`).join("")}</select></div>`; };
+const proyekKeu = () => (me?.role === "admin" ? proyekAktif() || sessionStorage.getItem("keuProyek") || myTugas?.project || JSON.parse(localStorage.getItem("projects") || "[]")[0]?.code || "" : myTugas?.project || "");
+const pilihProyekKeu = (id = "kp") => { if (me?.role !== "admin") return ""; const cur = proyekKeu(), pj = daftarProyek().find((p) => p.code === cur);
+  return `<div><label>Proyek <span class="muted">(ganti di kepala aplikasi)</span></label><select id="${id}" disabled><option value="${esc(cur)}" selected>${esc(pj?.nama ?? cur)}</option></select></div>`; };
 const awalBulan = () => todayWIB().slice(0, 8) + "01";
 
 // ---------- potong nota otomatis: deteksi kertas → 4 sudut (bisa digeser) → luruskan perspektif → perjelas ----------
@@ -7754,7 +7891,7 @@ async function sampelView(v) {
     <p class="muted" style="margin-top:0"><b>Satu form = satu titik bor.</b> Pilih titik dari daftar; sample diambil dari <b>data logging bor</b> titik itu yang sudah masuk database dan belum pernah dikirim. Centang sample yang dikirim, isi berat (kg), no. kantong dan jumlah karung titik ini, lalu simpan. Bisa juga lewat templat Excel.</p>
     <div class="row" style="flex-wrap:wrap"><div style="flex:1 1 200px"><label>Titik bor *</label><select id="kpB"><option value="">— pilih titik —</option></select></div>
       <div style="flex:1 1 130px"><label>Tanggal kirim</label><input type="date" id="kpT" value="${hariIni}"></div>
-      <div style="flex:1 1 180px"><label>Proyek</label><select id="kpPj">${(() => { const pj = JSON.parse(localStorage.getItem("projects") || "[]"), cur = sessionStorage.getItem("filterProyek") || pj[0]?.code || ""; return pj.length ? pj.map((p) => `<option value="${esc(p.code)}" ${p.code === cur ? "selected" : ""}>${esc(p.nama)}</option>`).join("") : `<option value="">(proyek sesuai penugasan)</option>`; })()}</select></div>
+      <div style="flex:1 1 180px"><label>Proyek</label><select id="kpPj">${(() => { const cur = proyekAktif() || "", pj = daftarProyek().filter((p) => !cur || p.code === cur); return pj.length ? pj.map((p) => `<option value="${esc(p.code)}" ${p.code === cur ? "selected" : ""}>${esc(p.nama)}</option>`).join("") : `<option value="">(proyek sesuai penugasan)</option>`; })()}</select></div>
       <div style="flex:1 1 150px"><label>Tujuan (perusahaan)</label><input id="kpJ" value="${esc(TUJUAN_KIRIM)}" placeholder="nama perusahaan / lab tujuan"></div></div>
     <div class="row" style="flex-wrap:wrap"><div style="flex:1 1 150px"><label>Pengirim (tanda tangan)</label><select id="kpP"><option>${esc(PENGIRIM_KIRIM)}</option></select></div>
       <div style="flex:1 1 150px"><label>Penerima (u.p.)</label><input id="kpR" value="${esc(UP_KIRIM)}"></div>
