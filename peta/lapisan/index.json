@@ -1,0 +1,10 @@
+[
+ {
+  "id": "dsn_trk2022",
+  "project": "DSN",
+  "nama": "Tracking 2022 (GPS lapangan)",
+  "warna": "#ff9800",
+  "file": "peta/lapisan/DSN/tracking_2022.geojson",
+  "catatan": "Tracklog GPS 07-06-2022 s.d. 19-08-2022 (Tracking_2022.shp), disederhanakan ±1 m."
+ }
+]
