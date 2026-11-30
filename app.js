@@ -6782,7 +6782,7 @@ const garisDari = (fc) => (fc?.features ?? []).flatMap((f, i) => { const g = f.g
 async function petaView(v) {
   const bisaTulis = ["verifier", "admin"].includes(me?.role);
   v.innerHTML = `<div class="card" id="pmCard" style="padding:8px"><div class="row" style="flex-wrap:wrap;align-items:center;gap:6px">
-      <select id="pmW" style="flex:0 0 190px;display:none" title="Wilayah / proyek yang ditampilkan"></select><select id="pmB" style="flex:0 0 140px"><option value="sat">Citra satelit</option><option value="osm">Peta jalan (OSM)</option><option value="none">Tanpa latar</option></select>
+      <label id="pmWl" style="display:none;flex:0 0 auto;margin:0;white-space:nowrap;font-weight:600">📍 Project <select id="pmW" style="width:auto;max-width:260px;display:inline-block" title="Pilih project: peta langsung diarahkan ke lokasi project itu"></select></label><select id="pmB" style="flex:0 0 140px"><option value="sat">Citra satelit</option><option value="osm">Peta jalan (OSM)</option><option value="none">Tanpa latar</option></select>
       <button class="sec" id="pm3" style="flex:0">3D</button><button class="sec" id="pmA3" style="flex:0;white-space:nowrap" title="Ekspor peta lokasi titik bor ke PDF A3 lanskap">🖨 Peta PDF A3</button><button class="sec" id="pmBP" style="flex:0;white-space:nowrap;background:#12251E;color:#fff">🧊 3D bawah permukaan</button><label id="pmKl" style="flex:0;white-space:nowrap;margin:0;display:none">Kolom bor <input id="pmK" type="range" min="0.5" max="3" step="0.25" value="${localStorage.getItem("kolom3d") || 1}" style="width:80px;vertical-align:middle"></label><select id="pmTopo" title="Tampilan topografi saat 3D" style="flex:0 0 150px">${[["redup", "Topo redup (bor jelas)"], ["sedang", "Topo sedang"], ["asli", "Topo asli"]].map(([k, l]) => `<option value="${k}" ${(localStorage.getItem("topo3d") || "redup") === k ? "selected" : ""}>${l}</option>`).join("")}</select><label style="flex:0;white-space:nowrap;margin:0">Tinggi <input id="pmX" type="range" min="1" max="4" step="0.5" value="1.5" style="width:80px;vertical-align:middle"> <span id="pmXv">1,5×</span></label>
       <button class="sec" id="pmL" style="flex:0">Lapisan ▾</button><button class="sec" id="pmF" style="flex:0">Impor file</button><input type="file" id="pmFi" multiple accept=".zip,.shp,.dbf,.prj,.shx,.cpg,.kml,.kmz,.geojson,.json,.csv,.txt" style="display:none">
       ${isStaff() ? `<button class="sec" id="pmKK" style="flex:0;white-space:nowrap" title="Edit koordinat titik / hapus marking yang salah">🧭 Koordinat & marking</button>` : ""}<button class="sec" id="pmT" style="flex:0">● Lacak</button><button class="sec" id="pmI" style="flex:0">Ke IUP</button><button class="sec" id="pmO" style="flex:0">Simpan offline</button></div>
@@ -6795,7 +6795,7 @@ async function petaView(v) {
   try { if (!window.maplibregl) { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "vendor/maplibre-gl.css"; document.head.appendChild(l); await muatJS("vendor/maplibre-gl.js", () => window.maplibregl); } }
   catch (e) { return ($("#pmInfo").textContent = e.message); }
   const AREA = await daftarArea(); let AR = AREA.find((a) => a.id === localStorage.getItem("petaArea")) ?? AREA[0];
-  if (AREA.length > 1) { const sw = $("#pmW"); sw.style.display = ""; sw.innerHTML = AREA.map((a) => `<option value="${esc(a.id)}" ${a.id === AR.id ? "selected" : ""}>${esc(a.nama)}</option>`).join(""); }
+  if (AREA.length > 1) { const sw = $("#pmW"); $("#pmWl").style.display = ""; sw.innerHTML = AREA.map((a) => `<option value="${esc(a.id)}" ${a.id === AR.id ? "selected" : ""}>${esc(a.nama)}</option>`).join(""); }
   $("#pmRelKet").textContent = AR.relief?.ket ?? "";
   const DI = await fetch("peta/dem/index.json").then((r) => r.json()).catch(() => null);
   const BB = DI?.bbox ?? [121.725, -1.8, 121.85, -1.622], demURL = new URL("peta/dem/", location.href).href + "{z}/{x}/{y}.png";
@@ -7122,7 +7122,7 @@ async function petaView(v) {
   $("#pmW").onchange = async (e) => { AR = AREA.find((a) => a.id === e.target.value) ?? AREA[0]; localStorage.setItem("petaArea", AR.id); $("#pmRelKet").textContent = AR.relief?.ket ?? "";
     const RD = AR.relief?.dir ?? "peta/kontur/"; try { RK = await (await fetch(RD + "index.json")).json(); const kor = (b) => [[b[0], b[3]], [b[2], b[3]], [b[2], b[1]], [b[0], b[1]]];
       map.getSource("elev")?.updateImage({ url: RD + "elevasi.png", coordinates: kor(RK.elevasi.bbox) }); map.getSource("lereng")?.updateImage({ url: RD + "lereng.png", coordinates: kor(RK.lereng.bbox) }); map.getSource("kontur")?.setData(RD + "kontur.geojson"); } catch {}
-    map.fitBounds(AR.tampilan, { padding: 30, duration: 900 }); panel(); $("#pmInfo").textContent = `Wilayah: ${AR.nama}`; };
+    map.easeTo({ pitch: 0, bearing: 0, duration: 0 }); map.fitBounds(AR.tampilan, { padding: 30, duration: 1200 }); panel(); $("#pmInfo").textContent = `Project: ${AR.nama}`; };
   // Simpan relief + pustaka peta ke HP agar peta bisa dibuka tanpa sinyal (citra satelit tidak ikut — perlu sinyal)
   $("#pmO").onclick = async () => {
     if (!online()) return alert("Perlu sinyal untuk menyimpan.");
