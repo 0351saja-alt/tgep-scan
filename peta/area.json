@@ -1,0 +1,96 @@
+[
+ {
+  "id": "LGS",
+  "nama": "IUP PT Luwuk Gas Sejati (Morowali Utara)",
+  "project": "TGEP",
+  "tampilan": [
+   [
+    121.7387,
+    -1.726
+   ],
+   [
+    121.7784,
+    -1.6327
+   ]
+  ],
+  "relief": {
+   "dir": "peta/kontur/",
+   "sumber": "DEMNAS (BIG)",
+   "ket": "DEMNAS (BIG) ±8 m sampai pantai; di hutan bisa mengikuti puncak pohon."
+  }
+ },
+ {
+  "id": "DSN",
+  "nama": "WIUP PT Dua Saudara Nickelindo (Morowali) — due diligence",
+  "project": "DSN",
+  "tampilan": [
+   [
+    121.773,
+    -2.5004
+   ],
+   [
+    121.89,
+    -2.405
+   ]
+  ],
+  "relief": {
+   "dir": "peta/dsn/kontur/",
+   "sumber": "Copernicus DEM GLO-30",
+   "ket": "Copernicus DEM GLO-30 (ESA, ±30 m, permukaan termasuk tajuk pohon) — pengganti sementara DEMNAS untuk WIUP DSN."
+  },
+  "lapisan": [
+   {
+    "id": "dsn_wiup",
+    "nama": "Batas WIUP PT DSN (±1.508 ha)",
+    "warna": "#ff2d2d",
+    "lebar": 3,
+    "url": "peta/dsn/lapisan/wiup_dsn.geojson",
+    "isi": 0.06
+   },
+   {
+    "id": "dsn_trk2022",
+    "nama": "Tracking lapangan 2022 (GPS)",
+    "warna": "#00b8d4",
+    "lebar": 2.5,
+    "url": "peta/dsn/lapisan/tracking_2022.geojson",
+    "profil": true
+   },
+   {
+    "id": "dsn_rute",
+    "nama": "Rute akses Opsi 1 & 2 (jarak per ruas)",
+    "warna": "#1a9850",
+    "lebar": 4,
+    "url": "peta/dsn/lapisan/rute_akses.geojson",
+    "profil": true
+   },
+   {
+    "id": "dsn_titik",
+    "nama": "Titik akses (T1, T2, A–D)",
+    "warna": "#ffffff",
+    "url": "peta/dsn/lapisan/titik_akses.geojson"
+   },
+   {
+    "id": "dsn_kh2016",
+    "nama": "Kawasan hutan KLHK s/d 2016 (cadangan SIGAP)",
+    "warna": "#1b7837",
+    "url": "peta/dsn/lapisan/kawasan_hutan_klhk2016.geojson",
+    "tampil": false,
+    "isi": 0.35
+   },
+   {
+    "id": "dsn_desa",
+    "nama": "Batas desa (BIG 2023)",
+    "warna": "#f0f0f0",
+    "lebar": 1.2,
+    "url": "peta/dsn/lapisan/batas_desa.geojson",
+    "tampil": false
+   }
+  ],
+  "dokumen": [
+   {
+    "nama": "Peta lokasi & akses WIUP DSN (A3, PDF)",
+    "url": "peta/dsn/Peta_Lokasi_Akses_WIUP_DSN_A3.pdf"
+   }
+  ]
+ }
+]
