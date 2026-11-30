@@ -239,7 +239,7 @@ async function antreanModal() {
       if (H[k] && H[k].box === it.box_no) { H[k] = { box: Math.max(0, (it.box_no ?? 1) - 1), to: Number(it.depth_from) || 0 }; localStorage.setItem("coreHist", JSON.stringify(H)); } }
     await qDel(it.client_uuid); m.remove(); antreanModal(); cekAntreLama(); if (typeof render === "function") render(); }));
 }
-const APP_VERSION = "2026-11-29.146";
+const APP_VERSION = "2026-11-30.147";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -3192,7 +3192,8 @@ async function dashView(v) {
   // v.89: progres titik di bagian atas — titik selesai (EOH/STB) dibanding total titik rencana; lubang lama yang di-redrill tidak dihitung dua kali
   (async () => { const L = ((await ambilLubangPeta()).data ?? []).filter((x) => !pf || pf.bhids.includes(x.bhid) || x.status === "RENCANA");
     const pj = JSON.parse(localStorage.getItem("projects") || "[]").find((p) => p.code === (sessionStorage.getItem("filterProyek") || "")) ?? null;
-    const sel = L.filter((x) => ["EOH", "STB", "SELESAI"].includes(x.status)), prog = L.filter((x) => x.status === "PROGRES"), ren = L.filter((x) => x.status === "RENCANA");
+    const RC = Object.fromEntries((hl ?? []).map((h) => [h.bhid, h.recovery_pct])), eoh = L.filter((x) => ["EOH", "STB", "SELESAI"].includes(x.status));
+    const sel = eoh.filter((x) => recLolos(RC[x.bhid])), recRendah = eoh.filter((x) => !recLolos(RC[x.bhid])), prog = L.filter((x) => x.status === "PROGRES"), ren = L.filter((x) => x.status === "RENCANA");
     const total = Math.max(+pj?.target_lubang || 0, L.length), pct = total ? (100 * sel.length) / total : 0, mtr = sel.reduce((a, x) => a + (+x.kedalaman || 0), 0);
     const d = document.createElement("div"); d.style.cssText = "background:#fff;border-radius:12px;padding:10px 14px;margin-bottom:10px;border-left:6px solid #1E9E69;box-shadow:0 1px 4px rgba(0,0,0,.06)";
     const kotak = (n, l, w, sub = "") => `<div style="flex:1 1 120px;background:${w}14;border:1px solid ${w}55;border-radius:10px;padding:6px 10px"><div style="font-size:11.5px;color:#4b5a52">${l}</div><div style="font:800 24px Arial;color:${w}">${n}</div>${sub ? `<div style="font-size:11px;color:#4b5a52">${sub}</div>` : ""}</div>`;
@@ -3202,7 +3203,7 @@ async function dashView(v) {
         ${kotak(sel.length, "Selesai (EOH / STB)", "#1E9E69", `${pp(sel.length)} · ${mtr.toLocaleString("id-ID", { maximumFractionDigits: 1 })} m`)}${kotak(`${prog.length} <small style="font-size:14px;opacity:.75">/ ${total}</small>`, "On progress (sedang dibor)", "#E0A100", `${pp(prog.length)}${prog.length ? ` · bila selesai → ${total ? ((100 * (sel.length + prog.length)) / total).toLocaleString("id-ID", { maximumFractionDigits: 1 }) : 0} %` : ""}`)}
         ${kotak(`${Math.max(0, total - sel.length - prog.length)} <small style="font-size:14px;opacity:.75">/ ${total}</small>`, "Belum dibor", "#7A8B83", pp(Math.max(0, total - sel.length - prog.length)))}</div>
       <div style="height:14px;background:#E6EEE9;border-radius:7px;overflow:hidden;margin-top:8px;display:flex" title="hijau = selesai · kuning = on progress · abu = belum dibor"><div style="width:${pct}%;background:#1E9E69"></div><div style="width:${total ? (100 * prog.length) / total : 0}%;background:#E0A100"></div></div>
-      <div style="font-size:11.5px;margin-top:5px;color:#4b5a52">Selesai: ${sel.map((x) => `${esc(x.bhid)} (${x.status}${x.kedalaman ? `, ${fmtD(+x.kedalaman)} m` : ""})`).join(", ") || "–"}${prog.length ? ` · On progress: ${prog.map((x) => `${esc(x.bhid)}${x.kedalaman ? ` (${fmtD(+x.kedalaman)} m)` : ""}`).join(", ")}` : ""}${ren.length ? ` · Belum dibor: ${ren.map((x) => esc(x.bhid)).join(", ")}` : ""}</div>`;
+      <div style="font-size:11.5px;margin-top:5px;color:#4b5a52">Selesai: ${sel.map((x) => `${esc(x.bhid)} (${x.status}${x.kedalaman ? `, ${fmtD(+x.kedalaman)} m` : ""})`).join(", ") || "–"}${prog.length ? ` · On progress: ${prog.map((x) => `${esc(x.bhid)}${x.kedalaman ? ` (${fmtD(+x.kedalaman)} m)` : ""}`).join(", ")}` : ""}${ren.length ? ` · Belum dibor: ${ren.map((x) => esc(x.bhid)).join(", ")}` : ""}${recRendah.length ? ` · <b style="color:#C8281F">EOH/STB tetapi recovery &lt; ${REC_SELESAI}% (belum dihitung selesai): ${recRendah.map((x) => `${esc(x.bhid)} ${fmtD(+RC[x.bhid])}%`).join(", ")}</b>` : ""}</div>`;
     $("#kpi")?.prepend(d); })().catch(() => {});
   const klien = isClient() && !clientGeo();
   const { data: kp } = isClient() ? { data: [] } : await sb.from("v_kepatuhan_harian").select("nama,rig,status,kurang,antrean").eq("tanggal", st.to);
@@ -5270,8 +5271,10 @@ async function waProgresClient(st0) {
       sb.from("v_dash_hole").select("bhid,stop_date,eoh,jumlah_conto,recovery_pct"),
       ambilLubangPeta(),
     ]);
+    // v.147: sample terkirim = item form Kirim Preparasi berstatus DIKIRIM/DITERIMA s/d tanggal laporan (DRAFT belum dihitung)
+    const kp = await sb.from("v_kirim_preparasi").select("kirim_id,bhid,sample_no,status,jumlah_karung,tanggal").lte("tanggal", to).limit(5000).then((r) => r.data ?? null, () => null);
     const LB = (LB0.data ?? []).filter((x) => (!pf || pf.bhids.includes(x.bhid) || x.status === "RENCANA") && (!st0.rig || !x.rig || x.rig === st0.rig || x.status === "RENCANA"));
-    return (D = { from, to, PJ: pj ?? PJ, dd: (dd ?? []).filter((d) => !pf || !d.bhid || pf.bhids.includes(d.bhid) || pf.rigs.includes(d.rig)), hl: hl ?? [], LB });
+    return (D = { from, to, PJ: pj ?? PJ, dd: (dd ?? []).filter((d) => !pf || !d.bhid || pf.bhids.includes(d.bhid) || pf.rigs.includes(d.rig)), hl: hl ?? [], LB, kp: kp && (!pf ? kp : kp.filter((x) => pf.bhids.includes(x.bhid))) });
   }
   // satu baris DDR → [{bhid, rig, from, to, m, core, jenis}] ; Hole ID per baris (DDR dua lubang) bila ada, selain itu Hole ID header
   const barisDDR = (d) => [...(d.coring ?? []).map((x) => ({ ...x, jenis: "coring" })), ...(d.open_hole ?? []).map((x) => ({ ...x, jenis: "open" }))]
@@ -5279,6 +5282,17 @@ async function waProgresClient(st0) {
     .map((x) => ({ bhid: x.bhid || d.bhid || "-", rig: d.rig, tgl: d.report_date, from: +x.from, to: +x.to, m: +x.to - +x.from, core: x.jenis === "coring" && x.core != null ? +x.core : null, coring: x.jenis === "coring" }));
   const KENDALA = ["WEATHER/UNSAVE CONDITION", "WAITING WATER", "WAITING ACCESS", "SERVICE/MAINTENANCE", "HOLE CONDITION/CEMENTING", "RUNNING/PULL UP/STUCK ROD", "DRILL SITE PREPARATION"];
   const NAMA_K = { "WEATHER/UNSAVE CONDITION": "Cuaca / kondisi tidak aman", "WAITING WATER": "Menunggu air", "WAITING ACCESS": "Menunggu akses", "SERVICE/MAINTENANCE": "Servis / perbaikan rig", "HOLE CONDITION/CEMENTING": "Kondisi lubang / cementing", "RUNNING/PULL UP/STUCK ROD": "Stang terjepit / tarik stang", "DRILL SITE PREPARATION": "Persiapan drill site" };
+  // v.147: baris sample terkirim / belum terkirim (per titik bor yang sudah dibor)
+  const barisKirim = (dibor, nConto, gaya) => {
+    const kp = D.kp; if (!kp) return [];
+    const ok = kp.filter((x) => ["DIKIRIM", "DITERIMA"].includes(String(x.status ?? "").toUpperCase())), sudah = new Set(ok.map((x) => x.sample_no));
+    const karung = [...new Map(ok.map((x) => [x.kirim_id, +x.jumlah_karung || 0])).values()].reduce((a, b) => a + b, 0), titikK = [...new Set(ok.map((x) => x.bhid).filter(Boolean))];
+    const belum = dibor.map((b) => [b, Math.max(0, nConto(b) - ok.filter((x) => x.bhid === b).length)]).filter(([, k]) => k > 0);
+    const nB = belum.reduce((a, [, k]) => a + k, 0), out = [];
+    out.push(gaya === "rig" ? `• Sampel terkirim : ${sudah.size}${karung ? ` sampel / ${karung} karung` : " sampel"} (${titikK.length} titik)` : `• Conto/sample terkirim: ${sudah.size.toLocaleString("id-ID")}${karung ? ` (${karung} karung)` : ""} dari ${titikK.length} titik`);
+    if (nB) out.push(gaya === "rig" ? `• Sampel belum terkirim : ${nB} (${belum.map(([b]) => b).join(", ")})` : `• Belum terkirim: ${nB} (${belum.map(([b]) => b).join(", ")})`);
+    return out;
+  };
   // Format lapangan (disepakati 24/11): per rig → titik, lalu HARI INI + KUMULATIF (redrill & recovery lubang awal ditampilkan)
   const susunRig = () => {
     const { from, to, PJ, dd, hl, LB } = D, harian = from === to, f2 = (x) => fm(x, 2), o = Object.fromEntries([...m.querySelectorAll("[data-wa]")].map((c) => [c.dataset.wa, c.checked]));
@@ -5316,14 +5330,14 @@ async function waProgresClient(st0) {
     if (DDRbelum.length) L.push(`DDR belum masuk: ${DDRbelum.join(", ")}`);
     if (o.kum) {
       const sampai = semua.filter((x) => x.tgl <= to), dibor = [...new Set(sampai.map((x) => x.bhid))].sort((a, b) => a.localeCompare(b, "id", { numeric: true }));
-      const mCum = sampai.reduce((s, x) => s + x.m, 0), selesai = dibor.filter((b) => ["EOH", "STB", "SELESAI"].includes(stat(b))), red = dibor.filter((b) => asalRedrill(b));
+      const mCum = sampai.reduce((s, x) => s + x.m, 0), selesai = dibor.filter((b) => !dibor.some((x) => asalRedrill(x) === b) && ["EOH", "STB", "SELESAI"].includes(stat(b)) && recLolos(HL[b]?.recovery_pct ?? rec(sampai.filter((x) => x.bhid === b)))), red = dibor.filter((b) => asalRedrill(b));
       const nRen = PJ?.target_lubang || LB.length, rc = rec(sampai), nc = dibor.reduce((s, b) => s + nConto(b), 0);
       L.push("", `*KUMULATIF s/d ${tglPendek(to)} ${to.slice(0, 4)}*`, `• Total kedalaman dibor : ${f2(mCum)} m${PJ?.target_meter ? ` dari target ${fm(PJ.target_meter, 0)} m (${Math.round((100 * mCum) / PJ.target_meter)}%)` : ""}`);
       for (const b of dibor) { const asal = asalRedrill(b), punyaRedrill = dibor.find((x) => asalRedrill(x) === b), r = rec(sampai.filter((x) => x.bhid === b)), st = stat(b);
         L.push(`   – ${b} : ${f2(dalam(b))} m (${punyaRedrill ? `redrill → ${punyaRedrill}` : st === "LANJUT" ? "lanjut" : st.toLowerCase()}${asal ? `, redrill dari ${asal}` : ""}${o.conto && r != null ? `, recovery ${fm(r, 1)}%` : ""})`); }
       L.push(`• Titik selesai (EOH/STB) : ${selesai.length}${nRen ? ` dari ${nRen} titik rencana (${Math.round((100 * selesai.length) / nRen)}%)` : ""}`);
       L.push(`• Titik sedang dibor : ${dibor.filter((b) => stat(b) === "LANJUT" && !dibor.some((x) => asalRedrill(x) === b)).length} | Redrill : ${red.length}${red.length ? ` (${red.map((b) => asalRedrill(b)).join(", ")})` : ""}`);
-      if (o.conto) { if (nc) L.push(`• Total sampel (logging masuk database) : ${nc}`); if (rc != null) L.push(`• Rata-rata recovery semua lubang : ${fm(rc, 1)}%`); }
+      if (o.conto) { if (nc) L.push(`• Total sampel (logging masuk database) : ${nc}`); L.push(...barisKirim(dibor, nConto, "rig")); if (rc != null) L.push(`• Rata-rata recovery semua lubang : ${fm(rc, 1)}%`); }
     }
     const ren = $m("#waR").value.trim(), cat = $m("#waC").value.trim();
     L.push("", `Rencana besok : ${ren ? ren.replace(/\n+/g, "; ") : "–"}`);
@@ -5362,14 +5376,15 @@ async function waProgresClient(st0) {
     } else if (titik.length) L.push(`• Titik dikerjakan: ${titik.join(", ")}`);
     L.push("");
     if (o.kum) {
-      const setSelesai = new Set([...LB.filter((x) => ["EOH", "STB", "SELESAI"].includes(x.status)).map((x) => x.bhid), ...hl.filter((h) => h.stop_date && h.stop_date.slice(0, 10) <= to).map((h) => h.bhid)]);
+      const punyaR = new Set([...semua.map((x) => asalRedrill(x.bhid)), ...hl.map((h) => asalRedrill(h.bhid))].filter(Boolean));
+      const setSelesai = new Set([...LB.filter((x) => ["EOH", "STB", "SELESAI"].includes(x.status)).map((x) => x.bhid), ...hl.filter((h) => h.stop_date && h.stop_date.slice(0, 10) <= to).map((h) => h.bhid)].filter((b) => !punyaR.has(b) && recLolos(HL[b]?.recovery_pct)));
       const dibor = new Set(semua.map((x) => x.bhid)), mCum = semua.reduce((s, x) => s + x.m, 0), mRed = semua.filter((x) => asalRedrill(x.bhid)).reduce((s, x) => s + x.m, 0);
       const nRen = LB.filter((x) => x.status === "RENCANA" && !dibor.has(x.bhid) && !setSelesai.has(x.bhid)).length, pc = (a, b) => (b ? ` (${Math.round((100 * a) / b)}%)` : "");
       L.push(`📊 *Kumulatif s/d ${tglPendek(to)}*`);
       L.push(`• Total meter bor: *${fm(mCum)} m*${PJ?.target_meter ? ` dari target ${fm(PJ.target_meter, 0)} m${pc(mCum, PJ.target_meter)}` : ""}${mRed ? ` (termasuk redrill ${fm(mRed)} m)` : ""}`);
       L.push(`• Titik selesai: *${setSelesai.size}*${PJ?.target_lubang ? ` dari target ${PJ.target_lubang}${pc(setSelesai.size, PJ.target_lubang)}` : ""} · sudah dibor ${dibor.size}${nRen ? ` · rencana belum dibor ${nRen}` : ""}`);
       if (o.conto) { const nc = hl.filter((h) => dibor.has(h.bhid)).reduce((s, h) => s + n(h.jumlah_conto), 0), cr = semua.filter((x) => x.coring && x.core != null), ci = cr.reduce((s, x) => s + x.m, 0);
-        if (nc) L.push(`• Conto/sample terkumpul: ${nc.toLocaleString("id-ID")}`);
+        if (nc) L.push(`• Conto/sample terkumpul: ${nc.toLocaleString("id-ID")}`); L.push(...barisKirim([...dibor].sort((a, b) => a.localeCompare(b, "id", { numeric: true })), (b) => n(HL[b]?.jumlah_conto), "titik"));
         if (ci) L.push(`• Recovery core rata-rata: ${fm((100 * cr.reduce((s, x) => s + x.core, 0)) / ci, 0)}%`); }
       L.push("");
     }
@@ -5870,6 +5885,8 @@ const bakuBH = (x) => { const t = String(x ?? "").trim().toUpperCase(); if (!t) 
 const TUJUAN_BOR = ["REGULAR DRILLING", "VERIFICATION DRILLING", "TWIN DRILLING", "REDRILL", "GEOSTATISTICS DRILLING", "SCOUT DRILLING"];
 // Redrill: Hole ID berakhiran R (mis. DH-NPG 12R, DH-NPG 12R2) → lubang asal = tanpa akhiran R
 const asalRedrill = (bh) => { const m = String(bh ?? "").trim().toUpperCase().match(/^(.*\d)\s*R\d*$/); return m ? m[1] : null; };
+// v.147: titik dihitung SELESAI bila EOH/STB dan recovery core ≥ 90% (kriteria lapangan 30/11). Recovery belum ada → tetap dihitung.
+const REC_SELESAI = 90, recLolos = (r) => r == null || !Number.isFinite(+r) || +r >= REC_SELESAI;
 const jenisDariBH = (b) => (asalRedrill(b) ? "REDRILL" : "UTAMA");
 const bhJenis = (b, jenis) => { const x = bakuBH(b); if (!x) return x; if (jenis === "REDRILL") return /R$/.test(kunciBH(x)) ? x : bakuBH(x + "R"); return asalRedrill(x) ? bakuBH(asalRedrill(x)) : x; };
 const pilihJenisBor = (id, b) => `<select id="${id}" title="UTAMA = lubang rencana; REDRILL = bor ulang di titik yang sama, Hole ID otomatis bersufiks R"><option value="UTAMA">UTAMA</option><option value="REDRILL" ${jenisDariBH(b) === "REDRILL" ? "selected" : ""}>REDRILL</option></select>`;
