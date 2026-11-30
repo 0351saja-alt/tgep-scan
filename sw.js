@@ -1,10 +1,10 @@
-const CACHE = "tgep-scan-v269";
+const CACHE = "tgep-scan-v270";
 const SHELL = ["./", "index.html", "daftar.html", "daftar.js", "vendor/fonts/great-vibes-latin-400-normal.woff2", "vendor/fonts/dancing-script-latin-400-normal.woff2", "vendor/fonts/sacramento-latin-400-normal.woff2", "vendor/fonts/allura-latin-400-normal.woff2", "app.js", "config.js", "vendor/supabase.js", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE && !k.startsWith("tgep-dokumen") && k !== "tgep-peta" && k !== "tgep-peta-luar").map((k) => caches.delete(k))))); self.clients.claim(); });
 // Peta & pustaka: disimpan di cache tetap "tgep-peta" (tidak terhapus saat aplikasi diperbarui) begitu pernah tampil,
 // sehingga saat offline otomatis tersedia. Ubin luar (citra satelit Esri, OSM) disimpan di "tgep-peta-luar" (dibatasi jumlahnya).
-const LUAR = /(^|\.)(arcgisonline\.com|tile\.openstreetmap\.org)$/;
+const LUAR = /(^|\.)(arcgisonline\.com|tile\.openstreetmap\.org|geoportal\.menlhk\.go\.id)$/;
 const MAKS_LUAR = 6000;
 async function rapikanLuar() { const c = await caches.open("tgep-peta-luar"), k = await c.keys(); if (k.length > MAKS_LUAR) for (const r of k.slice(0, k.length - MAKS_LUAR)) await c.delete(r); }
 self.addEventListener("fetch", (e) => {

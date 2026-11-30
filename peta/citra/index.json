@@ -29,5 +29,22 @@
   "project": "TGEP",
   "tampil": true,
   "catatan": "Mosaik drone dari peta Lugas_14042026, dipotong sebatas area drone; diperbesar 2× dan dipertajam (tanpa menambah detail baru). Georeferensi ke garis batas WIUP (koordinat SK), selisih ±5 m (maks ±8 m)."
+ },
+ {
+  "id": "dsn_s2_2026",
+  "nama": "Sentinel-2 komposit bebas awan 2026 (WIUP DSN)",
+  "bbox": [
+   121.7504883,
+   -2.5260368,
+   121.9262695,
+   -2.3943224
+  ],
+  "project": "DSN",
+  "tampil": true,
+  "catatan": "Komposit 35 perekaman Sentinel-2 L2A Jan–Nov 2026 (ESA Copernicus via Microsoft Planetary Computer), awan dimasking SCL, dipilih piksel paling jernih. Resolusi 10 m. Di pegunungan sekitar WIUP masih ada sisa kabut tipis.",
+  "tiles": "peta/citra/dsn_s2_2026/{z}/{x}/{y}.webp",
+  "daftar": "peta/citra/dsn_s2_2026/tiles.json",
+  "minzoom": 11,
+  "maxzoom": 14
  }
 ]
