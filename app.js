@@ -402,7 +402,7 @@ async function antreanModal() {
       if (H[k] && H[k].box === it.box_no) { H[k] = { box: Math.max(0, (it.box_no ?? 1) - 1), to: Number(it.depth_from) || 0 }; localStorage.setItem("coreHist", JSON.stringify(H)); } }
     await qDel(it.client_uuid); m.remove(); antreanModal(); cekAntreLama(); if (typeof render === "function") render(); }));
 }
-const APP_VERSION = "2026-12-01.157";
+const APP_VERSION = "2026-12-01.158";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -3233,14 +3233,17 @@ async function rasioFoto(urls) {
     im.onload = () => { clearTimeout(t); if (im.naturalHeight) R[u] = im.naturalWidth / im.naturalHeight; ok(); }; im.onerror = () => { clearTimeout(t); ok(); }; im.src = u; })));
   return R; }
 const potret = (R, u) => R[u] != null && R[u] < 0.95;
-// v.142: susun foto per baris rata (justified) — tinggi foto sama dalam satu baris, lebar mengikuti rasio sehingga tidak ada ruang kosong;
-// portrait otomatis lebih sempit/kecil. cap = jumlah rasio per baris (mis. 2 foto landscape 4:3 → 2,67).
+// v.158: susun foto dalam grid rapi — tiap baris penuh selebar halaman (tanpa ruang kosong), foto dalam satu baris sama besar & sejajar.
+// Baris berisi 2 atau 3 foto (DDR: 3, lampiran BA: 2); sisa 1 foto tidak dibiarkan sendiri: baris terakhir dibuat 3 (atau 2+2).
+// Bingkai foto seragam 4:3 (foto portrait/landscape dipotong rapi di tengah); 1 foto saja → satu baris penuh 16:9.
 function barisFoto(xs, rasio, cap, cls = "fr") {
-  const R = (x) => Math.min(1.8, Math.max(0.56, rasio(x) ?? 4 / 3)), rows = []; let cur = [], sum = 0;
-  for (const x of xs) { const r = R(x); if (cur.length && sum + r > cap * 1.12) { rows.push([cur, sum]); cur = []; sum = 0; } cur.push([x, r]); sum += r; }
-  if (cur.length) rows.push([cur, sum]);
-  if (rows.length > 1) { const [a, ta] = rows.at(-1), [b, tb] = rows.at(-2); if (ta < cap * 0.75 && ta + tb <= cap * 1.5) rows.splice(-2, 2, [[...b, ...a], ta + tb]); } // baris terakhir pendek digabung ke baris sebelumnya
-  return (isi) => rows.map(([c, t], i) => `<div class="${cls}">${c.map(([x, r]) => `<div style="flex:${r.toFixed(3)} 1 0;min-width:0">${isi(x, r)}</div>`).join("")}${i === rows.length - 1 && t < cap * 0.88 ? `<div style="flex:${(cap - t).toFixed(3)} 1 0"></div>` : ""}</div>`).join(""); }
+  const n = xs.length, k = cap >= 3.5 ? 3 : 2, ukuran = [];
+  if (n <= 3) ukuran.push(n);
+  else if (k === 3) { let m = n; while (m > 0) { if (m === 4) { ukuran.push(2, 2); break; } if (m === 2) { ukuran.push(2); break; } ukuran.push(3); m -= 3; } }
+  else { let m = n; while (m > 0) { if (m === 3) { ukuran.push(3); break; } ukuran.push(2); m -= 2; } }
+  const rows = []; let a = 0; for (const u of ukuran) { rows.push(xs.slice(a, a + u)); a += u; }
+  return (isi) => rows.map((c) => { const r = c.length === 1 ? 16 / 9 : 4 / 3;
+    return `<div class="${cls}">${c.map((x) => `<div style="flex:1 1 0;min-width:0">${isi(x, r)}</div>`).join("")}</div>`; }).join(""); }
 async function printDDR(id, opsi = {}) {
   const w = opsi.w ?? jendelaDok("DDR", "A4");
   const { data: d } = await sb.from("ddr").select("*").eq("id", id).single();
@@ -3258,7 +3261,7 @@ async function printDDR(id, opsi = {}) {
   const cons = (d.consumables ?? []).filter((c) => !(isClient() && BARANG_BBM.test(`${c.item} ${c.kategori}`))), cats = [...new Set(cons.map((c) => c.kategori))];
   w.document.open(); w.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>DDR ${esc(d.rig)} ${esc(d.report_date)} ${d.shift === "PAGI" ? "Day" : "Night"}</title>
   <style>body{font-family:Arial,sans-serif;font-size:11px;margin:16px;color:#111} h1{font-size:17px;margin:0} p{text-align:justify;hyphens:auto} h3{margin:10px 0 2px;font-size:12px} table{border-collapse:collapse;width:100%;margin:4px 0} td,th{border:1px solid #888;padding:3px 5px;text-align:left} th{background:#e6efe9}
-  .fr{display:flex;gap:6px;margin-bottom:6px;break-inside:avoid} .fr img{width:100%;object-fit:cover;object-position:50% 100%;border:1px solid #ccc;display:block} .fr small{font-size:10px;display:block} .two{display:grid;grid-template-columns:1fr 1fr;gap:10px} @media print{button{display:none}}</style></head><body>
+  .fr{display:flex;gap:6px;margin-bottom:6px;break-inside:avoid} .fr img{width:100%;object-fit:cover;object-position:50% 50%;border:1px solid #ccc;display:block} .fr small{font-size:10px;display:block} .two{display:grid;grid-template-columns:1fr 1fr;gap:10px} @media print{button{display:none}}</style></head><body>
   <button onclick="print()">Cetak / simpan PDF</button>
   <h1>DAILY DRILLING REPORT</h1><div>CLIENT: <b>${esc(d.contractor ?? "")}</b> · status: <b>${d.status === "SIGNED" ? "LENGKAP DITANDATANGANI" : "DRAF"}</b></div>
   <table><tr><th>PROJECT</th><td>${esc(d.project ?? "")}</td><th>DATE</th><td>${esc(d.report_date)}</td><th>DRILLER</th><td>${esc(d.driller_name ?? "")}</td></tr>
@@ -8721,7 +8724,7 @@ async function cetakBA(id, opsi = {}) {
   .src{box-sizing:border-box;width:210mm;background:#fff;padding:2mm 20mm}
   @media print{.hal{margin:0;box-shadow:none;height:296.5mm;break-after:page;page-break-after:always} .hal:last-child{break-after:auto;page-break-after:auto}}
   h1{text-align:center;font-size:15px;margin:14px 0 2px;text-decoration:underline} .no{text-align:center;margin-bottom:12px} p{text-align:justify;text-justify:inter-word;hyphens:auto;-webkit-hyphens:auto;line-height:1.45} table.p td{text-align:justify} table{border-collapse:collapse;width:100%;margin:6px 0} td,th{border:1px solid #999;padding:4px 6px;text-align:left;vertical-align:top} th{background:#e6efe9} table.d td,table.d th{font-size:10px;padding:3px}
-  .blok{break-inside:avoid;page-break-inside:avoid} ${CSS_TTDT} .ttd{break-inside:avoid;display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:22px;text-align:center} .ttd div{min-height:120px} .sp{height:70px} .nm{font-weight:bold;text-decoration:underline} .m{color:#666} table.p td{border:0;padding:1px 4px} .fr{display:flex;gap:8px;margin-bottom:8px;break-inside:avoid} .fr img{width:100%;object-fit:cover;object-position:50% 100%;border:1px solid #ccc;display:block} figure{margin:0} figcaption{font-size:9.5px;color:#444} .satu .ttd{margin-top:10px} .satu .ttd div{min-height:0} .satu .sp{height:52px} .satu td,.satu th{padding:2px 5px} .satu p{margin:4px 0;line-height:1.35} .satu h3{margin:7px 0 3px} .satu table{margin:3px 0} .lamp h2{text-align:center;font-size:14px;margin:6px 0 2px;text-decoration:underline} .lamp h3{margin:10px 0 4px;font-size:12.5px} .lamp figure{break-inside:avoid;page-break-inside:avoid} .lamp .fg img{height:62mm;object-fit:cover}
+  .blok{break-inside:avoid;page-break-inside:avoid} ${CSS_TTDT} .ttd{break-inside:avoid;display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:22px;text-align:center} .ttd div{min-height:120px} .sp{height:70px} .nm{font-weight:bold;text-decoration:underline} .m{color:#666} table.p td{border:0;padding:1px 4px} .fr{display:flex;gap:8px;margin-bottom:8px;break-inside:avoid} .fr img{width:100%;object-fit:cover;object-position:50% 50%;border:1px solid #ccc;display:block} figure{margin:0} figcaption{font-size:9.5px;color:#444} .satu .ttd{margin-top:10px} .satu .ttd div{min-height:0} .satu .sp{height:52px} .satu td,.satu th{padding:2px 5px} .satu p{margin:4px 0;line-height:1.35} .satu h3{margin:7px 0 3px} .satu table{margin:3px 0} .lamp h2{text-align:center;font-size:14px;margin:6px 0 2px;text-decoration:underline} .lamp h3{margin:10px 0 4px;font-size:12.5px} .lamp figure{break-inside:avoid;page-break-inside:avoid} .lamp .fg img{height:62mm;object-fit:cover}
 
   </style></head><body>
   <div class="src" data-kh="${KOP_HEADER}" data-kf="${KOP_FOOTER}"><section class="alir${bast ? "" : " satu"}"${bast ? "" : ' data-satu="1"'}>
