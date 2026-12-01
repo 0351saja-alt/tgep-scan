@@ -55,6 +55,7 @@ const T_RIG = { v_dash_rig_day: "rig", v_dash_time: "rig", v_kepatuhan_harian: "
 const T_CONTO = { sample_edit_log: "sample_no", kirim_preparasi_item: "sample_no" };
 let LINGKUP = (() => { try { return JSON.parse(localStorage.getItem("lingkupProyek") || "null"); } catch { return null; } })();
 const KOSONG = "__tidak_ada__";
+const batasWaktu = (p, ms) => Promise.race([p, new Promise((ok) => setTimeout(() => ok(null), ms))]);
 const qv = (v) => `"${String(v).replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
 const daftarIn = (xs) => `(${xs.map(qv).join(",")})`;
 function lingkupi(t, q) {
@@ -114,9 +115,10 @@ function tampilProyekKepala() {
   const P = proyekAktif(), pj = daftarProyek();
   if (!bolehPilihProyek()) { el.innerHTML = P ? `<span title="Proyek penugasan Anda" style="font-size:12px;padding:3px 8px;border-radius:10px;background:#2f4a3f;color:#fff;white-space:nowrap">📁 ${esc(P)}</span>` : ""; return; }
   const gaya = "width:auto;max-width:30vw;flex-shrink:1;min-width:0;padding:4px 6px;font-size:13px;border-radius:8px;border:0;background:#2f4a3f;color:#fff";
-  el.innerHTML = `<select id="pjKepala" title="Pilih proyek" style="${gaya}">${pj.map((p) => `<option value="${esc(p.code)}" ${p.code === P ? "selected" : ""}>${esc(p.code)} · ${esc(p.nama)}</option>`).join("") || `<option value="">(belum ada proyek)</option>`}</select>${me?.role === "admin" ? `<button id="pjBaru" title="Tambah proyek baru" style="padding:4px 9px;font-size:13px;border-radius:8px;background:var(--orange);white-space:nowrap;flex-shrink:0">+ Proyek</button>` : ""}`;
-  el.querySelector("#pjKepala").onchange = (e) => gantiProyek(e.target.value);
-  el.querySelector("#pjBaru")?.addEventListener("click", proyekBaruModal);
+  const adm = me?.role === "admin";
+  el.innerHTML = `<select id="pjKepala" title="Pilih proyek" style="${gaya}">${pj.map((p) => `<option value="${esc(p.code)}" ${p.code === P ? "selected" : ""}>${esc(p.code)} · ${esc(p.nama)}</option>`).join("") || `<option value="">(belum ada proyek)</option>`}${adm ? `<option disabled>──────────</option><option value="__baru">＋ Proyek baru…</option>${P && LINGKUP?.induk !== P ? `<option value="__hapus">🗑 Hapus proyek ${esc(P)}…</option>` : ""}` : ""}</select>`;
+  el.querySelector("#pjKepala").onchange = (e) => { const v = e.target.value; e.target.value = P || "";
+    if (v === "__baru") return proyekBaruModal(); if (v === "__hapus") return hapusProyek(P); gantiProyek(v); };
 }
 async function gantiProyek(code) {
   if (!code) return;
@@ -124,8 +126,31 @@ async function gantiProyek(code) {
   for (const k of ["dash", "lapor", "dbF", "rekapTgl"]) sessionStorage.removeItem(k);
   for (const k of ["lanjut", "rencanaLubang", "daftarBH", "daftarRigDB", "wilayah", "petaLayerSrv", "petaLubang"]) localStorage.removeItem(k);
   app.innerHTML = `<div class="card"><p class="muted">Membuka proyek ${esc(code)}…</p></div>`;
-  try { await muatLingkup(); await loadTugas(); } catch {}
+  try { await batasWaktu(muatLingkup(), 8000); await batasWaktu(loadTugas(), 8000); } catch {}
   toast(`Proyek aktif: ${code}`); render();
+}
+// Hapus proyek (admin): proyek kosong dihapus permanen; proyek yang sudah punya data lapangan hanya dinonaktifkan (data tetap aman, bisa diaktifkan lagi di Pengguna → Proyek & rig).
+async function hapusProyek(code) {
+  if (!code || !navigator.onLine) return alert("Perlu sinyal internet.");
+  if (LINGKUP?.induk === code) return alert(`${code} adalah proyek induk (data lama) dan tidak bisa dihapus.`);
+  const ketik = prompt(`Hapus proyek ${code}?\n\nProyek tanpa data lapangan dihapus permanen beserta batas IUP, lapisan peta, titik rencana & penugasannya.\nProyek yang sudah punya data lapangan hanya DINONAKTIFKAN (data tidak hilang).\n\nKetik kode proyek (${code}) untuk melanjutkan:`);
+  if ((ketik ?? "").trim().toUpperCase() !== code) return;
+  const T = ["ddr", "drill_event", "core_photo", "scan_job", "form_photo", "kirim_preparasi", "berita_acara", "p2h_check", "absensi_lapangan", "keu_transaksi", "dokumen_final"];
+  const hit = await Promise.all(T.map((t) => sbAsli.from(t).select("project", { count: "exact", head: true }).eq("project", code).then((r) => r.count ?? 0, () => 0)));
+  const ada = T.filter((_, i) => hit[i] > 0);
+  let pesan;
+  if (ada.length) {
+    const { error } = await sbAsli.from("project").update({ aktif: false }).eq("code", code); if (error) return alert(error.message);
+    pesan = `Proyek ${code} sudah punya data (${ada.join(", ")}), jadi dinonaktifkan, bukan dihapus. Aktifkan lagi di Pengguna → Proyek & rig.`;
+  } else {
+    for (const t of ["peta_layer", "wilayah", "rencana_lubang", "marking", "penugasan"]) await sbAsli.from(t).delete().eq("project", code);
+    const { error } = await sbAsli.from("project").delete().eq("code", code);
+    if (error) { const r = await sbAsli.from("project").update({ aktif: false }).eq("code", code); if (r.error) return alert(error.message); pesan = `Proyek ${code} tidak bisa dihapus permanen (${error.message}); sudah dinonaktifkan.`; }
+    else pesan = `Proyek ${code} dihapus.`;
+  }
+  localStorage.removeItem("sigapKH_" + code);
+  const { data: pj } = await sbAsli.from("project").select("*").eq("aktif", true).order("nama"); localStorage.setItem("projects", JSON.stringify(pj ?? []));
+  alert(pesan); gantiProyek(LINGKUP?.induk || pj?.[0]?.code);
 }
 function proyekBaruModal() {
   const lain = daftarProyek();
@@ -371,7 +396,7 @@ async function antreanModal() {
       if (H[k] && H[k].box === it.box_no) { H[k] = { box: Math.max(0, (it.box_no ?? 1) - 1), to: Number(it.depth_from) || 0 }; localStorage.setItem("coreHist", JSON.stringify(H)); } }
     await qDel(it.client_uuid); m.remove(); antreanModal(); cekAntreLama(); if (typeof render === "function") render(); }));
 }
-const APP_VERSION = "2026-12-01.152";
+const APP_VERSION = "2026-12-01.153";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -6072,7 +6097,9 @@ async function loadTugas() {
     if (myTugas?.rig) localStorage.setItem("rig", myTugas.rig);
   }
   // v.148: lingkup proyek aktif dimuat dulu agar daftar titik, Hole ID dan wilayah di HP hanya milik proyek aktif
-  await muatLingkup().catch(() => {}); tampilProyekKepala(); sessionStorage.setItem("filterProyek", proyekAktif() || "");
+  const pL = muatLingkup().catch(() => {}).then(() => tampilProyekKepala());
+  if (LINGKUP?.code !== proyekAktif()) await batasWaktu(pL, 6000); // lingkup tersimpan → tidak menunggu server
+  tampilProyekKepala(); sessionStorage.setItem("filterProyek", proyekAktif() || "");
   loadPersonil(); muatRencana().then(() => muatDaftarBH()).catch(() => {});
   sb.from("wilayah").select("nama,nomor_sk,titik").eq("aktif", true).then(({ data }) => { if (data) localStorage.setItem("wilayah", JSON.stringify(data)); });
   sb.from("qc_param").select("value").eq("name", "CREW_MIN").maybeSingle().then(({ data }) => { if (data?.value) localStorage.setItem("crewMin", data.value); });
@@ -6894,7 +6921,7 @@ const SIGAP_LAYANAN = [
   "https://nfms.menlhk.go.id:8443/arcgis/rest/services/sigap/kh/MapServer"];
 const SIGAP_INTERAKTIF = "https://geoportal.planologi.kehutanan.go.id/portal/apps/experiencebuilder/experience/?id=46d3d0cc19504604ade2064c7341d2c2";
 const sgpBase = (x) => x.split("|")[0], sgpLyr = (x) => x.split("|")[1] ?? null;
-function jsonp(url, ms = 25000) {
+function jsonp(url, ms = 10000) {
   return new Promise((ok, gagal) => {
     const cb = "_sgp" + Math.random().toString(36).slice(2), s = document.createElement("script");
     const selesai = () => { delete window[cb]; s.remove(); clearTimeout(t); };
@@ -6935,7 +6962,7 @@ async function ambilSigap(bbox) {
       const fKls = fRen ?? (info.fields ?? []).map((f) => f.name).find((n) => /fungsi|^kws|kawasan|keterangan|remark|namobj/i.test(n));
       const fitur = [], [w, s, e, n] = bbox;
       for (let off = 0, hal = 0; hal < 15; hal++) {
-        const q = await jsonp(`${base}/${lyr.id}/query?f=json&where=1%3D1&geometry=${w},${s},${e},${n}&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=*&returnGeometry=true&outSR=4326&geometryPrecision=6&maxAllowableOffset=0.00003${off ? `&resultOffset=${off}` : ""}`, 40000);
+        const q = await jsonp(`${base}/${lyr.id}/query?f=json&where=1%3D1&geometry=${w},${s},${e},${n}&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=*&returnGeometry=true&outSR=4326&geometryPrecision=6&maxAllowableOffset=0.00003${off ? `&resultOffset=${off}` : ""}`, 15000);
         for (const f of q.features ?? []) {
           if (!f.geometry?.rings) continue;
           const a = f.attributes ?? {}, v = fKls ? a[fKls] : null, lbDom = fKls && dom.get(fKls)?.get(String(v)), u = uv.get(String(v));
@@ -6951,9 +6978,14 @@ async function ambilSigap(bbox) {
   throw galat ?? new Error("SIGAP tidak tersedia");
 }
 // Persentase luas IUP per fungsi kawasan (sampel grid ±200×200 titik di dalam IUP)
+const _rekapKH = new Map();
 function rekapKH(FC, W) {
+  const kk = (FC?.features?.length ?? 0) + "|" + JSON.stringify((W ?? []).map((w) => w.titik?.length)); if (_rekapKH.has(FC) && _rekapKH.get(FC).k === kk) return _rekapKH.get(FC).v;
+  const v = rekapKH0(FC, W); _rekapKH.set(FC, { k: kk, v }); return v;
+}
+function rekapKH0(FC, W) {
   const R = (W ?? []).map((w) => w.titik.map((t) => [t.lon, t.lat])).filter((r) => r.length > 2); if (!R.length) return null;
-  const xs = R.flat().map((p) => p[0]), ys = R.flat().map((p) => p[1]), [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)], N = 200, H = {};
+  const xs = R.flat().map((p) => p[0]), ys = R.flat().map((p) => p[1]), [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)], N = 70, H = {};
   let tot = 0; for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const x = x0 + ((i + 0.5) * (x1 - x0)) / N, y = y0 + ((j + 0.5) * (y1 - y0)) / N;
     if (!R.some((r) => dlmCincin(x, y, r))) continue; tot++; const k = khDi(FC, x, y); const kode = k ? k.kelas : "Di luar data SIGAP"; H[kode] = (H[kode] ?? 0) + 1; }
   return tot ? Object.entries(H).map(([k, n]) => ({ kelas: k, pct: (n * 100) / tot })).sort((a, b) => b.pct - a.pct) : null;
@@ -7011,15 +7043,17 @@ async function petaView(v) {
   const label = (ll, teks, gaya) => { const el = document.createElement("div"); el.textContent = teks; el.style.cssText = `font:600 11px system-ui;color:#fff;background:rgba(0,0,0,.55);padding:0 4px;border-radius:4px;pointer-events:none;white-space:nowrap;${gaya}`; return new maplibregl.Marker({ element: el, anchor: "bottom-left", offset: [6, -4], opacityWhenCovered: "1" }).setLngLat(ll); };
   const pasangLabel = (k, on) => LBL[k].forEach((mk) => (on ? mk.addTo(map) : mk.remove()));
   let L = [], LAY = [], SGP = sigapLokal(), sgpPesan = "", sgprGagal = false, sgprIdx = 0;
+  setVis("sgp", false); // v.153: SIGAP tidak dimuat otomatis saat Peta dibuka (ringan); centang bila perlu
   // bbox IUP proyek aktif (+10 %) untuk kueri SIGAP; tanpa IUP → layar peta saat ini
   const bbSigap = () => { const [[w, s2], [e, n]] = bW, dx = (e - w) * 0.1 + 0.005, dy = (n - s2) * 0.1 + 0.005; return [w - dx, s2 - dy, e + dx, n + dy].map((x) => +x.toFixed(6)); };
   const muatSigap = async (paksa) => {
     if (SGP && !paksa) return SGP;
+    if (sessionStorage.getItem("sigapGagal") && !paksa) { sgpPesan = "Server SIGAP tidak menjawab pada sesi ini."; panel(); return null; }
     if (!online()) { sgpPesan = "Perlu sinyal untuk mengambil data SIGAP pertama kali."; panel(); return null; }
     sgpPesan = "Mengambil kawasan hutan dari SIGAP…"; panel();
     try { SGP = await ambilSigap(bbSigap()); try { localStorage.setItem(kunciSigap(), JSON.stringify(SGP)); } catch {} sgpPesan = "";
       map.getSource("sgp")?.setData(SGP.fc); }
-    catch (er) { sgpPesan = `Gagal mengambil dari SIGAP: ${er.message}. Coba lagi nanti atau buka gambar SIGAP.`; }
+    catch (er) { sessionStorage.setItem("sigapGagal", "1"); sgpPesan = `Gagal mengambil dari SIGAP: ${er.message}. Coba lagi nanti atau buka gambar SIGAP.`; }
     panel(); return SGP; };
   const muatLubang = async () => {
     if (!online()) { L = JSON.parse(localStorage.getItem("petaLubang") || "[]"); return; }
