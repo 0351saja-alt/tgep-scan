@@ -1,0 +1,7 @@
+-- v86 (01-12-2026): status lubang di peta/dashboard/laporan juga EOH/STB bila sudah ada BA Stop Bor (DRAFT atau FINAL, tanggal stop terisi),
+-- walau foto "Selesai bor" tidak dikirim dan tanggal stop di data lubang belum terisi (kasus DH-NPG 07).
+-- Sudah dijalankan langsung di database (CREATE OR REPLACE VIEW public.v_peta_lubang); tambahan di view:
+--   ba AS (SELECT bhid, alasan terakhir FROM berita_acara WHERE jenis='BA_STOP' AND isi->>'stop' terisi GROUP BY bhid)
+--   status: ... WHEN b.stop_date IS NOT NULL THEN 'EOH'
+--           WHEN ba.bhid IS NOT NULL THEN CASE WHEN alasan ~* '\(STB\)|^Dihentikan' THEN 'STB' ELSE 'EOH' END
+--           WHEN ada aktivitas/DDR THEN 'PROGRES' ...
