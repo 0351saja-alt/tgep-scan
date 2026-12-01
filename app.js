@@ -59,6 +59,7 @@ const KOSONG = "__tidak_ada__";
 const RELIEF_PROYEK = { DSN: "peta/proyek/DSN/" };
 const dasarRelief = () => { const P = proyekAktif(); return RELIEF_PROYEK[P] ?? (!P || P === "TGEP" || LINGKUP?.induk === P ? "peta/" : `peta/proyek/${P}/`); };
 const RLK = () => dasarRelief() + "kontur/", RLD = () => dasarRelief() + "dem/";
+let demMaxZ = 14; // zoom ubin DEM tertinggi proyek aktif (TGEP 14, DSN 13)
 const batasWaktu = (p, ms) => Promise.race([p, new Promise((ok) => setTimeout(() => ok(null), ms))]);
 const qv = (v) => `"${String(v).replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
 const daftarIn = (xs) => `(${xs.map(qv).join(",")})`;
@@ -401,7 +402,7 @@ async function antreanModal() {
       if (H[k] && H[k].box === it.box_no) { H[k] = { box: Math.max(0, (it.box_no ?? 1) - 1), to: Number(it.depth_from) || 0 }; localStorage.setItem("coreHist", JSON.stringify(H)); } }
     await qDel(it.client_uuid); m.remove(); antreanModal(); cekAntreLama(); if (typeof render === "function") render(); }));
 }
-const APP_VERSION = "2026-12-01.155";
+const APP_VERSION = "2026-12-01.156";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -4438,7 +4439,7 @@ const UBIN_LATAR = { sat: "https://server.arcgisonline.com/ArcGIS/rest/services/
 // Hillshade dari ubin DEM terrain-RGB (peta/dem) untuk kotak lon/lat: bayangan gelap + sorotan terang transparan (ditumpuk di atas peta)
 async function hillshadeKanvas(bb, o = {}) {
   const txf = (lon, z) => ((lon + 180) / 360) * 2 ** z, tyf = (lat, z) => ((1 - Math.log(Math.tan((lat * Math.PI) / 180) + 1 / Math.cos((lat * Math.PI) / 180)) / Math.PI) / 2) * 2 ** z;
-  let z = 14; while (z > 10 && (Math.floor(txf(bb[2], z)) - Math.floor(txf(bb[0], z)) + 1) * (Math.floor(tyf(bb[1], z)) - Math.floor(tyf(bb[3], z)) + 1) > 48) z--;
+  let z = demMaxZ; while (z > 10 && (Math.floor(txf(bb[2], z)) - Math.floor(txf(bb[0], z)) + 1) * (Math.floor(tyf(bb[1], z)) - Math.floor(tyf(bb[3], z)) + 1) > 48) z--;
   const X0 = Math.floor(txf(bb[0], z)), X1 = Math.floor(txf(bb[2], z)), Y0 = Math.floor(tyf(bb[3], z)), Y1 = Math.floor(tyf(bb[1], z)), nx = X1 - X0 + 1, ny = Y1 - Y0 + 1;
   const c = Object.assign(document.createElement("canvas"), { width: nx * 256, height: ny * 256 }), g = c.getContext("2d", { willReadFrequently: true });
   let ada = 0;
@@ -6877,7 +6878,7 @@ async function bawahPermukaan3D(L, PRF = []) {
   const jalan = () => { if (stop) return removeEventListener("resize", ubah); ctl.update(); ren.render(sc, cam); requestAnimationFrame(jalan); }; jalan();
 }
 async function tinggiDi(lon, lat) {
-  const z = 14, n = 2 ** z, xf = (lon + 180) / 360 * n, r = lat * Math.PI / 180, yf = (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n, x = Math.floor(xf), y = Math.floor(yf), k = `${RLD()}${x}/${y}`;
+  const z = demMaxZ, n = 2 ** z, xf = (lon + 180) / 360 * n, r = lat * Math.PI / 180, yf = (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n, x = Math.floor(xf), y = Math.floor(yf), k = `${RLD()}${x}/${y}`;
   demCache[k] ??= new Promise((ok) => { const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => { const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(im, 0, 0); ok(g); }; im.onerror = () => ok(null); im.src = `${RLD()}${z}/${x}/${y}.png`; });
   const g = await demCache[k]; if (!g) return null; const d = g.getImageData(Math.min(255, Math.floor((xf - x) * 256)), Math.min(255, Math.floor((yf - y) * 256)), 1, 1).data;
   return -10000 + (d[0] * 65536 + d[1] * 256 + d[2]) * 0.1;
@@ -7026,6 +7027,7 @@ async function petaView(v) {
   try { if (!window.maplibregl) { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "vendor/maplibre-gl.css"; document.head.appendChild(l); await muatJS("vendor/maplibre-gl.js", () => window.maplibregl); } }
   catch (e) { return ($("#pmInfo").textContent = e.message); }
   const DIX = await fetch(RLD() + "index.json").then((r) => r.json()).catch(() => null);
+  demMaxZ = DIX?.maxzoom ?? 14;
   const BB = DIX?.bbox ?? [121.725, -1.8, 121.85, -1.622], demURL = new URL(RLD(), location.href).href + "{z}/{x}/{y}.png";
   // Batas IUP: selalu ambil terbaru dari server saat online (jangan hanya andalkan simpanan sesi), simpan untuk offline
   if (online()) { const { data, error } = await sb.from("wilayah").select("nama,nomor_sk,titik").eq("aktif", true); if (!error && data) localStorage.setItem("wilayah", JSON.stringify(data)); }
@@ -7035,8 +7037,8 @@ async function petaView(v) {
     style: { version: 8, sources: {
         sat: { type: "raster", tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"], tileSize: 256, maxzoom: 19, attribution: "Citra © Esri, Maxar, Earthstar Geographics" },
         osm: { type: "raster", tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"], tileSize: 256, maxzoom: 19, attribution: "© OpenStreetMap" },
-        dem: { type: "raster-dem", tiles: [demURL], tileSize: 256, minzoom: 10, maxzoom: 14, bounds: BB, encoding: "mapbox", attribution: "DEMNAS © BIG" },
-        demhs: { type: "raster-dem", tiles: [demURL], tileSize: 256, minzoom: 10, maxzoom: 14, bounds: BB, encoding: "mapbox" } },
+        dem: { type: "raster-dem", tiles: [demURL], tileSize: 256, minzoom: 10, maxzoom: demMaxZ, bounds: BB, encoding: "mapbox", attribution: "DEMNAS © BIG" },
+        demhs: { type: "raster-dem", tiles: [demURL], tileSize: 256, minzoom: 10, maxzoom: demMaxZ, bounds: BB, encoding: "mapbox" } },
       layers: [{ id: "bg", type: "background", paint: { "background-color": "#dfe5df" } }, { id: "sat", type: "raster", source: "sat" }, { id: "osm", type: "raster", source: "osm", layout: { visibility: "none" } },
         { id: "hs", type: "hillshade", source: "demhs", paint: { "hillshade-exaggeration": 0.35, "hillshade-shadow-color": "#2b2b2b" } }] } }));
   map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right"); map.addControl(new maplibregl.ScaleControl({ unit: "metric" }));
