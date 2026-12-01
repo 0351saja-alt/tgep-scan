@@ -402,7 +402,7 @@ async function antreanModal() {
       if (H[k] && H[k].box === it.box_no) { H[k] = { box: Math.max(0, (it.box_no ?? 1) - 1), to: Number(it.depth_from) || 0 }; localStorage.setItem("coreHist", JSON.stringify(H)); } }
     await qDel(it.client_uuid); m.remove(); antreanModal(); cekAntreLama(); if (typeof render === "function") render(); }));
 }
-const APP_VERSION = "2026-12-01.156";
+const APP_VERSION = "2026-12-01.157";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -6779,11 +6779,15 @@ async function bawahPermukaan3D(L, PRF = []) {
   let THREE, OC; try { THREE = await import("./vendor/three.module.min.js"); OC = (await import("./vendor/OrbitControls.js")).OrbitControls; }
   catch (e) { $("#bpM").textContent = "Pustaka 3D gagal dimuat (perlu sinyal pertama kali): " + e.message; return; }
   const P = L.filter((x) => Number.isFinite(+x.lon) && Number.isFinite(+x.lat));
-  if (!P.length) { $("#bpM").textContent = "Belum ada titik bor."; return; }
+  // v.157: tanpa data bor tetap tampil — area diambil dari batas IUP proyek aktif
+  const WIUP = (JSON.parse(localStorage.getItem("wilayah") || "[]")).flatMap((w) => (w.titik ?? []).map((t) => ({ lon: +t.lon, lat: +t.lat }))).filter((x) => Number.isFinite(x.lon) && Number.isFinite(x.lat));
+  const A = P.length ? P : WIUP;
+  if (!A.length) { $("#bpM").textContent = "Belum ada titik bor maupun batas IUP untuk proyek ini."; return; }
+  if (!P.length) $("#bpI").textContent = "Belum ada data bor — ditampilkan topografi DEMNAS area IUP. Seret untuk memutar · cubit / roda untuk zoom.";
   const dalam = (x) => Math.max(+x.kd || 0, ...PRF.filter((r) => r.bhid === x.bhid).map((r) => +r.sampai_m));
   // area & grid DEM
-  const lat0 = P.reduce((s, p) => s + +p.lat, 0) / P.length, kx = 111320 * Math.cos((lat0 * Math.PI) / 180), ky = 110574, pad = 350;
-  const lo0 = Math.min(...P.map((p) => +p.lon)) - pad / kx, lo1 = Math.max(...P.map((p) => +p.lon)) + pad / kx, la0 = Math.min(...P.map((p) => +p.lat)) - pad / ky, la1 = Math.max(...P.map((p) => +p.lat)) + pad / ky;
+  const lat0 = A.reduce((s, p) => s + +p.lat, 0) / A.length, kx = 111320 * Math.cos((lat0 * Math.PI) / 180), ky = 110574, pad = P.length ? 350 : 500;
+  const lo0 = Math.min(...A.map((p) => +p.lon)) - pad / kx, lo1 = Math.max(...A.map((p) => +p.lon)) + pad / kx, la0 = Math.min(...A.map((p) => +p.lat)) - pad / ky, la1 = Math.max(...A.map((p) => +p.lat)) + pad / ky;
   const wM = (lo1 - lo0) * kx, hM = (la1 - la0) * ky, NX = 110, NY = Math.max(20, Math.round((NX * hM) / wM)), clo = (lo0 + lo1) / 2, cla = (la0 + la1) / 2;
   const Z = []; for (let j = 0; j <= NY; j++) { if (stop) return; Z[j] = await Promise.all(Array.from({ length: NX + 1 }, (_, i) => tinggiDi(lo0 + ((lo1 - lo0) * i) / NX, la1 - ((la1 - la0) * j) / NY).catch(() => null)));
     if (j % 10 === 0) $("#bpM").textContent = `Memuat topografi DEMNAS… ${Math.round((100 * j) / NY)}%`; }
@@ -7371,7 +7375,8 @@ async function petaView(v) {
   $("#pmB").onchange = (e) => { ["sat", "osm"].forEach((k) => map.setLayoutProperty(k, "visibility", e.target.value === k ? "visible" : "none")); };
   $("#pm3").onclick = () => { const p = map.getPitch() > 5 ? 0 : 65, cs = L.filter((f) => +f.properties.kd > 0 || PRF.some((r) => r.bhid === f.properties.bhid)).map((f) => f.geometry.coordinates);
     if (p && cs.length) { const bb = new maplibregl.LngLatBounds(); cs.forEach((c) => bb.extend(c)); map.fitBounds(bb, { pitch: p, bearing: -20, padding: { top: 140, bottom: 60, left: 60, right: 60 }, maxZoom: 16.5, duration: 1000 }); }
-    else map.easeTo({ pitch: p, bearing: p ? -20 : 0, duration: 800 }); $("#pm3").textContent = p ? "2D" : "3D"; };
+    else if (p && W.length) map.fitBounds(bW, { pitch: p, bearing: -20, padding: { top: 120, bottom: 40, left: 40, right: 40 }, duration: 1000 }); // tanpa data bor: 3D relief area IUP
+    else map.easeTo({ pitch: p, bearing: p ? -20 : 0, duration: 800 }); $("#pm3").textContent = p ? "2D" : "3D"; if (p) { setVis("hs", true); terapkanVis(); } };
   // keadaan peta di layar saat ini → ekspor PDF mengikuti tampilan (latar, lapisan tercentang, status lubang, nama, cakupan)
   const tampilanPeta = () => { const b = map.getBounds(); return { basemap: $("#pmB").value,
     vis: { hs: tampil("hs", true), iup: tampil("iup"), iupno: tampil("iupno", true), kontur: tampil("kontur", false), elev: tampil("elev", false), lereng: tampil("lereng", false), lbl: tampil("lbl"),
