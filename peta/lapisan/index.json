@@ -109,7 +109,22 @@
     "nama": "Peta geologi regional",
     "file": "peta/dokumen/DSN/06_Peta_Geologi_Regional_1-100000_WIUP_DSN.jpg"
    }
-  ]
+  ],
+  "gaya": {
+   "kat": "CODE",
+   "label": "CODE",
+   "isi": 0.55,
+   "garis": "#5d4037",
+   "tebal": 1.5,
+   "katWarna": {
+    "Ku": "#8e44ad",
+    "TRJt": "#5dade2",
+    "Km": "#27ae60",
+    "Tems": "#f4d03f",
+    "Tmpt": "#f5b041",
+    "Qa": "#d5d8dc"
+   }
+  }
  },
  {
   "id": "dsn_struktur",
