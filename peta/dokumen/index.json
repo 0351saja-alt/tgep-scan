@@ -1,0 +1,52 @@
+[
+ {
+  "project": "DSN",
+  "nama": "Peta lokasi & rencana akses (5 opsi) 1:65.000",
+  "file": "peta/dokumen/DSN/01_Peta_Lokasi_Rencana_Akses_1-65000_WIUP_DSN.jpg"
+ },
+ {
+  "project": "DSN",
+  "nama": "Peta akses + penampang Opsi 1 & 5",
+  "file": "peta/dokumen/DSN/01a_Peta_Akses_dan_Penampang_Opsi_1_5_1-65000_WIUP_DSN.jpg"
+ },
+ {
+  "project": "DSN",
+  "nama": "Peta akses + penampang Opsi 2 & 3",
+  "file": "peta/dokumen/DSN/01b_Peta_Akses_dan_Penampang_Opsi_2_3_1-65000_WIUP_DSN.jpg"
+ },
+ {
+  "project": "DSN",
+  "nama": "Peta akses + penampang Opsi 4",
+  "file": "peta/dokumen/DSN/01c_Peta_Akses_dan_Penampang_Opsi_4_1-65000_WIUP_DSN.jpg"
+ },
+ {
+  "project": "DSN",
+  "nama": "Penampang lintasan akses 5 opsi",
+  "file": "peta/dokumen/DSN/07_Penampang_Lintasan_Akses_WIUP_DSN.jpg"
+ },
+ {
+  "project": "DSN",
+  "nama": "Peta topografi 1:25.000",
+  "file": "peta/dokumen/DSN/02_Peta_Topografi_1-25000_WIUP_DSN.jpg"
+ },
+ {
+  "project": "DSN",
+  "nama": "Peta kontur 1:25.000",
+  "file": "peta/dokumen/DSN/03_Peta_Kontur_1-25000_WIUP_DSN.jpg"
+ },
+ {
+  "project": "DSN",
+  "nama": "Peta kemiringan lereng 1:25.000",
+  "file": "peta/dokumen/DSN/04_Peta_Kemiringan_Lereng_1-25000_WIUP_DSN.jpg"
+ },
+ {
+  "project": "DSN",
+  "nama": "Peta geomorfologi 1:25.000",
+  "file": "peta/dokumen/DSN/05_Peta_Geomorfologi_1-25000_WIUP_DSN.jpg"
+ },
+ {
+  "project": "DSN",
+  "nama": "Peta geologi regional (Lbr. Bungku) 1:100.000",
+  "file": "peta/dokumen/DSN/06_Peta_Geologi_Regional_1-100000_WIUP_DSN.jpg"
+ }
+]
