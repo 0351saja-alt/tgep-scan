@@ -6,5 +6,132 @@
   "warna": "#ff9800",
   "file": "peta/lapisan/DSN/tracking_2022.geojson",
   "catatan": "Tracklog GPS 07-06-2022 s.d. 19-08-2022 (Tracking_2022.shp), disederhanakan ±1 m."
+ },
+ {
+  "id": "dsn_akses1",
+  "project": "DSN",
+  "nama": "Akses Opsi 1 timur (T1–A–B)",
+  "warna": "#e66101",
+  "file": "peta/lapisan/DSN/akses_opsi1.geojson",
+  "catatan": "Total ±12,3 km. Titik = batas jalan terbuka; dari situ 4,36 km ke WIUP, lereng maks 31 %/100 m (P90 22 %). Jalur baru dari DEM, perlu cek lapangan.",
+  "dokumen": [
+   {
+    "nama": "Peta + penampang",
+    "file": "peta/dokumen/DSN/01a_Peta_Akses_dan_Penampang_Opsi_1_5_1-65000_WIUP_DSN.jpg"
+   },
+   {
+    "nama": "Penampang 5 opsi",
+    "file": "peta/dokumen/DSN/07_Penampang_Lintasan_Akses_WIUP_DSN.jpg"
+   }
+  ]
+ },
+ {
+  "id": "dsn_akses2",
+  "project": "DSN",
+  "nama": "Akses Opsi 2 utara (T2–D–C)",
+  "warna": "#2166ac",
+  "file": "peta/lapisan/DSN/akses_opsi2.geojson",
+  "catatan": "Total ±12,0 km. Titik = batas jalan terbuka; dari situ 0,76 km ke WIUP, lereng maks 8 %/100 m (P90 7 %). Jalur baru dari DEM, perlu cek lapangan.",
+  "dokumen": [
+   {
+    "nama": "Peta + penampang",
+    "file": "peta/dokumen/DSN/01b_Peta_Akses_dan_Penampang_Opsi_2_3_1-65000_WIUP_DSN.jpg"
+   },
+   {
+    "nama": "Penampang 5 opsi",
+    "file": "peta/dokumen/DSN/07_Penampang_Lintasan_Akses_WIUP_DSN.jpg"
+   }
+  ]
+ },
+ {
+  "id": "dsn_akses3",
+  "project": "DSN",
+  "nama": "Akses Opsi 3 barat laut (T2–D–E)",
+  "warna": "#c51b7d",
+  "file": "peta/lapisan/DSN/akses_opsi3.geojson",
+  "catatan": "Total ±15,8 km. Titik = batas jalan terbuka; dari situ 2,38 km ke WIUP, lereng maks 32 %/100 m (P90 22 %). Jalur baru dari DEM, perlu cek lapangan.",
+  "dokumen": [
+   {
+    "nama": "Peta + penampang",
+    "file": "peta/dokumen/DSN/01b_Peta_Akses_dan_Penampang_Opsi_2_3_1-65000_WIUP_DSN.jpg"
+   },
+   {
+    "nama": "Penampang 5 opsi",
+    "file": "peta/dokumen/DSN/07_Penampang_Lintasan_Akses_WIUP_DSN.jpg"
+   }
+  ]
+ },
+ {
+  "id": "dsn_akses4",
+  "project": "DSN",
+  "nama": "Akses Opsi 4 tenggara (T3–F)",
+  "warna": "#7b3294",
+  "file": "peta/lapisan/DSN/akses_opsi4.geojson",
+  "catatan": "Total ±16,6 km. Titik = batas jalan terbuka; dari situ 7,43 km ke WIUP, lereng maks 33 %/100 m (P90 24 %). Jalur baru dari DEM, perlu cek lapangan.",
+  "dokumen": [
+   {
+    "nama": "Peta + penampang",
+    "file": "peta/dokumen/DSN/01c_Peta_Akses_dan_Penampang_Opsi_4_1-65000_WIUP_DSN.jpg"
+   },
+   {
+    "nama": "Penampang 5 opsi",
+    "file": "peta/dokumen/DSN/07_Penampang_Lintasan_Akses_WIUP_DSN.jpg"
+   }
+  ]
+ },
+ {
+  "id": "dsn_akses5",
+  "project": "DSN",
+  "nama": "Akses Opsi 5 punggungan, tracking 2022 (T1–A–B)",
+  "warna": "#00897b",
+  "file": "peta/lapisan/DSN/akses_opsi5.geojson",
+  "catatan": "Total ±12,2 km. Titik = batas jalan terbuka; dari situ 4,28 km ke WIUP, lereng maks 39 %/100 m (P90 30 %). Jalur baru dari DEM, perlu cek lapangan.",
+  "dokumen": [
+   {
+    "nama": "Peta + penampang",
+    "file": "peta/dokumen/DSN/01a_Peta_Akses_dan_Penampang_Opsi_1_5_1-65000_WIUP_DSN.jpg"
+   },
+   {
+    "nama": "Penampang 5 opsi",
+    "file": "peta/dokumen/DSN/07_Penampang_Lintasan_Akses_WIUP_DSN.jpg"
+   }
+  ]
+ },
+ {
+  "id": "dsn_geo",
+  "project": "DSN",
+  "nama": "Geologi regional Lbr. Bungku (P3G 1:250.000)",
+  "warna": "#8d6e63",
+  "file": "peta/lapisan/DSN/geologi_regional_bungku.geojson",
+  "catatan": "Simandjuntak dkk. (1993). Ketuk poligon untuk kode satuan (Ku, TRJt, Km, Tems, Tmpt, Qa). Skala 1:250.000: batas bisa meleset ±250 m.",
+  "dokumen": [
+   {
+    "nama": "Peta geologi regional",
+    "file": "peta/dokumen/DSN/06_Peta_Geologi_Regional_1-100000_WIUP_DSN.jpg"
+   }
+  ],
+  "gaya": {
+   "kat": "CODE",
+   "label": "CODE",
+   "isi": 0.55,
+   "garis": "#5d4037",
+   "tebal": 1.5,
+   "katWarna": {
+    "Ku": "#8e44ad",
+    "TRJt": "#5dade2",
+    "Km": "#27ae60",
+    "Tems": "#f4d03f",
+    "Tmpt": "#f5b041",
+    "Qa": "#d5d8dc"
+   }
+  }
+ },
+ {
+  "id": "dsn_struktur",
+  "project": "DSN",
+  "nama": "Struktur geologi Lbr. Bungku (sesar, lipatan)",
+  "warna": "#212121",
+  "file": "peta/lapisan/DSN/struktur_geologi_bungku.geojson",
+  "catatan": "Sesar, sesar naik, antiklin, sinklin dari P3G 1:250.000."
  }
 ]
