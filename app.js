@@ -371,7 +371,7 @@ async function antreanModal() {
       if (H[k] && H[k].box === it.box_no) { H[k] = { box: Math.max(0, (it.box_no ?? 1) - 1), to: Number(it.depth_from) || 0 }; localStorage.setItem("coreHist", JSON.stringify(H)); } }
     await qDel(it.client_uuid); m.remove(); antreanModal(); cekAntreLama(); if (typeof render === "function") render(); }));
 }
-const APP_VERSION = "2026-12-01.149";
+const APP_VERSION = "2026-12-01.150";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -6953,6 +6953,19 @@ function rekapKH(FC, W) {
     if (!R.some((r) => dlmCincin(x, y, r))) continue; tot++; const k = khDi(FC, x, y); const kode = k ? k.kelas : "Di luar data SIGAP"; H[kode] = (H[kode] ?? 0) + 1; }
   return tot ? Object.entries(H).map(([k, n]) => ({ kelas: k, pct: (n * 100) / tot })).sort((a, b) => b.pct - a.pct) : null;
 }
+// Ubin peta langsung dari SIGAP (layanan ArcGIS "export") → lapisan raster yang mengikuti layar, di mana pun peta digeser
+const ubinSigap = (base = SIGAP_LAYANAN[0]) => `${base}/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&dpi=96&f=image`;
+// Tanya SIGAP langsung: fungsi kawasan hutan di satu titik (identify)
+async function kawasanDiSigap(lon, lat) {
+  for (const base of SIGAP_LAYANAN) {
+    try { const d = 0.002, r = await jsonp(`${base}/identify?f=json&geometry=${lon},${lat}&geometryType=esriGeometryPoint&sr=4326&layers=all&tolerance=1&mapExtent=${lon - d},${lat - d},${lon + d},${lat + d}&imageDisplay=200,200,96&returnGeometry=false`, 12000);
+      const x = (r.results ?? [])[0]; if (!x) return { kelas: "APL / bukan kawasan hutan", nama: "" };
+      const a = x.attributes ?? {}, kand = Object.entries(a).filter(([k]) => /fungsi|kws|kawasan|keterangan|remark|namobj/i.test(k)).map(([, v]) => v);
+      const bk = [x.value, ...kand].map(khBaku).find(Boolean); return bk ? { kelas: bk.kode, nama: bk.nama } : { kelas: String(x.value ?? kand[0] ?? x.layerName), nama: "" };
+    } catch {}
+  }
+  return null;
+}
 const kunciSigap = () => "sigapKH_" + (proyekAktif() || "-");
 const sigapLokal = () => { try { return JSON.parse(localStorage.getItem(kunciSigap()) || "null"); } catch { return null; } };
 const linkGambarSigap = (bbox) => `${SIGAP_LAYANAN[0]}/export?bbox=${bbox.join(",")}&bboxSR=4326&imageSR=3857&size=1400,1000&format=png&transparent=false&dpi=96&f=image`;
@@ -6993,7 +7006,7 @@ async function petaView(v) {
   // Label HTML (tanpa font dari server → tetap tampil offline)
   const label = (ll, teks, gaya) => { const el = document.createElement("div"); el.textContent = teks; el.style.cssText = `font:600 11px system-ui;color:#fff;background:rgba(0,0,0,.55);padding:0 4px;border-radius:4px;pointer-events:none;white-space:nowrap;${gaya}`; return new maplibregl.Marker({ element: el, anchor: "bottom-left", offset: [6, -4], opacityWhenCovered: "1" }).setLngLat(ll); };
   const pasangLabel = (k, on) => LBL[k].forEach((mk) => (on ? mk.addTo(map) : mk.remove()));
-  let L = [], LAY = [], SGP = sigapLokal(), sgpPesan = "";
+  let L = [], LAY = [], SGP = sigapLokal(), sgpPesan = "", sgprGagal = false;
   // bbox IUP proyek aktif (+10 %) untuk kueri SIGAP; tanpa IUP → layar peta saat ini
   const bbSigap = () => { const [[w, s2], [e, n]] = bW, dx = (e - w) * 0.1 + 0.005, dy = (n - s2) * 0.1 + 0.005; return [w - dx, s2 - dy, e + dx, n + dy].map((x) => +x.toFixed(6)); };
   const muatSigap = async (paksa) => {
@@ -7055,11 +7068,11 @@ async function petaView(v) {
     $("#pmPanel").innerHTML = `<div class="row" style="flex-wrap:wrap;gap:18px;align-items:flex-start"><div><b>Dasar</b>${ck("hs", "Bayangan relief", true, "", false)}${ck("iup", "Batas IUP")}${ck("iupno", "Nomor titik IUP", true, "", false)}${ck("track", "Jejak GPS (lacak)")}</div>${relief}
       ${CT.length ? `<div><b>Citra / peta drone</b>${CT.map((c) => ck("ct_" + c.id, esc(c.nama), c.tampil !== false, `<div class="muted" style="font-size:11px;max-width:230px;margin-left:22px">${esc(c.catatan ?? "")}</div>`)).join("")}
       <label style="font-size:12px;margin-top:4px">Kepekatan citra <input type="range" id="pmOpC" min="0.2" max="1" step="0.05" value="${opCt()}" style="width:110px;vertical-align:middle"></label></div>` : ""}
-      <div style="max-width:290px"><b>Kawasan hutan (SIGAP)</b>${ck("sgp", "Fungsi kawasan hutan", false, "", !!SGP)}${(() => {
+      <div style="max-width:290px"><b>Kawasan hutan (SIGAP)</b>${ck("sgp", "Kawasan hutan SIGAP (langsung dari server Kemenhut)", false, "", !!SGP)}${(() => {
         const leg = SGP ? [...new Map(SGP.fc.features.map((f) => [f.properties.kelas, f.properties])).values()].map((p) => `<div><span style="display:inline-block;width:10px;height:10px;background:${esc(p.warna)};border:1px solid #555;border-radius:2px"></span> <b>${esc(p.kelas)}</b> ${p.nama !== p.kelas ? esc(p.nama) : ""}</div>`).join("") : "";
         const rk = SGP ? rekapKH(SGP.fc, W) : null;
         return `<div style="margin-left:22px;font-size:12px">${leg}${rk ? `<div style="margin-top:4px"><b>Luas IUP</b>: ${rk.map((x) => `${esc(x.kelas)} ${x.pct.toFixed(1).replace(".", ",")} %`).join(" · ")}</div>` : ""}
-          ${SGP ? `<div class="muted">Diambil ${esc(fmtT(SGP.waktu))} · ${SGP.fc.features.length} poligon · ${esc(SGP.lapisan)}</div>` : `<div class="muted">Belum diambil. Centang untuk mengambil dari SIGAP Kementerian Kehutanan.</div>`}
+          ${SGP ? `<div class="muted">Diambil ${esc(fmtT(SGP.waktu))} · ${SGP.fc.features.length} poligon · ${esc(SGP.lapisan)}</div>` : `<div class="muted">Centang untuk menampilkan peta kawasan hutan SIGAP di seluruh peta (perlu sinyal); legenda & persen luas IUP menyusul.</div>`}
           ${sgpPesan ? `<div class="${/Gagal|Perlu/.test(sgpPesan) ? "err" : "muted"}">${esc(sgpPesan)}</div>` : ""}
           <a href="#" id="pmSgpR">↻ ambil ulang dari SIGAP</a> · <a href="${esc(linkGambarSigap(bbSigap()))}" target="_blank" rel="noopener">gambar SIGAP</a>
           <div class="muted">Info: rujukan awal, bukan dokumen resmi. Status kawasan resmi tetap mengacu SK Menteri.</div></div>`; })()}</div>
@@ -7069,7 +7082,7 @@ async function petaView(v) {
       <div><b>Jejak tersimpan</b>${(JSON.parse(localStorage.getItem("trackList") || "[]")).map((t, i) => `<div>${esc(t.nama)} ${tz("tr_" + i)} <span class="muted">${(t.km ?? 0).toFixed(2)} km</span> <a href="#" data-gpx="${i}">GPX</a> · <a href="#" data-kml="${i}">KML</a> · <a href="#" data-tdel="${i}" style="color:#c00">hapus</a></div>`).join("") || `<span class="muted">Belum ada.</span>`}</div></div>`;
     $("#pmSgpR")?.addEventListener("click", (e) => { e.preventDefault(); setVis("sgp", true); muatSigap(true).then(() => terapkanVis()); });
     $("#pmPanel").querySelectorAll("[data-vk]").forEach((c) => (c.onchange = () => { setVis(c.dataset.vk, c.checked);
-      if (c.dataset.vk === "sgp" && c.checked && !SGP) muatSigap().then(() => terapkanVis());
+      if (c.dataset.vk === "sgp" && c.checked && !SGP && online()) muatSigap().then(() => terapkanVis()); // legenda, % luas IUP & cadangan offline
       // warna elevasi dan lereng saling menggantikan agar tidak bertumpuk
       if (c.checked && (c.dataset.vk === "elev" || c.dataset.vk === "lereng")) { const lain = c.dataset.vk === "elev" ? "lereng" : "elev"; setVis(lain, false); const o = $("#pmPanel").querySelector(`[data-vk="${lain}"]`); if (o) o.checked = false; }
       terapkanVis(); }));
@@ -7089,7 +7102,7 @@ async function petaView(v) {
   };
   const terapkanVis = () => {
     const sv = (id, on) => map.getLayer(id) && map.setLayoutProperty(id, "visibility", on ? "visible" : "none");
-    sv("hs", tampil("hs")); sv("kontur", tampil("kontur", false)); sv("elev", tampil("elev", false)); sv("lereng", tampil("lereng", false)); sv("iup-isi", tampil("iup")); sv("iup-garis", tampil("iup")); sv("trk", tampil("track")); sv("sgp-isi", tampil("sgp", false)); sv("sgp-garis", tampil("sgp", false));
+    sv("hs", tampil("hs")); sv("kontur", tampil("kontur", false)); sv("elev", tampil("elev", false)); sv("lereng", tampil("lereng", false)); sv("iup-isi", tampil("iup")); sv("iup-garis", tampil("iup")); sv("trk", tampil("track")); const sgOn = tampil("sgp", false), vek = sgprGagal || !online(); sv("sgpr", sgOn && !vek); sv("sgp-isi", sgOn && vek); sv("sgp-garis", sgOn && vek);
     CT.forEach((c) => sv("ct_" + c.id, tampil("ct_" + c.id, c.tampil !== false)));
     pasangLabel("iup", tampil("iupno"));
     const stOn = new Set(Object.keys(LABEL_STATUS).filter((k) => tampil("st_" + k)));
@@ -7233,6 +7246,9 @@ async function petaView(v) {
     map.addLayer({ id: "trk", type: "line", source: "trk", paint: { "line-color": "#00e5ff", "line-width": 3.5, "line-dasharray": [2, 1] } });
     // v.149: kawasan hutan SIGAP (di bawah garis IUP)
     map.addSource("sgp", { type: "geojson", data: SGP?.fc ?? { type: "FeatureCollection", features: [] } });
+    map.addSource("sgpr", { type: "raster", tiles: [ubinSigap()], tileSize: 256, attribution: "Kawasan hutan: SIGAP Kementerian Kehutanan" });
+    map.addLayer({ id: "sgpr", type: "raster", source: "sgpr", layout: { visibility: "none" }, paint: { "raster-opacity": 0.65, "raster-fade-duration": 0 } }, "iup-isi");
+    map.on("error", (ev) => { if (ev.sourceId !== "sgpr" || sgprGagal) return; sgprGagal = true; sgpPesan = "Ubin peta SIGAP tidak bisa dimuat langsung; ditampilkan poligon kawasan di sekitar IUP."; if (tampil("sgp", false)) muatSigap().then(() => terapkanVis()); panel(); terapkanVis(); });
     map.addLayer({ id: "sgp-isi", type: "fill", source: "sgp", layout: { visibility: "none" }, paint: { "fill-color": ["get", "warna"], "fill-opacity": 0.4 } }, "iup-isi");
     map.addLayer({ id: "sgp-garis", type: "line", source: "sgp", layout: { visibility: "none" }, paint: { "line-color": "#3d2a00", "line-width": 1, "line-opacity": 0.7 } }, "iup-isi");
 
@@ -7243,7 +7259,9 @@ async function petaView(v) {
   });
   const info = async (ll) => { const zu = zonaUTMDari(ll.lng, ll.lat), u = buatUTM(zu.zona, zu.selatan).ke(ll.lng, ll.lat), h = await tinggiDi(ll.lng, ll.lat), i = W.length ? (W.some((w) => diDalam(ll.lng, ll.lat, w.titik)) ? "di dalam IUP" : "di luar IUP") : "";
     const lr = await lerengDi(ll.lng, ll.lat);
-    $("#pmInfo").textContent = `${ll.lat.toFixed(6)}, ${ll.lng.toFixed(6)} · UTM ${zu.zona}${zu.selatan ? "S" : "N"} E ${u[0].toFixed(1)} N ${u[1].toFixed(1)}${h != null ? ` · elevasi DEM ±${h.toFixed(1)} m` : ""}${lr != null ? ` · lereng ±${Math.round(lr)} % (${(Math.atan(lr / 100) * 180 / Math.PI).toFixed(0)}°)` : ""}${i ? " · " + i : ""}${SGP ? (() => { const k = khDi(SGP.fc, ll.lng, ll.lat); return ` · kawasan: ${k ? `${k.kelas}${k.nama !== k.kelas ? ` (${k.nama})` : ""}` : "di luar data SIGAP"}`; })() : ""}`; };
+    $("#pmInfo").textContent = `${ll.lat.toFixed(6)}, ${ll.lng.toFixed(6)} · UTM ${zu.zona}${zu.selatan ? "S" : "N"} E ${u[0].toFixed(1)} N ${u[1].toFixed(1)}${h != null ? ` · elevasi DEM ±${h.toFixed(1)} m` : ""}${lr != null ? ` · lereng ±${Math.round(lr)} % (${(Math.atan(lr / 100) * 180 / Math.PI).toFixed(0)}°)` : ""}${i ? " · " + i : ""}${SGP ? (() => { const k = khDi(SGP.fc, ll.lng, ll.lat); return k ? ` · kawasan: ${k.kelas}${k.nama !== k.kelas ? ` (${k.nama})` : ""}` : ""; })() : ""}`;
+    if (tampil("sgp", false) && online() && !(SGP && khDi(SGP.fc, ll.lng, ll.lat))) { const t0 = $("#pmInfo").textContent; $("#pmInfo").textContent = t0 + " · kawasan: menanyakan SIGAP…";
+      const k = await kawasanDiSigap(ll.lng, ll.lat); if ($("#pmInfo").textContent.startsWith(t0)) $("#pmInfo").textContent = t0 + ` · kawasan (SIGAP): ${k ? `${k.kelas}${k.nama ? ` (${k.nama})` : ""}` : "SIGAP tidak menjawab"}`; } };
   // lereng di titik ketuk: dari 4 tetangga ±10 m di DEM
   const lerengDi = async (lon, lat) => { const d = 10 / 111320, dx = d / Math.cos((lat * Math.PI) / 180);
     const [e, w, n, s2] = await Promise.all([tinggiDi(lon + dx, lat), tinggiDi(lon - dx, lat), tinggiDi(lon, lat + d), tinggiDi(lon, lat - d)]);
