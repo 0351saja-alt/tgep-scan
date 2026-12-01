@@ -396,7 +396,7 @@ async function antreanModal() {
       if (H[k] && H[k].box === it.box_no) { H[k] = { box: Math.max(0, (it.box_no ?? 1) - 1), to: Number(it.depth_from) || 0 }; localStorage.setItem("coreHist", JSON.stringify(H)); } }
     await qDel(it.client_uuid); m.remove(); antreanModal(); cekAntreLama(); if (typeof render === "function") render(); }));
 }
-const APP_VERSION = "2026-12-01.153";
+const APP_VERSION = "2026-12-01.154";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -6953,7 +6953,7 @@ async function ambilSigap(bbox) {
     const base = sgpBase(sv);
     try {
       const svc = await jsonp(`${base}?f=json`);
-      const lyr = (sgpLyr(sv) != null && (svc.layers ?? []).find((l) => String(l.id) === sgpLyr(sv))) || (svc.layers ?? []).find((l) => !l.subLayerIds && /kws|kawasan|hutan|kh/i.test(l.name)) ?? (svc.layers ?? []).find((l) => !l.subLayerIds);
+      const lyr = (sgpLyr(sv) != null && (svc.layers ?? []).find((l) => String(l.id) === sgpLyr(sv))) || ((svc.layers ?? []).find((l) => !l.subLayerIds && /kws|kawasan|hutan|kh/i.test(l.name)) ?? (svc.layers ?? []).find((l) => !l.subLayerIds));
       if (!lyr) throw new Error("layanan tanpa lapisan");
       const info = await jsonp(`${base}/${lyr.id}?f=json`);
       const rd = info.drawingInfo?.renderer, fRen = rd?.type === "uniqueValue" ? rd.field1 : null;
