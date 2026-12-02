@@ -108,10 +108,12 @@ async function muatLingkup() {
   const bh = [], bhLain = []; for (const [b, p] of milik) (p === P ? bh : bhLain).push(b);
   const up = (xs) => (xs ?? []).map((x) => String(x).trim().toUpperCase()).filter(Boolean);
   const rig = up(pj.find((p) => p.code === P)?.rigs), rigLain = [...new Set(pj.filter((p) => p.code !== P).flatMap((p) => up(p.rigs)))].filter((r) => !rig.includes(r));
-  LINGKUP = { code: P, induk, bh, bhLain, rig, rigLain, t: Date.now() };
+  LINGKUP = { code: P, induk, bh, bhLain, rig, rigLain, peta: Object.fromEntries(milik), t: Date.now() };
   localStorage.setItem("lingkupProyek", JSON.stringify(LINGKUP));
   return LINGKUP;
 }
+// v.159: proyek pemilik Hole ID (dari data lapangan/rencana/marking); bila belum dikenal → proyek aktif
+function proyekUntukBH(bh) { const b = String(bh ?? "").trim().toUpperCase(), pt = LINGKUP?.peta ?? {}; return (b && (pt[b] || Object.entries(pt).find(([k]) => k.toUpperCase() === b)?.[1])) || proyekAktif() || null; }
 // Kontrol proyek di kepala aplikasi (samping "online")
 function tampilProyekKepala() {
   let el = document.getElementById("proyekKepala");
@@ -402,7 +404,7 @@ async function antreanModal() {
       if (H[k] && H[k].box === it.box_no) { H[k] = { box: Math.max(0, (it.box_no ?? 1) - 1), to: Number(it.depth_from) || 0 }; localStorage.setItem("coreHist", JSON.stringify(H)); } }
     await qDel(it.client_uuid); m.remove(); antreanModal(); cekAntreLama(); if (typeof render === "function") render(); }));
 }
-const APP_VERSION = "2026-12-01.158";
+const APP_VERSION = "2026-12-02.159";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -452,12 +454,14 @@ async function sync() {
       if (it.sumber === "EXCEL" && it.excel) { excel_path = `${session.user.id}/${it.client_uuid}.xlsx`;
         const ux = await sb.storage.from("scan-photos").upload(excel_path, it.excel, { contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", upsert: false });
         if (ux.error && !/exists|Duplicate/i.test(ux.error.message)) { it.error = ux.error.message; await qPut(it); continue; } }
-      const ins = await sb.from("scan_job").upsert({ client_uuid: it.client_uuid, form_type: it.form_type, bhid_hint: it.bhid, photo_path: path, captured_at: it.captured_at, sumber: it.sumber ?? null, file_name: it.file_name ?? null,
+      const ins = await sb.from("scan_job").upsert({ client_uuid: it.client_uuid, project: it.project || proyekUntukBH(it.bhid), form_type: it.form_type, bhid_hint: it.bhid, photo_path: path, captured_at: it.captured_at, sumber: it.sumber ?? null, file_name: it.file_name ?? null,
         hal_kirim: it.hal_kirim ?? null, page_no: it.page_no ?? null, ...(it.sumber === "EXCEL" ? { excel_path, extraction_a: it.extraction_a } : {}) },
         { onConflict: "client_uuid", ignoreDuplicates: true });
       if (ins.error) { it.error = ins.error.message; await qPut(it); continue; }
-      const { data: job } = await sb.from("scan_job").select("id").eq("client_uuid", it.client_uuid).single();
+      // v.159: cari baris yang baru dikirim TANPA saring proyek aktif (admin tanpa penugasan → project kosong; Hole ID sama di dua proyek) agar AI tetap dipanggil
+      const { data: job } = await sbAsli.from("scan_job").select("id").eq("client_uuid", it.client_uuid).maybeSingle();
       if (job) { await sb.functions.invoke("process-scan", { body: { job_id: job.id } }); tandaiScan(job.id); }
+      { const pj = it.project || proyekUntukBH(it.bhid); if (pj && pj !== proyekAktif()) toast(`Form Logging ${it.bhid ?? ""} dicatat ke proyek ${pj} (pemilik Hole ID ini) — lihat dengan memilih proyek ${pj}`); }
       await qDel(it.client_uuid);
     }
   } finally { syncing = false; const n1 = (await qAll()).length; if (n0 > n1) toast(`✓ ${n0 - n1} data terkirim${n1 ? ` · ${n1} masih antre` : ""}`); cekAntreLama(); beat(true); loadLanjutan(); jadwalCekTolak(); if (["foto", "core", "prog", "ddr", "keu", "absl"].includes(tab)) render(); }
@@ -472,7 +476,7 @@ async function syncCore(it) {
     photo_type: it.photo_type, file_name: it.file_name, photo_path: `${base}.jpg`, preview_path: `${base}_preview.jpg`, local_check: it.local_check, captured_at: it.captured_at },
     { onConflict: "client_uuid", ignoreDuplicates: true });
   if (ins.error) { it.error = ins.error.message; await qPut(it); return; }
-  const { data: row } = await sb.from("core_photo").select("id").eq("client_uuid", it.client_uuid).single();
+  const { data: row } = await sbAsli.from("core_photo").select("id").eq("client_uuid", it.client_uuid).maybeSingle();
   if (row) await sb.functions.invoke("check-core-photo", { body: { photo_id: row.id } });
   await qDel(it.client_uuid);
 }
@@ -743,7 +747,7 @@ async function fotoView(v) {
   const put = async (m, blob, sumber, file_name, halaman, jumlah, captured_at) => {
     const client_uuid = crypto.randomUUID();
     if (m.jenis === "SHEET" && !(await cekLogging(blob, file_name))) return false;
-    if (m.jenis === "SHEET") return qPut({ client_uuid, form_type: "SHEET", bhid: m.bhid, hal_kirim: (m.hal ?? 1) + Math.max(0, (halaman ?? 1) - 1), page_no: (m.hal ?? 1) + Math.max(0, (halaman ?? 1) - 1), blob, captured_at, sumber, file_name });
+    if (m.jenis === "SHEET") return qPut({ client_uuid, project: proyekUntukBH(m.bhid), form_type: "SHEET", bhid: m.bhid, hal_kirim: (m.hal ?? 1) + Math.max(0, (halaman ?? 1) - 1), page_no: (m.hal ?? 1) + Math.max(0, (halaman ?? 1) - 1), blob, captured_at, sumber, file_name });
     return qPut({ kind: "arsip", client_uuid, blob, row: { client_uuid, jenis: m.jenis, rig: m.rig || null, bhid: m.bhid || null, tanggal: m.tanggal, shift: m.shift, keterangan: m.keterangan, halaman, jumlah_halaman: jumlah, sumber, file_name, captured_at } });
   };
   $("#bCam").onclick = () => meta() && $("#fCam").click();
@@ -773,7 +777,7 @@ async function fotoView(v) {
       if (isi.header.bhid && bakuBH(isi.header.bhid) !== m.bhid) { $("#e").textContent = `BHID di Excel (${isi.header.bhid}) berbeda dengan Hole ID yang dipilih (${m.bhid}). Samakan dulu.`; return; }
       if (!isi.rows.length) { $("#e").textContent = "Tabel conto di Excel masih kosong."; return; }
       isi.header.bhid ||= m.bhid; isi.header.page ||= String(m.hal);
-      await qPut({ client_uuid: crypto.randomUUID(), form_type: "SHEET", bhid: m.bhid, hal_kirim: m.hal, page_no: m.hal, sumber: "EXCEL", file_name: xFile.name,
+      await qPut({ client_uuid: crypto.randomUUID(), project: proyekUntukBH(m.bhid), form_type: "SHEET", bhid: m.bhid, hal_kirim: m.hal, page_no: m.hal, sumber: "EXCEL", file_name: xFile.name,
         blob: await shrink(g), excel: xFile, extraction_a: isi, captured_at: new Date(g.lastModified || Date.now()).toISOString() });
       $("#pr").textContent = `Form Logging manual ${m.bhid} hal. ${m.hal} (${isi.rows.length} baris) masuk antrean.`; setTimeout(() => { render(); sync(); }, 600);
     } catch (e) { $("#e").textContent = "Excel tidak bisa dibaca: " + e.message; }
@@ -3137,7 +3141,7 @@ async function ddrSummary(rig, date, shift) {
 async function syncDDR(it) {
   const ins = await sb.from("ddr").upsert({ ...it.row, client_uuid: it.client_uuid }, { onConflict: "client_uuid", ignoreDuplicates: true });
   if (ins.error) { it.error = /ddr_rig_report_date_shift_key/.test(ins.error.message) ? "DDR rig/tanggal/shift ini sudah ada di server" : ins.error.message; await qPut(it); return; }
-  const { data: d } = await sb.from("ddr").select("id,status").eq("client_uuid", it.client_uuid).single();
+  const { data: d } = await sbAsli.from("ddr").select("id,status").eq("client_uuid", it.client_uuid).maybeSingle();
   if (d?.status === "DRAFT") await sb.from("ddr").update({ summary: await ddrSummary(it.row.rig, it.row.report_date, it.row.shift) }).eq("id", d.id);
   const errs = [];
   for (const s of it.signs ?? []) {
