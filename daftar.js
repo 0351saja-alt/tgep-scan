@@ -12,18 +12,21 @@ const isiRig = () => {
 };
 sb.rpc("daftar_proyek").then(({ data }) => {
   PJ = data ?? [];
-  $("#pj").innerHTML = `<option value="">— pilih proyek —</option>` + PJ.map((p) => `<option value="${esc(p.code)}">${esc(p.nama)}</option>`).join("");
+  $("#pj").innerHTML = `<option value="">— pilih proyek —</option>` + PJ.map((p) => `<option value="${esc(p.code)}">${esc(p.nama)} (${esc(p.code)})</option>`).join("");
   if (PJ.length === 1) $("#pj").value = PJ[0].code;
   isiRig();
 });
 $("#pj").onchange = isiRig;
-const aturPeran = () => { const kl = ["client", "admin_lapangan"].includes($("#rl").value); ["#rgLbl", "#rgBox", "#rgTip"].forEach((id) => ($(id).style.display = kl ? "none" : "")); isiRig(); };
+const umum = () => $("#rl").value === "admin";   // v.160: General admin memilih proyek sendiri di aplikasi (semua proyek)
+const aturPeran = () => { const kl = ["client", "admin_lapangan", "admin"].includes($("#rl").value); ["#rgLbl", "#rgBox", "#rgTip"].forEach((id) => ($(id).style.display = kl ? "none" : ""));
+  $("#pjLbl").innerHTML = umum() ? `Proyek utama <span class="muted">(opsional — General admin dapat membuka semua proyek)</span>` : `Nama proyek * <span class="muted">(daftar disiapkan admin)</span>`;
+  $("#pjTip").textContent = umum() ? "General admin memilih proyek di kepala aplikasi. Peran ini hanya dapat disetujui Owner." : "Setelah disetujui, akun Anda hanya melihat data dan peta proyek ini; proyek tidak bisa diubah sendiri."; isiRig(); };
 $("#rl").addEventListener("change", aturPeran); aturPeran();
 $("#go").onclick = async () => {
   const v = (id) => $(id).value.trim();
   const d = { full_name: v("#fn"), phone: v("#ph"), company: v("#co"), position: v("#po"), requested_role: $("#rl").value, reason: v("#rs") };
-  if (PJ.length && !$("#pj").value) return ($("#e").textContent = "Pilih nama proyek tempat Anda bertugas. Bila proyek belum ada di daftar, hubungi admin.");
-  if ($("#pj").value) { d.project = $("#pj").value; d.rigs = ["client", "admin_lapangan"].includes($("#rl").value) ? [] : [...document.querySelectorAll('[name="rg"]:checked')].map((x) => x.value); }
+  if (PJ.length && !$("#pj").value && !umum()) return ($("#e").textContent = "Pilih nama proyek tempat Anda bertugas. Bila proyek belum ada di daftar, hubungi admin.");
+  if ($("#pj").value) { d.project = $("#pj").value; d.rigs = ["client", "admin_lapangan", "admin"].includes($("#rl").value) ? [] : [...document.querySelectorAll('[name="rg"]:checked')].map((x) => x.value); }
   const email = v("#em").toLowerCase(), pw = $("#pw").value;
   if (!d.full_name || !email || !d.phone || !d.company || !d.position) return ($("#e").textContent = "Lengkapi semua kolom bertanda *.");
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return ($("#e").textContent = "Format email tidak benar.");
