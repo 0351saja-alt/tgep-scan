@@ -404,7 +404,7 @@ async function antreanModal() {
       if (H[k] && H[k].box === it.box_no) { H[k] = { box: Math.max(0, (it.box_no ?? 1) - 1), to: Number(it.depth_from) || 0 }; localStorage.setItem("coreHist", JSON.stringify(H)); } }
     await qDel(it.client_uuid); m.remove(); antreanModal(); cekAntreLama(); if (typeof render === "function") render(); }));
 }
-const APP_VERSION = "2026-12-02.160";
+const APP_VERSION = "2026-12-03.161";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -7026,8 +7026,8 @@ async function petaView(v) {
       <select id="pmB" style="flex:0 0 140px"><option value="sat">Citra satelit</option><option value="osm">Peta jalan (OSM)</option><option value="none">Tanpa latar</option></select>
       <button class="sec" id="pm3" style="flex:0">3D</button><button class="sec" id="pmA3" style="flex:0;white-space:nowrap" title="Ekspor peta lokasi titik bor ke PDF A3 lanskap">🖨 Peta PDF A3</button><button class="sec" id="pmBP" style="flex:0;white-space:nowrap;background:#12251E;color:#fff">🧊 3D bawah permukaan</button><label id="pmKl" style="flex:0;white-space:nowrap;margin:0;display:none">Kolom bor <input id="pmK" type="range" min="0.5" max="3" step="0.25" value="${localStorage.getItem("kolom3d") || 1}" style="width:80px;vertical-align:middle"></label><select id="pmTopo" title="Tampilan topografi saat 3D" style="flex:0 0 150px">${[["redup", "Topo redup (bor jelas)"], ["sedang", "Topo sedang"], ["asli", "Topo asli"]].map(([k, l]) => `<option value="${k}" ${(localStorage.getItem("topo3d") || "redup") === k ? "selected" : ""}>${l}</option>`).join("")}</select><label style="flex:0;white-space:nowrap;margin:0">Tinggi <input id="pmX" type="range" min="1" max="4" step="0.5" value="1.5" style="width:80px;vertical-align:middle"> <span id="pmXv">1,5×</span></label>
       <button class="sec" id="pmL" style="flex:0">Lapisan ▾</button><button class="sec" id="pmF" style="flex:0">Impor file</button><input type="file" id="pmFi" multiple accept=".zip,.shp,.dbf,.prj,.shx,.cpg,.kml,.kmz,.geojson,.json,.csv,.txt" style="display:none">
-      ${isStaff() ? `<button class="sec" id="pmKK" style="flex:0;white-space:nowrap" title="Edit koordinat titik / hapus marking yang salah">🧭 Koordinat & marking</button>` : ""}<button class="sec" id="pmT" style="flex:0">● Lacak</button><button class="sec" id="pmI" style="flex:0">Ke IUP</button><button class="sec" id="pmO" style="flex:0">Simpan offline</button></div>
-    <div style="position:relative"><div id="pmPanel" class="card" style="display:none;position:absolute;right:8px;top:16px;z-index:6;width:min(350px,calc(100% - 16px));max-height:calc(70vh - 24px);overflow:auto;margin:0;padding:8px 10px;background:rgba(253,253,250,.97);box-shadow:0 2px 12px rgba(0,0,0,.25)"></div><div id="pmap" style="height:70vh;margin-top:8px;border-radius:10px;overflow:hidden;background:#dfe5df"></div>
+      ${isStaff() ? `<button class="sec" id="pmKK" style="flex:0;white-space:nowrap" title="Edit koordinat titik / hapus marking yang salah">🧭 Koordinat & marking</button>` : ""}<button class="sec" id="pmT" style="flex:0">● Lacak</button><button class="sec" id="pmU" style="flex:0;white-space:nowrap" title="Ukur jarak / luas, atau gambar trek dengan mengetuk peta">📏 Ukur & gambar</button><button class="sec" id="pmI" style="flex:0">Ke IUP</button><button class="sec" id="pmO" style="flex:0">Simpan offline</button></div>
+    <div style="position:relative"><div id="pmUkur" style="display:none;position:absolute;left:8px;bottom:34px;z-index:7;max-width:calc(100% - 60px);background:rgba(255,255,255,.96);border-radius:10px;padding:6px 8px;box-shadow:0 2px 10px rgba(0,0,0,.3);font-size:13px"></div><div id="pmPanel" class="card" style="display:none;position:absolute;right:8px;top:16px;z-index:6;width:min(350px,calc(100% - 16px));max-height:calc(70vh - 24px);overflow:auto;margin:0;padding:8px 10px;background:rgba(253,253,250,.97);box-shadow:0 2px 12px rgba(0,0,0,.25)"></div><div id="pmap" style="height:70vh;margin-top:8px;border-radius:10px;overflow:hidden;background:#dfe5df"></div>
       <div id="pmLeg" style="position:absolute;left:8px;top:16px;background:rgba(255,255,255,.88);border-radius:8px;padding:6px 8px;font-size:12px;line-height:1.6">${[["RENCANA", "Rencana"], ["PROGRES", "Progres (continue)"], ["EOH", "EOH / STB (selesai bor)"]].map(([k, t]) => `<div><span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${WARNA_STATUS[k]};border:1.5px solid #111;vertical-align:-1px"></span> ${t}</div>`).join("")}<div><span style="display:inline-block;width:11px;height:11px;border-radius:50%;border:2.5px solid #e00;vertical-align:-1px"></span> di luar IUP</div></div></div>
     <div class="muted" id="pmInfo" style="margin-top:6px;min-height:1.2em">Memuat peta…</div><div id="pm3info" style="font-size:12px;color:#12251E;margin-top:2px"></div>
     <p class="muted" style="margin:4px 0 0">Relief: DEMNAS (BIG) ±8 m sampai pantai; di hutan bisa mengikuti puncak pohon. Citra: Esri World Imagery. Bagian peta yang pernah tampil (citra satelit, OSM, relief, citra drone) otomatis tersimpan di HP dan bisa dibuka & diekspor saat offline; “Simpan offline” menyimpan seluruh relief & citra drone sekaligus.</p></div>`;
@@ -7230,6 +7230,55 @@ async function petaView(v) {
       trk = null; localStorage.removeItem("trackAktif"); gambarTrack(); panel(); return; }
     if (!navigator.geolocation) return alert("HP tidak mendukung GPS di browser.");
     trk = trk ?? { mulai: Date.now(), pts: [] }; localStorage.setItem("trackAktif", JSON.stringify(trk)); mulaiLacak(); };
+  // ---- v.161: alat ukur jarak / luas & gambar trek (ketuk peta untuk menambah titik) ----
+  const UK = { mode: null, pts: [], z: [] };
+  const luasHa = (P) => { if (P.length < 3) return 0; const R = 6371008.8, r = Math.PI / 180; let a = 0;
+    for (let i = 0; i < P.length; i++) { const [x1, y1] = P[i], [x2, y2] = P[(i + 1) % P.length]; a += (x2 - x1) * r * (2 + Math.sin(y1 * r) + Math.sin(y2 * r)); } return Math.abs((a * R * R) / 2) / 1e4; };
+  const fmtM = (m) => (m >= 1000 ? (m / 1000).toFixed(2).replace(".", ",") + " km" : Math.round(m).toLocaleString("id-ID") + " m");
+  const ukGambar = () => { const P = UK.pts, F = P.map((c, i) => ({ type: "Feature", properties: { i }, geometry: { type: "Point", coordinates: c } }));
+    if (P.length > 1) F.push({ type: "Feature", properties: { warna: UK.mode === "trek" ? "#ff00d4" : "#ffd400" }, geometry: { type: "LineString", coordinates: UK.mode === "luas" && P.length > 2 ? [...P, P[0]] : P } });
+    if (UK.mode === "luas" && P.length > 2) F.push({ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[...P, P[0]]] } });
+    map.getSource("ukur")?.setData({ type: "FeatureCollection", features: F }); ukKotak(); };
+  const ukHitung = () => { const P = UK.pts, Z = UK.z; let h = 0, d3 = 0, naik = 0, turun = 0, adaZ = true;
+    for (let i = 1; i < P.length; i++) { const s0 = jarak(P[i - 1], P[i]); h += s0;
+      if (Z[i - 1] == null || Z[i] == null) { adaZ = false; d3 += s0; continue; } const dz = Z[i] - Z[i - 1]; d3 += Math.hypot(s0, dz); if (dz > 0) naik += dz; else turun -= dz; }
+    if (UK.mode === "luas" && P.length > 2) h += jarak(P[P.length - 1], P[0]);
+    const seg = P.length > 1 ? jarak(P[P.length - 2], P[P.length - 1]) : 0, bear = P.length > 1 ? ((Math.atan2(Math.sin((P.at(-1)[0] - P.at(-2)[0]) * Math.PI / 180) * Math.cos(P.at(-1)[1] * Math.PI / 180), Math.cos(P.at(-2)[1] * Math.PI / 180) * Math.sin(P.at(-1)[1] * Math.PI / 180) - Math.sin(P.at(-2)[1] * Math.PI / 180) * Math.cos(P.at(-1)[1] * Math.PI / 180) * Math.cos((P.at(-1)[0] - P.at(-2)[0]) * Math.PI / 180)) * 180) / Math.PI + 360) % 360 : null;
+    return { h, d3, naik, turun, adaZ: adaZ && P.length > 1, seg, bear, ha: UK.mode === "luas" ? luasHa(P) : 0 }; };
+  const ukKotak = () => { const b = $("#pmUkur"); if (!b) return; if (!UK.mode) { b.style.display = "none"; return; } const H = ukHitung(), P = UK.pts;
+    const judul = { jarak: "📏 Ukur jarak", luas: "⬠ Ukur luas", trek: "✏️ Gambar trek" }[UK.mode];
+    const isi = P.length < 2 ? `<span class="muted">Ketuk peta untuk menaruh titik${UK.mode === "luas" ? " (minimal 3)" : ""}.</span>`
+      : `<b>${fmtM(H.h)}</b> ${UK.mode === "luas" ? "keliling" : "jarak datar"} · ${P.length} titik`
+        + (UK.mode === "luas" && P.length > 2 ? ` · luas <b>${H.ha >= 1 ? H.ha.toLocaleString("id-ID", { maximumFractionDigits: 2 }) + " ha" : Math.round(H.ha * 1e4).toLocaleString("id-ID") + " m²"}</b>` : "")
+        + (UK.mode !== "luas" ? `<br>segmen terakhir ${fmtM(H.seg)} · arah ${Math.round(H.bear)}°` + (H.adaZ ? ` · jarak miring ${fmtM(H.d3)} · naik ${Math.round(H.naik)} m / turun ${Math.round(H.turun)} m <span class="muted">(DEMNAS)</span>` : "") : "");
+    b.style.display = ""; b.innerHTML = `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:4px"><b style="flex:1;white-space:nowrap">${judul}</b>
+      <select id="ukM" style="width:auto;padding:3px 6px;font-size:12px">${[["jarak", "Jarak"], ["luas", "Luas"], ["trek", "Gambar trek"]].map(([k, t]) => `<option value="${k}" ${k === UK.mode ? "selected" : ""}>${t}</option>`).join("")}</select>
+      <button class="sec" id="ukU" style="width:auto;padding:3px 8px" title="Hapus titik terakhir" ${P.length ? "" : "disabled"}>↶</button><button class="sec" id="ukH" style="width:auto;padding:3px 8px" title="Mulai ulang" ${P.length ? "" : "disabled"}>🗑</button>
+      ${UK.mode === "trek" ? `<button id="ukS" style="width:auto;padding:3px 10px" ${P.length > 1 ? "" : "disabled"}>✓ Simpan</button>` : ""}<button class="sec" id="ukX" style="width:auto;padding:3px 8px" title="Tutup alat">✕</button></div><div>${isi}</div>`;
+    b.querySelector("#ukM").onchange = (e) => { UK.mode = e.target.value; ukGambar(); };
+    b.querySelector("#ukU").onclick = () => { UK.pts.pop(); UK.z.pop(); ukGambar(); };
+    b.querySelector("#ukH").onclick = () => { UK.pts = []; UK.z = []; ukGambar(); };
+    b.querySelector("#ukX").onclick = () => ukMode(null);
+    b.querySelector("#ukS")?.addEventListener("click", ukSimpan); };
+  const ukTambah = async (ll) => { const c = [ll.lng, ll.lat]; UK.pts.push(c); const i = UK.z.push(null) - 1; ukGambar();
+    const z = await tinggiDi(c[0], c[1]).catch(() => null); if (UK.pts[i] === c) { UK.z[i] = z; ukKotak(); } };
+  const ukMode = (m) => { UK.mode = m; if (!m) { UK.pts = []; UK.z = []; }
+    map.getCanvas().style.cursor = m ? "crosshair" : ""; m ? map.doubleClickZoom.disable() : map.doubleClickZoom.enable();
+    $("#pmU").style.background = m ? "#ffd400" : ""; ukGambar(); };
+  const ukSimpan = async () => { if (UK.pts.length < 2) return; const H = ukHitung(), km = H.h / 1000, t0 = Date.now();
+    const nama = prompt(`Nama trek (${fmtM(H.h)}):`, `Trek ${new Date().toLocaleDateString("id-ID")}`); if (nama === null) return;
+    const T = JSON.parse(localStorage.getItem("trackList") || "[]"); T.unshift({ nama: nama || "Trek", pts: UK.pts.map((c) => [c[0], c[1], t0, null]), km, digambar: true });
+    try { localStorage.setItem("trackList", JSON.stringify(T.slice(0, 30))); } catch { return alert("Penyimpanan HP penuh."); }
+    let ket = "tersimpan di HP ini (Lapisan ▾ → Jejak tersimpan, bisa diunduh GPX/KML)";
+    if (bisaTulis && online() && confirm("Bagikan trek ini ke server sebagai lapisan proyek, agar terlihat semua pengguna?")) {
+      const fc = { type: "FeatureCollection", features: [{ type: "Feature", properties: { nama: nama || "Trek", panjang_m: Math.round(H.h), jarak_miring_m: H.adaZ ? Math.round(H.d3) : null, digambar: new Date(t0).toISOString(), oleh: me?.full_name ?? null }, geometry: { type: "LineString", coordinates: UK.pts } }] };
+      const pj = proyekAktif() ?? JSON.parse(localStorage.getItem("projects") || "[]")[0]?.code ?? null;
+      const { data, error } = await sb.from("peta_layer").insert({ project: pj, nama: nama || "Trek", warna: "#ff00d4", geojson: fc, jumlah_fitur: 1, sumber_file: "digambar di peta" }).select("id").single();
+      if (error) ket += `; gagal dikirim ke server: ${error.message}`;
+      else { const ly = { id: data.id, nama: nama || "Trek", warna: "#ff00d4", geojson: fc, project: pj, server: true }; LAY.push(ly); setVis("ly_" + ly.id, true); gambarLapisan(); terapkanVis(); ket += " dan dibagikan sebagai lapisan proyek"; } }
+    map.getSource("trkSimpan")?.setData({ type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: UK.pts } }] });
+    ukMode(null); panel(); $("#pmInfo").textContent = `Trek “${nama || "Trek"}” ${fmtM(H.h)} ${ket}.`; };
+  $("#pmU").onclick = () => ukMode(UK.mode ? null : "jarak");
   // ---- impor file
   $("#pmF").onclick = () => $("#pmFi").click();
   $("#pmFi").onchange = async (e) => {
@@ -7352,6 +7401,11 @@ async function petaView(v) {
     map.addSource("trkSimpan", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
     map.addLayer({ id: "trkSimpan", type: "line", source: "trkSimpan", paint: { "line-color": "#ff00d4", "line-width": 3 } });
     map.addLayer({ id: "trk", type: "line", source: "trk", paint: { "line-color": "#00e5ff", "line-width": 3.5, "line-dasharray": [2, 1] } });
+    // v.161: alat ukur & gambar trek
+    map.addSource("ukur", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+    map.addLayer({ id: "ukur_f", type: "fill", source: "ukur", filter: ["==", "$type", "Polygon"], paint: { "fill-color": "#ffd400", "fill-opacity": 0.18 } });
+    map.addLayer({ id: "ukur_l", type: "line", source: "ukur", filter: ["==", "$type", "LineString"], paint: { "line-color": ["coalesce", ["get", "warna"], "#ffd400"], "line-width": 3 } });
+    map.addLayer({ id: "ukur_p", type: "circle", source: "ukur", filter: ["==", "$type", "Point"], paint: { "circle-radius": 5, "circle-color": "#fff", "circle-stroke-color": "#12251E", "circle-stroke-width": 2 } });
     // v.149: kawasan hutan SIGAP (di bawah garis IUP)
     map.addSource("sgp", { type: "geojson", data: SGP?.fc ?? { type: "FeatureCollection", features: [] } });
     map.addSource("sgpr", { type: "raster", tiles: [ubinSigap()], tileSize: 256, attribution: "Kawasan hutan: SIGAP Kementerian Kehutanan" });
@@ -7377,7 +7431,7 @@ async function petaView(v) {
     const [e, w, n, s2] = await Promise.all([tinggiDi(lon + dx, lat), tinggiDi(lon - dx, lat), tinggiDi(lon, lat + d), tinggiDi(lon, lat - d)]);
     if ([e, w, n, s2].some((x) => x == null)) return null; return Math.hypot((e - w) / 20, (n - s2) / 20) * 100; };
   // v.158: ketuk peta juga menampilkan atribut lapisan di titik itu (mis. satuan geologi, ruas akses)
-  map.on("click", async (e) => { await info(e.lngLat);
+  map.on("click", async (e) => { if (UK.mode) return ukTambah(e.lngLat); await info(e.lngLat);
     const fs = map.queryRenderedFeatures(e.point).filter((f) => /^ly_/.test(f.layer.id)).filter((f, i, a) => a.findIndex((g) => g.layer.id.replace(/_[flp]$/, "") === f.layer.id.replace(/_[flp]$/, "")) === i).slice(0, 3);
     if (fs.length) $("#pmInfo").textContent += " · " + fs.map((f) => { const ly = LAY.find((x) => "ly_" + x.id === f.layer.id.replace(/_[flp]$/, ""));
       const pr = Object.entries(f.properties ?? {}).filter(([, v]) => v !== null && v !== "" && typeof v !== "object").slice(0, 6).map(([k, v]) => `${k}: ${v}`).join(", ");
