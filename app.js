@@ -404,7 +404,7 @@ async function antreanModal() {
       if (H[k] && H[k].box === it.box_no) { H[k] = { box: Math.max(0, (it.box_no ?? 1) - 1), to: Number(it.depth_from) || 0 }; localStorage.setItem("coreHist", JSON.stringify(H)); } }
     await qDel(it.client_uuid); m.remove(); antreanModal(); cekAntreLama(); if (typeof render === "function") render(); }));
 }
-const APP_VERSION = "2026-12-03.161";
+const APP_VERSION = "2026-12-04.162";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -2661,6 +2661,72 @@ function pasangEditTabel(wadah, ds, rows, ulang) {
   bar.querySelector("#dbEd").onclick = () => { const u = pilih >= 0 && utama(aksi(pilih)); if (u) u.fn(); };
   bar.querySelector("#dbDel").onclick = () => { const d = pilih >= 0 && aksi(pilih).find((a) => a.c === "danger"); if (d) d.fn(); };
   bar.querySelector("#dbMn").onclick = (e) => { if (pilih >= 0) { const b = e.target.getBoundingClientRect(); menu(pilih, b.left, b.bottom + 4); } };
+}
+// ---------- v.162: 📝 Edit sel (seperti Excel) di tab Database ----------
+// Ketuk sel → ketik nilai baru → sel kuning = berubah → 💾 Simpan semua sekaligus dengan satu alasan. Tiap perubahan tetap tercatat (sample_edit_log / data_edit_log).
+// Conto (Geologi, Density) lewat correct_sample; aktivitas bor, P2H, marking, collar lewat admin_ubah_data (kolom sesuai EDIT_SPEC).
+const SEL_CONTO = { from: "depth_from", to: "depth_to", zone: "geozone_id", lith1: "geolithcode_id_1", lith1_pct: "geolithcode_prc_1", lith2: "geolithcode_id_2", lith2_pct: "geolithcode_prc_2",
+  colour: "colour", hardness: "geohrdns_id", weathering: "geowthrg_id", serpentinisation: "geosrp_id", silica_pct: "total_silica", garnierite_pct: "total_garnierit", min1: "geomnrlcode_id_1", min1_pct: "min_1_prc",
+  min2: "geomnrlcode_id_2", min2_pct: "min_2_prc", core_length: "core_length", loss_from: "lose_from", loss_to: "lose_to", sample_wt_kg: "d_wet_weight", comment: "comment",
+  len_cm: "d_length_cm", diam_cm: "d_diameter_cm", wet_wt_g: "d_weight_gr", dry_wt_g: "d_dry_weight_gr" };
+const SEL_ANGKA = /^(depth_|geolithcode_prc|total_|min_\d_prc|core_length|lose_|d_|recheck|rock_prc)/;
+const SEL_TABEL = { aktivitas: ["drill_event", "id"], p2h: ["p2h_check", "id"], marking: ["marking", "id"], collar: ["borehole", "holeid"] };
+function selKonfig(ds) {
+  if (["geology", "density"].includes(ds)) return { jenis: "conto", peran: ["geologist", "verifier", "admin"], kunci: "sample_no", kolom: (h) => SEL_CONTO[h] ?? null, angka: (c) => SEL_ANGKA.test(c) };
+  const t = SEL_TABEL[ds]; if (!t || !EDIT_SPEC[t[0]]) return null;
+  const F = Object.fromEntries(EDIT_SPEC[t[0]].f.filter(([, , ty]) => ["t", "n", "d"].includes(ty)).map(([k, , ty]) => [k, ty]));
+  if (t[0] === "borehole") F.holeid = undefined;
+  const alias = t[0] === "borehole" ? { depth: "total_depth" } : {}; // Collar: depth = EOH
+  return { jenis: "data", tabel: t[0], peran: t[0] === "drill_event" ? ["geologist", "verifier", "admin"] : ["verifier", "admin"], kunci: t[1], kolom: (h) => alias[h] ?? (F[h] ? h : null), angka: (c) => F[c] === "n", tanggal: (c) => F[c] === "d" };
+}
+function pasangEditSel(wadah, ds, rows, ulang) {
+  const K = selKonfig(ds); if (!K || isClient() || !K.peran.includes(me?.role)) return;
+  const tbl = wadah.querySelector("table"), bar = wadah.querySelector("#dbEd")?.parentElement; if (!tbl || !bar) return;
+  const hd = [...tbl.querySelectorAll("tr")[0].children].map((th) => th.textContent.trim()), trs = [...tbl.querySelectorAll("tr")].slice(1);
+  const kolomIdx = hd.map((h, i) => [i, h, K.kolom(h)]).filter(([, , c]) => c);
+  if (!kolomIdx.length) return;
+  const UB = new Map(); let aktif = false;
+  bar.insertAdjacentHTML("beforeend", `<div id="selBar" style="flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+    <button class="sec" id="selOn" style="flex:0 0 auto;width:auto">📝 Edit sel (seperti Excel)</button>
+    <span id="selAlat" style="display:none;gap:6px;flex-wrap:wrap;align-items:center">${ds === "geology" ? `<button class="sec" id="selLito" style="width:auto" title="Baris LITO≠100%: %Lito2 = 100 − %Lito1 (atau %Lito1 = 100 bila tanpa Lito2)">🧮 Perbaiki LITO≠100%</button>` : ""}
+      <button id="selSv" style="width:auto" disabled>💾 Simpan 0 perubahan</button><button class="sec" id="selBt" style="width:auto">↺ Batalkan</button>
+      <span class="muted" style="font-size:12px">Ketuk sel berwarna, ketik, lalu Enter / ketuk sel lain. Sel kuning = berubah, merah = bukan angka.</span></span></div>`);
+  const q = (s) => bar.querySelector(s), nAngka = (s) => { const t = String(s).trim().replace(/\s/g, ""); return t === "" ? null : Number(t.replace(",", ".")); };
+  const hitung = () => { const n = UB.size, salah = [...UB.values()].filter((u) => u.salah).length; q("#selSv").disabled = !n || salah; q("#selSv").textContent = `💾 Simpan ${n} perubahan${salah ? ` (${salah} salah)` : ""}`; };
+  const tandai = (td, i, h, c) => {
+    const asli = td.dataset.asli, baru = td.textContent.trim(), key = `${i}|${c}`;
+    if (baru === asli) { UB.delete(key); td.style.background = "#F4FBF7"; td.style.outline = ""; return hitung(); }
+    let nilai = baru === "" ? null : baru, salah = false;
+    if (K.angka(c) && baru !== "") { nilai = nAngka(baru); salah = !Number.isFinite(nilai); }
+    if (K.tanggal?.(c) && baru !== "" && !/^\d{4}-\d{2}-\d{2}$/.test(baru)) salah = true;
+    UB.set(key, { i, c, h, nilai, salah, td }); td.style.background = salah ? "#F6C9C3" : "#FFF1C2"; td.style.outline = "1px solid " + (salah ? "#B3261E" : "#C99A00"); hitung(); };
+  const pasang = () => { for (const [ci, h, c] of kolomIdx) trs.forEach((tr, i) => { const td = tr.children[ci]; if (!td || !rows[i]) return;
+    td.dataset.asli = td.textContent.trim(); td.contentEditable = "true"; td.style.background = "#F4FBF7"; td.style.minWidth = "48px";
+    if (K.angka(c)) td.inputMode = "decimal";
+    td.onblur = () => tandai(td, i, h, c);
+    td.ondblclick = (e) => e.stopPropagation(); td.addEventListener("touchstart", (e) => { if (aktif) e.stopPropagation(); }, { passive: true }); td.oncontextmenu = (e) => { if (aktif) e.stopPropagation(); };
+    td.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); td.blur(); const bawah = trs[i + 1]?.children[ci]; if (bawah) bawah.focus(); } if (e.key === "Escape") { td.textContent = td.dataset.asli; td.blur(); } }; }); };
+  const lepas = () => { for (const [ci] of kolomIdx) trs.forEach((tr) => { const td = tr.children[ci]; if (!td) return; td.contentEditable = "false"; td.style.background = ""; td.style.outline = ""; if (td.dataset.asli != null) td.textContent = td.dataset.asli; }); UB.clear(); hitung(); };
+  q("#selOn").onclick = () => { if (aktif && UB.size && !confirm(`${UB.size} perubahan belum disimpan dan akan dibuang. Lanjut?`)) return;
+    aktif = !aktif; aktif ? pasang() : lepas(); q("#selAlat").style.display = aktif ? "inline-flex" : "none"; q("#selOn").textContent = aktif ? "✖ Selesai edit sel" : "📝 Edit sel (seperti Excel)";
+    if (aktif) toast("Mode edit sel aktif — sel berwarna hijau muda bisa diubah"); };
+  q("#selBt").onclick = () => { for (const u of UB.values()) { u.td.textContent = u.td.dataset.asli; u.td.style.background = "#F4FBF7"; u.td.style.outline = ""; } UB.clear(); hitung(); };
+  if (q("#selLito")) q("#selLito").onclick = () => { const ix = (h) => kolomIdx.find(([, hh]) => hh === h)?.[0]; let n = 0;
+    rows.forEach((r, i) => { if (!/LITO/.test(r.chk_lith ?? "")) return; const p1 = nAngka(r.lith1_pct), tr = trs[i]; if (!tr) return;
+      if (r.lith2 && p1 != null && p1 > 0 && p1 < 100) { const td = tr.children[ix("lith2_pct")]; if (td) { td.textContent = String(100 - p1); tandai(td, i, "lith2_pct", "geolithcode_prc_2"); n++; } }
+      else if (!r.lith2) { const td = tr.children[ix("lith1_pct")]; if (td) { td.textContent = "100"; tandai(td, i, "lith1_pct", "geolithcode_prc_1"); n++; } } });
+    toast(n ? `${n} baris disiapkan (kuning) — periksa lalu 💾 Simpan` : "Tidak ada baris LITO≠100% yang bisa diperbaiki otomatis — ubah manual"); };
+  q("#selSv").onclick = async () => {
+    const alasan = prompt(`Simpan ${UB.size} perubahan?\n\nAlasan perubahan (wajib, tercatat di riwayat koreksi):`, "dicek ulang dengan foto core / formulir");
+    if (!alasan?.trim()) return; q("#selSv").disabled = true; q("#selSv").textContent = "Menyimpan…";
+    const grup = new Map(); for (const u of UB.values()) { const r = rows[u.i], id = String(r[K.kunci] ?? ""); if (!id) continue; if (!grup.has(id)) grup.set(id, {}); grup.get(id)[u.c] = u.nilai; }
+    const gagal = []; let ok = 0;
+    for (const [id, ch] of grup) {
+      const { error } = K.jenis === "conto" ? await sb.rpc("correct_sample", { p_sample_no: id, p_changes: ch, p_reason: alasan.trim() })
+        : await sb.rpc("admin_ubah_data", { p_tabel: K.tabel, p_id: id, p_data: ch, p_alasan: alasan.trim() });
+      if (error) gagal.push(`${id}: ${error.message}`); else ok++; }
+    if (gagal.length) alert(`${ok} baris tersimpan, ${gagal.length} gagal:\n${gagal.slice(0, 8).join("\n")}`); else toast(`✓ ${ok} baris tersimpan — hasil cek dihitung ulang`);
+    UB.clear(); ulang(); };
 }
 // 🔄 Analisis ulang oleh AI: foto core (cek SOP/label) atau Form Logging (baca ulang isian)
 async function analisisUlang(jenis, id, ulang) {
@@ -7584,6 +7650,7 @@ async function dbView(v) {
     }
     if (["ddr", "rekapddr"].includes(f.ds)) $("#tb").insertAdjacentHTML("afterbegin", `<button class="sec" id="ddrFol" style="width:auto;margin-bottom:6px">📁 Tampilkan per rig → tanggal</button>`), ($("#ddrFol").onclick = () => { try { localStorage.removeItem("dbDdrTabel"); } catch {} show(page); });
     pasangEditTabel($("#tb"), f.ds, data, () => show(page)); // v.20: bilah ✏️ Edit di atas tabel + klik kanan / tekan lama
+    pasangEditSel($("#tb"), f.ds, data, () => show(page)); // v.162: 📝 edit sel seperti Excel
     // v.111: Uji silang — ketuk baris → rincian letak ketidaksesuaian (interval mana, run DDR mana, nilai DDR vs Form Logging)
     if (["ujilubang", "ujiinterval"].includes(f.ds)) { const trs = [...($("#tb").querySelector("table")?.querySelectorAll("tr") ?? [])].slice(1);
       trs.forEach((t, i) => { const r = data[i]; if (!r?.bhid) return; t.style.cursor = "pointer"; t.title = "Ketuk untuk melihat letak ketidaksesuaian";
