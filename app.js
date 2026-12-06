@@ -417,16 +417,21 @@ function zonaKoordinat(lat, lon) {
     return lon >= 115.6 || (lat < -2.6 && lon >= 114.45) || (lat > 0 && lon >= 114.5) ? "Asia/Makassar" : "Asia/Jakarta";
   return lon >= 114.42 ? "Asia/Makassar" : "Asia/Jakarta";
 }
-let TZ = (() => { try { const z = localStorage.getItem("zonaWaktu"); if (JAM_ZONA[z]) return z; } catch {}
+// v.166: zona PROYEK (dari koordinat foto bor terbaru di server) lebih diutamakan daripada zona jam HP/laptop — HP/laptop yang
+// jamnya WIB (mis. dibuka dari kantor Jakarta) tetap menampilkan jam lokasi proyek. GPS HP pada sesi ini tetap paling utama.
+let ZP = null, zonaGPS = false;
+let TZ = (() => { try { for (const k of ["zonaWaktu", "zonaProyek"]) { const z = localStorage.getItem(k); if (JAM_ZONA[z]) return z; } } catch {}
   try { const d = Intl.DateTimeFormat().resolvedOptions().timeZone; if (JAM_ZONA[d]) return d; } catch {} return "Asia/Makassar"; })();
 // z: nama zona, atau objek berkoordinat {lat, lon} → zona tempat itu; kosong → zona aplikasi (TZ)
 const zonaDari = (z) => (typeof z === "string" && JAM_ZONA[z] ? z : z && typeof z === "object" ? zonaKoordinat(z.lat, z.lon) ?? TZ : TZ);
 const TZL = (z) => ZONA_ID[zonaDari(z)] ?? "WITA";
 const ofsZona = (z) => `+${String(JAM_ZONA[zonaDari(z)] ?? 8).padStart(2, "0")}:00`;
-function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z && z !== TZ) { TZ = z; try { localStorage.setItem("zonaWaktu", z); } catch {} } return z ?? TZ; }
+function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS = true; if (z !== TZ) TZ = z; try { localStorage.setItem("zonaWaktu", z); } catch {} } return z ?? TZ; }
+// zona proyek dari server (fungsi public.zona_proyek, v66) — dipakai dokumen BA/DDR dan sebagai zona aplikasi bila GPS belum ada
+const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-06.165";
+const APP_VERSION = "2026-12-06.167";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -3344,7 +3349,7 @@ function barisFotoBaris(xs, rasio, cap, o = {}) {
   return rows; }
 // v.164: kisi foto GAYA LAPORAN (dipakai BA & DDR) — baris rata kiri-kanan tanpa ruang kosong, label (a)(b)… di pojok foto,
 // keterangan "Gambar n" di bawah kumpulan foto. o: { url, ras, ket, judul, no, cap, min, maks, utuh }
-const CSS_KISI = `.fk{position:relative;margin:0;break-inside:avoid;page-break-inside:avoid} .fk img{width:100%;height:auto;display:block;border:1px solid #bbb}
+const CSS_KISI = `.fkb{break-inside:avoid;page-break-inside:avoid} .fk{position:relative;margin:0;break-inside:avoid;page-break-inside:avoid} .fk img{width:100%;height:auto;display:block;border:1px solid #bbb}
   .fkl{position:absolute;left:4px;top:4px;background:#fff;color:#000;font:700 10.5px Arial,sans-serif;padding:0 4px;border:1px solid #888;line-height:1.4}
   .fkg{font-size:10.5px;line-height:1.4;text-align:justify;margin:2px 0 10px} .fkg i{font-style:italic;font-weight:bold}`;
 const hurufFoto = (i) => (i < 26 ? String.fromCharCode(97 + i) : String.fromCharCode(97 + Math.floor(i / 26) - 1) + String.fromCharCode(97 + (i % 26)));
@@ -3354,14 +3359,18 @@ function kisiFoto(xs, o) {
   const kisi = barisFoto(xs, o.ras, cap, "fr", op)((x, r) => { const asli = o.ras(x);
     const gaya = o.utuh ? `aspect-ratio:${(asli ?? r).toFixed(4)};object-fit:contain;background:#f2f2f2` : `aspect-ratio:${r.toFixed(4)};object-fit:cover;object-position:50% 50%`;
     return `<figure class="fk"><img src="${o.url(x) ?? ""}" alt="" style="${gaya}"><span class="fkl">(${hurufFoto(idx.get(x))})</span></figure>`; });
-  return `${kisi}<p class="fkg"><i>Gambar ${o.no ?? ""}</i>&nbsp; ${o.judul}: ${xs.map((x, i) => `(${hurufFoto(i)}) ${o.ket(x)}`).join("; ")}.</p>`; }
+  const kg = `<p class="fkg"><i>Gambar ${o.no ?? ""}</i>&nbsp; ${o.judul}: ${xs.map((x, i) => `(${hurufFoto(i)}) ${o.ket(x)}`).join("; ")}.</p>`;
+  // v.166: baris foto TERAKHIR + keterangan dibungkus satu blok (tidak boleh terpisah halaman) — keterangan tidak lagi menyeberang
+  // sendirian ke halaman berikutnya; bila tidak muat, baris foto terakhir ikut pindah bersama keterangannya.
+  const j = kisi.lastIndexOf('<div class="fr">');
+  return j < 0 ? kisi + kg : `${kisi.slice(0, j)}<div class="fkb">${kisi.slice(j)}${kg}</div>`; }
 async function printDDR(id, opsi = {}) {
   const w = opsi.w ?? jendelaDok("DDR", "A4");
   const { data: d } = await sb.from("ddr").select("*").eq("id", id).single();
   const { data: sg } = await sb.from("ddr_signature").select("*").eq("ddr_id", id);
   // v.165: zona waktu DDR = zona LOKASI rig (koordinat foto terakhir rig tsb.), bukan zona HP yang membuka dokumen
   const { data: e0 } = await sb.from("drill_event").select("lat,lon").eq("rig", d.rig).not("lat", "is", null).lte("captured_at", `${d.report_date}T23:59:59Z`).order("captured_at", { ascending: false }).limit(1);
-  const zD = zonaKoordinat(e0?.[0]?.lat, e0?.[0]?.lon) ?? TZ;
+  const zD = zonaKoordinat(e0?.[0]?.lat, e0?.[0]?.lon) ?? (await zonaProyekP);
   const [a, b] = shiftWindow(d.report_date, d.shift, zD);
   const { data: ev } = await sb.from("v_drill_event_qc").select("*").eq("rig", d.rig).gte("captured_at", a).lt("captured_at", b).order("captured_at");
   const ph = await signedUrls("progress-photos", (ev ?? []).map((e) => e.photo_path)), tt = await signedUrls("signatures", (sg ?? []).map((s) => s.signature_path));
@@ -8427,12 +8436,17 @@ async function editKirim(id, selesai) {
 }
 // v.40: Form pengiriman sample ke preparasi — PDF A4 dengan kop surat PT Terra Grapindo Eco Prima (sama dengan Berita Acara)
 // v.98: blok tanda tangan berbentuk tabel berbaris tetap — judul, area TTD (tinggi sama), nama, jabatan/keterangan — agar kolom kiri & kanan selalu sejajar
+// v.167: STEMPEL DIGITAL perusahaan = LOGO PT apa adanya (warna asli), seukuran stempel, menimpa sebagian TTD Direktur pada BASTP.
+// mix-blend-mode multiply → latar putih logo tidak menutupi tanda tangan.
+function stempelDigital() {
+  return `<img class="stp" src="logo-terra.png" alt="Stempel digital ${esc(KOP.pt)}">`;
+}
 function ttdTabel(cols) {
   const td = (k, cls) => cols.map((c) => `<td class="${cls}">${c[k] ?? ""}</td>`).join("");
   return `<table class="ttdT"><colgroup>${cols.map(() => `<col style="width:${(100 / cols.length).toFixed(2)}%">`).join("")}</colgroup>
     <tr>${td("hd", "hd")}</tr><tr>${td("img", "im")}</tr><tr>${td("nm", "nm2")}</tr><tr>${td("ket", "kt")}</tr></table>`;
 }
-const CSS_TTDT = `table.ttdT{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:16px;break-inside:avoid;page-break-inside:avoid} table.ttdT td{border:0!important;text-align:center;padding:2px 14px;vertical-align:top} table.ttdT td.hd{vertical-align:bottom;line-height:1.35} table.ttdT td.im{height:92px;vertical-align:middle;padding:4px 14px} table.ttdT td.im img{max-height:86px;max-width:100%;object-fit:contain} table.ttdT td.im .kosong{height:86px} table.ttdT td.nm2{font-weight:bold;text-decoration:underline;padding-top:4px} table.ttdT td.kt{font-size:.92em;line-height:1.3} table.ttdT .te{font-size:8.5px;color:#666;display:block}`;
+const CSS_TTDT = `table.ttdT{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:16px;break-inside:avoid;page-break-inside:avoid} table.ttdT td{border:0!important;text-align:center;padding:2px 14px;vertical-align:top} table.ttdT td.hd{vertical-align:bottom;line-height:1.35} table.ttdT td.im{height:92px;vertical-align:middle;padding:4px 14px;position:relative} table.ttdT td.im img.stp{position:absolute;left:calc(50% - 112px);top:-2px;width:auto;height:100px;max-height:none;max-width:none;mix-blend-mode:multiply;pointer-events:none} table.ttdT td.im img{max-height:86px;max-width:100%;object-fit:contain} table.ttdT td.im .kosong{height:86px} table.ttdT td.nm2{font-weight:bold;text-decoration:underline;padding-top:4px} table.ttdT td.kt{font-size:.92em;line-height:1.3} table.ttdT .te{font-size:8.5px;color:#666;display:block}`;
 async function cetakKirim(id) {
   // v.104: TTD pengirim otomatis dari TTD terdaftar (menu TTD saya) sesuai nama pengirim — sama seperti wellsite di BA stop bor
   if (isStaff()) { try { await sb.rpc("ttd_kirim_otomatis", { p_kirim: id }); } catch {} }
@@ -8834,7 +8848,8 @@ async function cetakBA(id, opsi = {}) {
   const { data: SG } = await sb.from("ba_signature").select("slot,signer_name,signer_title,signature_path,method,signed_at").eq("ba_id", r.id);
   const SU = await signedUrls("signatures", (SG ?? []).map((g) => g.signature_path)).catch(() => ({}));
   const ttdG = (slot) => { const g = (SG ?? []).find((x) => x.slot === slot), u = g && SU[g.signature_path]; return u ? `<img src="${esc(u)}" alt="">` : `<div class="kosong"></div>`; };
-  const ttdT = (slot) => { const g = (SG ?? []).find((x) => x.slot === slot); return g ? `<span class="te">TTD elektronik ${esc(fmtT(new Date(g.signed_at)))}</span>` : ""; };
+  const zB = await zonaProyekP; // v.166: jam dokumen BA = zona lokasi proyek
+  const ttdT = (slot) => { const g = (SG ?? []).find((x) => x.slot === slot); return g ? `<span class="te">TTD elektronik ${esc(fmtT(new Date(g.signed_at), zB))} ${TZL(zB)}</span>` : ""; };
   if (r.status !== "FINAL") { I.penerima = SITE_REP.nama; I.penerima_jabatan = SITE_REP.jabatan; I.penerima_pt = KOP.pemberi; }
   const w = opsi.w ?? jendelaDok(bast ? "BASTP" : `BA stop bor ${r.bhid}`, "A4P");
   // v.60: LAMPIRAN foto — halaman baru (mulai dari atas kertas) setelah tanda tangan: foto patok, foto selesai bor, foto pengerjaan, foto core box.
@@ -8858,7 +8873,7 @@ async function cetakBA(id, opsi = {}) {
     let kerja = pilih(ada(kerja0), 12);
     for (let n = Math.min(12, ada(kerja0).length); n >= Math.min(6, ada(kerja0).length); n--) { const k = pilih(ada(kerja0), n); if (pas([...ada(selesai), ...k, ...ada(patok)])) { kerja = k; break; } }
     const KAT = (e) => (patok.includes(e) ? "patok titik" : selesai.includes(e) ? "drill pad / selesai bor" : "aktivitas pemboran");
-    const ketE = (e) => `${esc(KAT(e))}: ${esc(String(EV[e.event_type] ?? e.event_type).toLowerCase())}${e.reason ? ` (${esc(e.reason)})` : ""}, ${esc(fmtT(e.captured_at, e))} ${TZL(e)}${e.depth_to != null ? `, kedalaman ${d2(e.depth_from)}–${d2(e.depth_to)} m` : ""}${e.lat != null ? `, GPS ${(+e.lat).toFixed(6)}, ${(+e.lon).toFixed(6)}${e.gps_accuracy_m != null ? ` ±${fmtD(e.gps_accuracy_m)} m` : ""}` : ""}`;
+    const ketE = (e) => `${esc(KAT(e))}: ${esc(String(EV[e.event_type] ?? e.event_type).toLowerCase())}${e.reason ? ` (${esc(e.reason)})` : ""}, ${esc(fmtT(e.captured_at, e.lat != null ? e : zB))} ${TZL(e.lat != null ? e : zB)}${e.depth_to != null ? `, kedalaman ${d2(e.depth_from)}–${d2(e.depth_to)} m` : ""}${e.lat != null ? `, GPS ${(+e.lat).toFixed(6)}, ${(+e.lon).toFixed(6)}${e.gps_accuracy_m != null ? ` ±${fmtD(e.gps_accuracy_m)} m` : ""}` : ""}`;
     const ketC = (c) => `kotak ${esc(c.box_no ?? "")} foto ${esc(String(c.photo_type ?? "").toLowerCase())}, ${d2(c.depth_from)}–${d2(c.depth_to)} m${urlC(c) ? "" : " (di Google Drive)"}`;
     let nG = 0;
     const gambar = (judul, xs, o, kosong) => (xs.length ? `<h3>${judul}</h3>${kisiFoto(xs, { ...o, no: `${no ? no + "." : ""}${++nG}`, judul: `${judul.replace(/^[A-Z]\.\s*/, "")} titik ${esc(bh)}` })}` : `<h3>${judul}</h3><p class="m">${kosong}</p>`);
@@ -8928,7 +8943,7 @@ async function cetakBA(id, opsi = {}) {
   ${bast ? `<h3>3. Data, dokumen dan database yang diserahkan</h3><table class="d"><tr><th style="width:24px">No</th><th>Item</th><th style="width:70px">Diserahkan</th><th>Keterangan</th></tr>${(I.serah ?? []).map((c, i) => `<tr><td>${i + 1}</td><td>${esc(c.t)}</td><td style="text-align:center"><b>${esc(c.ya)}</b></td><td>${esc(c.ket ?? "")}</td></tr>`).join("")}</table>` : ""}
   ${I.catatan ? `<p><b>Catatan:</b> ${esc(I.catatan)}</p>` : ""}${bast && I.penutup ? `<p>${esc(I.penutup)}</p>` : ""}
   <div class="blok tahan"><p>${esc(I.tempat ?? "")}, ${esc(tglPanjang(I.tanggal ?? ""))}</p>
-  ${bast ? ttdTabel([{ hd: `PIHAK PERTAMA<br>Yang menyerahkan,<br><b>${KOP.pt}</b>`, img: ttdG("DIREKTUR"), nm: esc(I.direktur || KOP.direktur), ket: esc(I.direktur_jabatan || KOP.jabatanDir) + ttdT("DIREKTUR") },
+  ${bast ? ttdTabel([{ hd: `PIHAK PERTAMA<br>Yang menyerahkan,<br><b>${KOP.pt}</b>`, img: ttdG("DIREKTUR") + ((SG ?? []).some((g) => g.slot === "DIREKTUR") ? stempelDigital() : ""), nm: esc(I.direktur || KOP.direktur), ket: esc(I.direktur_jabatan || KOP.jabatanDir) + ttdT("DIREKTUR") },
       { hd: `PIHAK KEDUA<br>Yang menerima,<br><b>${esc(I.penerima_pt || KOP.pemberi)}</b>`, img: ttdG("SITE_REP"), nm: esc(I.penerima || "(......................)"), ket: esc(I.penerima_jabatan ?? "") + ttdT("SITE_REP") }])
   : ttdTabel([{ hd: `Dibuat oleh,<br><b>${KOP.pt}</b><br>${esc(I.geologist_jabatan ?? "Wellsite Geologist")}`, img: ttdG("WELLSITE"), nm: esc(I.geologist || "(......................)"), ket: ttdT("WELLSITE") },
       { hd: `Disaksikan oleh,<br><b>${esc(I.penerima_pt || KOP.pemberi)}</b><br>${esc(I.penerima_jabatan || SITE_REP.jabatan)}`, img: ttdG("SITE_REP"), nm: esc(I.penerima || "(......................)"), ket: ttdT("SITE_REP") }])}</div>
