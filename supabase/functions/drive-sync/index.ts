@@ -52,7 +52,8 @@ async function buatDokumen(n = 4) {
           const { data: blob } = await sb.storage.from("signatures").download(s.signature_path);
           ttd[s.signature_path] = blob ? new Uint8Array(await blob.arrayBuffer()) : null;
         }
-        pdf = await pdfDDR(d, sig ?? [], ttd, rev);
+        const [ka, kb] = await kop().catch(() => [null, null] as const);
+        pdf = await pdfDDR(d, sig ?? [], ttd, rev, ka, kb);
         nama = `DDR_${nm(d.rig)}_${d.report_date}_${d.shift === "PAGI" ? "Day" : "Night"}_${nm(d.bhid || "tanpa-HoleID")}${sfx}.pdf`;
       } else {
         const [{ data: k, error: e1 }, { data: it }] = await Promise.all([sb.from("kirim_preparasi").select("*").eq("id", p.ref_id).single(),

@@ -84,10 +84,15 @@ async function gambar(doc: any, b?: Uint8Array | null) {
 }
 
 // ---------------- DDR ----------------
-export async function pdfDDR(d: any, sig: any[], ttdBytes: Record<string, Uint8Array | null>, revisi: number) {
+// v.168: kop surat T-Grap (header & footer) di setiap halaman, sama dengan form kirim sample; tanpa kop bila gambar gagal diambil
+export async function pdfDDR(d: any, sig: any[], ttdBytes: Record<string, Uint8Array | null>, revisi: number, kopAtas: Uint8Array | null = null, kopBawah: Uint8Array | null = null) {
   const shift = d.shift === "PAGI" ? "Day" : "Night";
   const { doc, k } = await siapkan(`DDR ${d.rig} ${d.report_date} ${shift}`);
-  k.atasan = 36; k.baru();
+  const [ia, ib] = [await gambar(doc, kopAtas), await gambar(doc, kopBawah)];
+  const hA = ia ? (A4[0] * ia.height) / ia.width : 0, hB = ib ? (A4[0] * ib.height) / ib.width : 0;
+  k.atasan = ia ? hA + 8 : 36; if (ib) k.bawah = hB + 12;
+  k.onPage = (kk) => { if (ia) kk.pg.drawImage(ia, { x: 0, y: A4[1] - hA, width: A4[0], height: hA }); if (ib) kk.pg.drawImage(ib, { x: 0, y: 0, width: A4[0], height: hB }); };
+  k.baru();
   const ttdImg: Record<string, any> = {}; for (const s of sig) ttdImg[s.slot] = await gambar(doc, ttdBytes[s.signature_path]);
   k.teks("DAILY DRILLING REPORT", { sz: 15, b: true });
   k.teks(`CLIENT: ${d.contractor ?? ""}  -  status: LENGKAP DITANDATANGANI${revisi > 1 ? `  -  revisi ${revisi}` : ""}`, { sz: 9, jarak: 4 });
