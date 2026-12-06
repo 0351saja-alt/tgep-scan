@@ -8436,25 +8436,17 @@ async function editKirim(id, selesai) {
 }
 // v.40: Form pengiriman sample ke preparasi — PDF A4 dengan kop surat PT Terra Grapindo Eco Prima (sama dengan Berita Acara)
 // v.98: blok tanda tangan berbentuk tabel berbaris tetap — judul, area TTD (tinggi sama), nama, jabatan/keterangan — agar kolom kiri & kanan selalu sejajar
-// v.167: STEMPEL DIGITAL perusahaan (cap bulat bertinta biru, logo PT di tengah) — ditempel di TTD Direktur pada BASTP.
-// Logo diwarnai tinta lewat filter SVG (latar putih logo jadi transparan); posisi menimpa sebagian TTD seperti cap basah.
-function stempelDigital(bawah = "DIREKTUR") {
-  const T = "#1f3fa8";
-  return `<svg class="stp" viewBox="0 0 120 120" aria-label="Stempel digital ${esc(KOP.pt)}"><defs>
-    <filter id="stpF" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 0.12  0 0 0 0 0.25  0 0 0 0 0.66  -0.34 -1.14 -0.12 1.6 0"/></filter>
-    <path id="stpA" d="M 17 60 A 43 43 0 1 1 103 60"/><path id="stpB" d="M 14 60 A 46 46 0 0 0 106 60"/></defs>
-    <circle cx="60" cy="60" r="57" fill="none" stroke="${T}" stroke-width="3"/><circle cx="60" cy="60" r="53" fill="none" stroke="${T}" stroke-width="1"/>
-    <circle cx="60" cy="60" r="31" fill="none" stroke="${T}" stroke-width="1"/>
-    <text fill="${T}" font-family="Arial,sans-serif" font-size="9.5" font-weight="700"><textPath href="#stpA" startOffset="50%" text-anchor="middle" textLength="116" lengthAdjust="spacingAndGlyphs">${esc(KOP.pt.toUpperCase())}</textPath></text>
-    <text fill="${T}" font-family="Arial,sans-serif" font-size="9" font-weight="700" letter-spacing="1"><textPath href="#stpB" startOffset="50%" text-anchor="middle">★ ${esc(bawah)} ★</textPath></text>
-    <image href="logo-terra.png" x="35" y="36" width="50" height="48" preserveAspectRatio="xMidYMid meet" filter="url(#stpF)"/></svg>`;
+// v.167: STEMPEL DIGITAL perusahaan = LOGO PT apa adanya (warna asli), seukuran stempel, menimpa sebagian TTD Direktur pada BASTP.
+// mix-blend-mode multiply → latar putih logo tidak menutupi tanda tangan.
+function stempelDigital() {
+  return `<img class="stp" src="logo-terra.png" alt="Stempel digital ${esc(KOP.pt)}">`;
 }
 function ttdTabel(cols) {
   const td = (k, cls) => cols.map((c) => `<td class="${cls}">${c[k] ?? ""}</td>`).join("");
   return `<table class="ttdT"><colgroup>${cols.map(() => `<col style="width:${(100 / cols.length).toFixed(2)}%">`).join("")}</colgroup>
     <tr>${td("hd", "hd")}</tr><tr>${td("img", "im")}</tr><tr>${td("nm", "nm2")}</tr><tr>${td("ket", "kt")}</tr></table>`;
 }
-const CSS_TTDT = `table.ttdT{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:16px;break-inside:avoid;page-break-inside:avoid} table.ttdT td{border:0!important;text-align:center;padding:2px 14px;vertical-align:top} table.ttdT td.hd{vertical-align:bottom;line-height:1.35} table.ttdT td.im{height:92px;vertical-align:middle;padding:4px 14px;position:relative} table.ttdT td.im svg.stp{position:absolute;left:calc(50% - 118px);top:-4px;width:108px;height:108px;transform:rotate(-12deg);opacity:.88;mix-blend-mode:multiply;pointer-events:none} table.ttdT td.im img{max-height:86px;max-width:100%;object-fit:contain} table.ttdT td.im .kosong{height:86px} table.ttdT td.nm2{font-weight:bold;text-decoration:underline;padding-top:4px} table.ttdT td.kt{font-size:.92em;line-height:1.3} table.ttdT .te{font-size:8.5px;color:#666;display:block}`;
+const CSS_TTDT = `table.ttdT{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:16px;break-inside:avoid;page-break-inside:avoid} table.ttdT td{border:0!important;text-align:center;padding:2px 14px;vertical-align:top} table.ttdT td.hd{vertical-align:bottom;line-height:1.35} table.ttdT td.im{height:92px;vertical-align:middle;padding:4px 14px;position:relative} table.ttdT td.im img.stp{position:absolute;left:calc(50% - 112px);top:-2px;width:auto;height:100px;max-height:none;max-width:none;mix-blend-mode:multiply;pointer-events:none} table.ttdT td.im img{max-height:86px;max-width:100%;object-fit:contain} table.ttdT td.im .kosong{height:86px} table.ttdT td.nm2{font-weight:bold;text-decoration:underline;padding-top:4px} table.ttdT td.kt{font-size:.92em;line-height:1.3} table.ttdT .te{font-size:8.5px;color:#666;display:block}`;
 async function cetakKirim(id) {
   // v.104: TTD pengirim otomatis dari TTD terdaftar (menu TTD saya) sesuai nama pengirim — sama seperti wellsite di BA stop bor
   if (isStaff()) { try { await sb.rpc("ttd_kirim_otomatis", { p_kirim: id }); } catch {} }
