@@ -417,16 +417,21 @@ function zonaKoordinat(lat, lon) {
     return lon >= 115.6 || (lat < -2.6 && lon >= 114.45) || (lat > 0 && lon >= 114.5) ? "Asia/Makassar" : "Asia/Jakarta";
   return lon >= 114.42 ? "Asia/Makassar" : "Asia/Jakarta";
 }
-let TZ = (() => { try { const z = localStorage.getItem("zonaWaktu"); if (JAM_ZONA[z]) return z; } catch {}
+// v.166: zona PROYEK (dari koordinat foto bor terbaru di server) lebih diutamakan daripada zona jam HP/laptop — HP/laptop yang
+// jamnya WIB (mis. dibuka dari kantor Jakarta) tetap menampilkan jam lokasi proyek. GPS HP pada sesi ini tetap paling utama.
+let ZP = null, zonaGPS = false;
+let TZ = (() => { try { for (const k of ["zonaWaktu", "zonaProyek"]) { const z = localStorage.getItem(k); if (JAM_ZONA[z]) return z; } } catch {}
   try { const d = Intl.DateTimeFormat().resolvedOptions().timeZone; if (JAM_ZONA[d]) return d; } catch {} return "Asia/Makassar"; })();
 // z: nama zona, atau objek berkoordinat {lat, lon} → zona tempat itu; kosong → zona aplikasi (TZ)
 const zonaDari = (z) => (typeof z === "string" && JAM_ZONA[z] ? z : z && typeof z === "object" ? zonaKoordinat(z.lat, z.lon) ?? TZ : TZ);
 const TZL = (z) => ZONA_ID[zonaDari(z)] ?? "WITA";
 const ofsZona = (z) => `+${String(JAM_ZONA[zonaDari(z)] ?? 8).padStart(2, "0")}:00`;
-function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z && z !== TZ) { TZ = z; try { localStorage.setItem("zonaWaktu", z); } catch {} } return z ?? TZ; }
+function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS = true; if (z !== TZ) TZ = z; try { localStorage.setItem("zonaWaktu", z); } catch {} } return z ?? TZ; }
+// zona proyek dari server (fungsi public.zona_proyek, v66) — dipakai dokumen BA/DDR dan sebagai zona aplikasi bila GPS belum ada
+const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-06.165";
+const APP_VERSION = "2026-12-06.166";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -3361,7 +3366,7 @@ async function printDDR(id, opsi = {}) {
   const { data: sg } = await sb.from("ddr_signature").select("*").eq("ddr_id", id);
   // v.165: zona waktu DDR = zona LOKASI rig (koordinat foto terakhir rig tsb.), bukan zona HP yang membuka dokumen
   const { data: e0 } = await sb.from("drill_event").select("lat,lon").eq("rig", d.rig).not("lat", "is", null).lte("captured_at", `${d.report_date}T23:59:59Z`).order("captured_at", { ascending: false }).limit(1);
-  const zD = zonaKoordinat(e0?.[0]?.lat, e0?.[0]?.lon) ?? TZ;
+  const zD = zonaKoordinat(e0?.[0]?.lat, e0?.[0]?.lon) ?? (await zonaProyekP);
   const [a, b] = shiftWindow(d.report_date, d.shift, zD);
   const { data: ev } = await sb.from("v_drill_event_qc").select("*").eq("rig", d.rig).gte("captured_at", a).lt("captured_at", b).order("captured_at");
   const ph = await signedUrls("progress-photos", (ev ?? []).map((e) => e.photo_path)), tt = await signedUrls("signatures", (sg ?? []).map((s) => s.signature_path));
@@ -8834,7 +8839,8 @@ async function cetakBA(id, opsi = {}) {
   const { data: SG } = await sb.from("ba_signature").select("slot,signer_name,signer_title,signature_path,method,signed_at").eq("ba_id", r.id);
   const SU = await signedUrls("signatures", (SG ?? []).map((g) => g.signature_path)).catch(() => ({}));
   const ttdG = (slot) => { const g = (SG ?? []).find((x) => x.slot === slot), u = g && SU[g.signature_path]; return u ? `<img src="${esc(u)}" alt="">` : `<div class="kosong"></div>`; };
-  const ttdT = (slot) => { const g = (SG ?? []).find((x) => x.slot === slot); return g ? `<span class="te">TTD elektronik ${esc(fmtT(new Date(g.signed_at)))}</span>` : ""; };
+  const zB = await zonaProyekP; // v.166: jam dokumen BA = zona lokasi proyek
+  const ttdT = (slot) => { const g = (SG ?? []).find((x) => x.slot === slot); return g ? `<span class="te">TTD elektronik ${esc(fmtT(new Date(g.signed_at), zB))} ${TZL(zB)}</span>` : ""; };
   if (r.status !== "FINAL") { I.penerima = SITE_REP.nama; I.penerima_jabatan = SITE_REP.jabatan; I.penerima_pt = KOP.pemberi; }
   const w = opsi.w ?? jendelaDok(bast ? "BASTP" : `BA stop bor ${r.bhid}`, "A4P");
   // v.60: LAMPIRAN foto — halaman baru (mulai dari atas kertas) setelah tanda tangan: foto patok, foto selesai bor, foto pengerjaan, foto core box.
@@ -8858,7 +8864,7 @@ async function cetakBA(id, opsi = {}) {
     let kerja = pilih(ada(kerja0), 12);
     for (let n = Math.min(12, ada(kerja0).length); n >= Math.min(6, ada(kerja0).length); n--) { const k = pilih(ada(kerja0), n); if (pas([...ada(selesai), ...k, ...ada(patok)])) { kerja = k; break; } }
     const KAT = (e) => (patok.includes(e) ? "patok titik" : selesai.includes(e) ? "drill pad / selesai bor" : "aktivitas pemboran");
-    const ketE = (e) => `${esc(KAT(e))}: ${esc(String(EV[e.event_type] ?? e.event_type).toLowerCase())}${e.reason ? ` (${esc(e.reason)})` : ""}, ${esc(fmtT(e.captured_at, e))} ${TZL(e)}${e.depth_to != null ? `, kedalaman ${d2(e.depth_from)}–${d2(e.depth_to)} m` : ""}${e.lat != null ? `, GPS ${(+e.lat).toFixed(6)}, ${(+e.lon).toFixed(6)}${e.gps_accuracy_m != null ? ` ±${fmtD(e.gps_accuracy_m)} m` : ""}` : ""}`;
+    const ketE = (e) => `${esc(KAT(e))}: ${esc(String(EV[e.event_type] ?? e.event_type).toLowerCase())}${e.reason ? ` (${esc(e.reason)})` : ""}, ${esc(fmtT(e.captured_at, e.lat != null ? e : zB))} ${TZL(e.lat != null ? e : zB)}${e.depth_to != null ? `, kedalaman ${d2(e.depth_from)}–${d2(e.depth_to)} m` : ""}${e.lat != null ? `, GPS ${(+e.lat).toFixed(6)}, ${(+e.lon).toFixed(6)}${e.gps_accuracy_m != null ? ` ±${fmtD(e.gps_accuracy_m)} m` : ""}` : ""}`;
     const ketC = (c) => `kotak ${esc(c.box_no ?? "")} foto ${esc(String(c.photo_type ?? "").toLowerCase())}, ${d2(c.depth_from)}–${d2(c.depth_to)} m${urlC(c) ? "" : " (di Google Drive)"}`;
     let nG = 0;
     const gambar = (judul, xs, o, kosong) => (xs.length ? `<h3>${judul}</h3>${kisiFoto(xs, { ...o, no: `${no ? no + "." : ""}${++nG}`, judul: `${judul.replace(/^[A-Z]\.\s*/, "")} titik ${esc(bh)}` })}` : `<h3>${judul}</h3><p class="m">${kosong}</p>`);
