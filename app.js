@@ -404,7 +404,7 @@ async function antreanModal() {
       if (H[k] && H[k].box === it.box_no) { H[k] = { box: Math.max(0, (it.box_no ?? 1) - 1), to: Number(it.depth_from) || 0 }; localStorage.setItem("coreHist", JSON.stringify(H)); } }
     await qDel(it.client_uuid); m.remove(); antreanModal(); cekAntreLama(); if (typeof render === "function") render(); }));
 }
-const APP_VERSION = "2026-12-06.163";
+const APP_VERSION = "2026-12-06.164";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -3310,12 +3310,29 @@ async function rasioFoto(urls, batas = 8000) {
 const potret = (R, u) => R[u] != null && R[u] < 0.95;
 // v.142: susun foto per baris rata (justified) — tinggi foto sama dalam satu baris, lebar mengikuti rasio sehingga tidak ada ruang kosong;
 // portrait otomatis lebih sempit/kecil. cap = jumlah rasio per baris (mis. 2 foto landscape 4:3 → 2,67).
-function barisFoto(xs, rasio, cap, cls = "fr") {
-  const R = (x) => Math.min(1.8, Math.max(0.56, rasio(x) ?? 4 / 3)), rows = []; let cur = [], sum = 0;
+function barisFoto(xs, rasio, cap, cls = "fr", o = {}) {
+  const rows = barisFotoBaris(xs, rasio, cap, o);
+  return (isi) => rows.map(([c, t], i) => `<div class="${cls}">${c.map(([x, r]) => `<div style="flex:${r.toFixed(3)} 1 0;min-width:0">${isi(x, r)}</div>`).join("")}${!o.penuh && i === rows.length - 1 && t < cap * 0.88 ? `<div style="flex:${(cap - t).toFixed(3)} 1 0"></div>` : ""}</div>`).join(""); }
+// v.164: pembagian baris (dipakai juga untuk memilih jumlah foto agar baris terakhir penuh). o.min/o.maks = batas rasio
+function barisFotoBaris(xs, rasio, cap, o = {}) {
+  const R = (x) => Math.min(o.maks ?? 1.8, Math.max(o.min ?? 0.56, rasio(x) ?? 4 / 3)), rows = []; let cur = [], sum = 0;
   for (const x of xs) { const r = R(x); if (cur.length && sum + r > cap * 1.12) { rows.push([cur, sum]); cur = []; sum = 0; } cur.push([x, r]); sum += r; }
   if (cur.length) rows.push([cur, sum]);
   if (rows.length > 1) { const [a, ta] = rows.at(-1), [b, tb] = rows.at(-2); if (ta < cap * 0.75 && ta + tb <= cap * 1.5) rows.splice(-2, 2, [[...b, ...a], ta + tb]); } // baris terakhir pendek digabung ke baris sebelumnya
-  return (isi) => rows.map(([c, t], i) => `<div class="${cls}">${c.map(([x, r]) => `<div style="flex:${r.toFixed(3)} 1 0;min-width:0">${isi(x, r)}</div>`).join("")}${i === rows.length - 1 && t < cap * 0.88 ? `<div style="flex:${(cap - t).toFixed(3)} 1 0"></div>` : ""}</div>`).join(""); }
+  return rows; }
+// v.164: kisi foto GAYA LAPORAN (dipakai BA & DDR) — baris rata kiri-kanan tanpa ruang kosong, label (a)(b)… di pojok foto,
+// keterangan "Gambar n" di bawah kumpulan foto. o: { url, ras, ket, judul, no, cap, min, maks, utuh }
+const CSS_KISI = `.fk{position:relative;margin:0;break-inside:avoid;page-break-inside:avoid} .fk img{width:100%;height:auto;display:block;border:1px solid #bbb}
+  .fkl{position:absolute;left:4px;top:4px;background:#fff;color:#000;font:700 10.5px Arial,sans-serif;padding:0 4px;border:1px solid #888;line-height:1.4}
+  .fkg{font-size:10.5px;line-height:1.4;text-align:justify;margin:2px 0 10px} .fkg i{font-style:italic;font-weight:bold}`;
+const hurufFoto = (i) => (i < 26 ? String.fromCharCode(97 + i) : String.fromCharCode(97 + Math.floor(i / 26) - 1) + String.fromCharCode(97 + (i % 26)));
+function kisiFoto(xs, o) {
+  if (!xs.length) return "";
+  const idx = new Map(xs.map((x, i) => [x, i])), cap = o.cap ?? 2.5, op = { penuh: true, min: o.min ?? 0.56, maks: o.maks ?? 1.6 };
+  const kisi = barisFoto(xs, o.ras, cap, "fr", op)((x, r) => { const asli = o.ras(x);
+    const gaya = o.utuh ? `aspect-ratio:${(asli ?? r).toFixed(4)};object-fit:contain;background:#f2f2f2` : `aspect-ratio:${r.toFixed(4)};object-fit:cover;object-position:50% 50%`;
+    return `<figure class="fk"><img src="${o.url(x) ?? ""}" alt="" style="${gaya}"><span class="fkl">(${hurufFoto(idx.get(x))})</span></figure>`; });
+  return `${kisi}<p class="fkg"><i>Gambar ${o.no ?? ""}</i>&nbsp; ${o.judul}: ${xs.map((x, i) => `(${hurufFoto(i)}) ${o.ket(x)}`).join("; ")}.</p>`; }
 async function printDDR(id, opsi = {}) {
   const w = opsi.w ?? jendelaDok("DDR", "A4");
   const { data: d } = await sb.from("ddr").select("*").eq("id", id).single();
@@ -3323,7 +3340,7 @@ async function printDDR(id, opsi = {}) {
   const [a, b] = shiftWindow(d.report_date, d.shift);
   const { data: ev } = await sb.from("v_drill_event_qc").select("*").eq("rig", d.rig).gte("captured_at", a).lt("captured_at", b).order("captured_at");
   const ph = await signedUrls("progress-photos", (ev ?? []).map((e) => e.photo_path)), tt = await signedUrls("signatures", (sg ?? []).map((s) => s.signature_path));
-  const RF = await rasioFoto(Object.values(ph));
+  const RF = await rasioFoto(Object.values(ph), 20000);
   const S = d.summary ?? {}, T = (x) => (x ? fmtT(x) : "-"), f2 = (x) => (x == null ? "" : Number(x).toFixed(2));
   const sigBox = (k) => { const s = (sg ?? []).find((x) => x.slot === k); return `<td style="width:33%;vertical-align:top;height:120px"><b>${k === "WELLSITE" ? "WELL SITE" : k === "CLIENT" ? "CLIENT REPRESENTATIVE" : "DRILLER"}</b><br>${s ? `<img src="${tt[s.signature_path] ?? ""}" style="height:60px"><br>${esc(s.signer_name)}<br><small>${T(s.signed_at)} WIB · ${s.method === "CORET" ? (s.ttd_tersimpan ? "TTD tersimpan, dipilih wellsite" : "TTD langsung di HP wellsite") : s.method} · verifikasi server ${T(s.verified_at)}</small>` : "<br><br><i>belum ditandatangani</i>"}</td>`; };
   const cor = d.coring ?? [], oh = d.open_hole ?? [], hrs = d.hours ?? [];
@@ -3332,7 +3349,7 @@ async function printDDR(id, opsi = {}) {
   const totMin = hrs.reduce((s, h) => s + (durMin(h.mulai, h.selesai) ?? 0), 0);
   const cons = (d.consumables ?? []).filter((c) => !(isClient() && BARANG_BBM.test(`${c.item} ${c.kategori}`))), cats = [...new Set(cons.map((c) => c.kategori))];
   w.document.open(); w.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>DDR ${esc(d.rig)} ${esc(d.report_date)} ${d.shift === "PAGI" ? "Day" : "Night"}</title>
-  <style>body{font-family:Arial,sans-serif;font-size:11px;margin:16px;color:#111} h1{font-size:17px;margin:0} p{text-align:justify;hyphens:auto} h3{margin:10px 0 2px;font-size:12px} table{border-collapse:collapse;width:100%;margin:4px 0} td,th{border:1px solid #888;padding:3px 5px;text-align:left} th{background:#e6efe9}
+  <style>${CSS_KISI} body{font-family:Arial,sans-serif;font-size:11px;margin:16px;color:#111} h1{font-size:17px;margin:0} p{text-align:justify;hyphens:auto} h3{margin:10px 0 2px;font-size:12px} table{border-collapse:collapse;width:100%;margin:4px 0} td,th{border:1px solid #888;padding:3px 5px;text-align:left} th{background:#e6efe9}
   .fr{display:flex;gap:6px;margin-bottom:6px;break-inside:avoid} .fr img{width:100%;object-fit:cover;object-position:50% 100%;border:1px solid #ccc;display:block} .fr small{font-size:10px;display:block} .two{display:grid;grid-template-columns:1fr 1fr;gap:10px} @media print{button{display:none}}</style></head><body>
   <button onclick="print()">Cetak / simpan PDF</button>
   <h1>DAILY DRILLING REPORT</h1><div>CLIENT: <b>${esc(d.contractor ?? "")}</b> · status: <b>${d.status === "SIGNED" ? "LENGKAP DITANDATANGANI" : "DRAF"}</b></div>
@@ -3350,8 +3367,9 @@ async function printDDR(id, opsi = {}) {
   <h3>4. COMMENTS</h3><p>${esc(d.notes ?? "-")}</p>
   <h3>5. SIGNATURE</h3><table><tr>${sigBox("DRILLER")}${sigBox("WELLSITE")}${sigBox("CLIENT")}</tr></table>
   <h3>Lampiran: foto aktivitas bergeotag</h3><table><tr><th>Jam</th><th>Kegiatan</th><th>Kedalaman</th><th>Koordinat</th><th>Catatan cek</th></tr>${(ev ?? []).map((e) => `<tr><td>${T(e.captured_at).slice(-8)}</td><td>${esc(EV[e.event_type])}${e.reason ? " · " + esc(e.reason) : ""}</td><td>${e.event_type === "RUN" ? `${e.depth_from}–${e.depth_to} (core ${e.core_length})` : ""}</td><td>${e.lat ? `${e.lat.toFixed(5)}, ${e.lon.toFixed(5)} ±${e.gps_accuracy_m}m` : "-"}</td><td>${esc(e.flags ?? "")}</td></tr>`).join("")}</table>
-  ${(() => { const F = (ev ?? []).filter((e) => e.photo_path);
-    return barisFoto(F, (e) => RF[ph[e.photo_path]], 4)((e, r) => `<img src="${ph[e.photo_path] ?? ""}" style="aspect-ratio:${r.toFixed(3)}"><small>${T(e.captured_at).slice(-8)} · ${esc(EV[e.event_type])}</small>`); })()}
+  ${(() => { const F = (ev ?? []).filter((e) => e.photo_path && ph[e.photo_path]); // v.164: gaya laporan — label (a)(b)… + keterangan Gambar di bawah
+    return kisiFoto(F, { url: (e) => ph[e.photo_path], ras: (e) => RF[ph[e.photo_path]], no: 1, judul: `Foto aktivitas bergeotag ${esc(d.rig)} shift ${d.shift === "PAGI" ? "siang" : "malam"} ${esc(d.report_date)}${d.bhid ? ` titik ${esc(d.bhid)}` : ""}`,
+      ket: (e) => `${esc(T(e.captured_at).slice(-8))} ${esc(String(EV[e.event_type] ?? e.event_type).toLowerCase())}${e.reason ? ` (${esc(e.reason)})` : ""}${e.event_type === "RUN" && e.depth_to != null ? `, ${e.depth_from}–${e.depth_to} m (core ${e.core_length ?? "-"} m)` : ""}${e.lat ? `, GPS ${(+e.lat).toFixed(6)}, ${(+e.lon).toFixed(6)}${e.gps_accuracy_m != null ? ` ±${e.gps_accuracy_m} m` : ""}` : ""}` }); })()}
   <small>Dokumen elektronik database T-Grap · ID ${d.id} · dibuat ${T(d.created_at)} WIB.</small></body></html>`);
   w.document.close();
 }
@@ -8803,23 +8821,26 @@ async function cetakBA(id, opsi = {}) {
     const E = ev ?? [], C = (cp ?? []).filter((c) => !coreDitolak(c));
     const pilih = (xs, n) => (xs.length <= n ? xs : Array.from({ length: n }, (_, i) => xs[Math.round((i * (xs.length - 1)) / (n - 1))])); // sebar merata
     const patok = E.filter((e) => e.event_type === "FOTO_PATOK"), selesai = E.filter((e) => ["SELESAI_BOR", "FOTO_DRILL_PAD", "FOTO_AKHIR"].includes(e.event_type));
-    const kerja = pilih(E.filter((e) => !["FOTO_PATOK", "FOTO_DRILL_PAD", "FOTO_AKHIR", "SELESAI_BOR", "MASUK", "KELUAR"].includes(e.event_type)), 12);
-    const [u, uc] = await Promise.all([signedUrls("progress-photos", [...patok, ...selesai, ...kerja].map((e) => e.photo_path)), signedUrls("core-photos", C.flatMap((c) => [c.preview_path, c.photo_path]))]);
-    const d2 = (x) => (x == null ? "" : fmtD(x));
-    const fe = (e) => `<figure><img src="${u[e.photo_path] ?? ""}" alt=""><figcaption>${esc(EV[e.event_type] ?? e.event_type)} · ${esc(fmtT(new Date(e.captured_at)))}${e.depth_to != null ? ` · ${d2(e.depth_from)}–${d2(e.depth_to)} m` : ""}${e.reason ? " · " + esc(e.reason) : ""}${e.lat != null ? ` · GPS ${(+e.lat).toFixed(6)}, ${(+e.lon).toFixed(6)}${e.gps_accuracy_m != null ? ` ±${fmtD(e.gps_accuracy_m)} m` : ""}` : ""}${u[e.photo_path] ? "" : " · <i>(foto sudah dipindah ke Google Drive)</i>"}</figcaption></figure>`;
-    // v.163: foto core box di lampiran = file ASLI resolusi penuh (bukan preview 1600 px) dan TIDAK dipotong (object-fit:contain, rasio asli)
-    const fc = (c) => { const x = uc[c.photo_path] ?? uc[c.preview_path]; return `<figure><img src="${x ?? ""}" alt="" style="object-fit:contain;object-position:50% 50%;background:#f2f2f2"><figcaption>Kotak ${esc(c.box_no ?? "")} · ${esc(c.photo_type ?? "")} · ${d2(c.depth_from)}–${d2(c.depth_to)} m${x ? "" : " · <i>(di Google Drive)</i>"}</figcaption></figure>`; };
-    // v.163: rasio diukur dari PREVIEW saja (kecil, cepat) — dulu file asli ikut diunduh sekaligus sehingga pengukuran sering habis waktu,
-    // rasio jatuh ke 4:3 dan foto core terpotong (object-fit:cover + atribut style ganda membuang object-fit:contain).
-    const RF = await rasioFoto([...Object.values(u), ...C.map((c) => uc[c.preview_path] ?? uc[c.photo_path])], 20000), urlE = (e) => u[e.photo_path], urlC = (c) => uc[c.preview_path] ?? uc[c.photo_path];
-    const bag = (judul, xs, f, kosong) => { const core = f === fc, uf = core ? urlC : urlE;
-      return `<h3>${judul}</h3>${xs.length ? barisFoto(xs, (x) => RF[uf(x)], 2.7)((x, r) => { const asli = RF[uf(x)];
-        // v.163: SEMUA foto lampiran (drill pad, aktivitas, patok, core) rasio ASLI + contain → utuh; rasio tak terukur → tinggi otomatis
-        const ar = (asli ? `aspect-ratio:${asli.toFixed(4)};` : "height:auto;") + (core ? "" : "object-fit:contain;object-position:50% 50%;background:#f2f2f2;");
-        return f(x).replace(/<img ([^>]*?)style="/, `<img $1style="${ar}`).replace(/<img (?![^>]*style=)/, `<img style="${ar}" `); }) : `<p class="m">${kosong}</p>`}`; };
+    // v.164: kandidat foto aktivitas maks. 16 (sebar merata); jumlah yang dipakai dipilih agar baris foto terakhir penuh (tidak ada ruang kosong)
+    const kerja0 = pilih(E.filter((e) => !["FOTO_PATOK", "FOTO_DRILL_PAD", "FOTO_AKHIR", "SELESAI_BOR", "MASUK", "KELUAR"].includes(e.event_type)), 16);
+    const [u, uc] = await Promise.all([signedUrls("progress-photos", [...patok, ...selesai, ...kerja0].map((e) => e.photo_path)), signedUrls("core-photos", C.flatMap((c) => [c.preview_path, c.photo_path]))]);
+    const d2 = (x) => (x == null ? "" : fmtD(x)), urlE = (e) => u[e.photo_path], urlC = (c) => uc[c.preview_path] ?? uc[c.photo_path];
+    const RF = await rasioFoto([...Object.values(u), ...C.map(urlC)], 20000);
+    // v.164: gaya laporan — foto tersusun rata kiri-kanan (portrait 9:16 4 per baris, landscape 2 per baris), label (a)(b)… di pojok foto,
+    // keterangan "Gambar n" di bawah kumpulan foto. Drill pad, aktivitas dan patok digabung dalam satu gambar (kategori disebut di keterangan).
+    const CAPF = 2.5, OF = { penuh: true, min: 0.56, maks: 1.6 }, rasE = (e) => RF[urlE(e)], ada = (xs) => xs.filter((e) => urlE(e));
+    const pas = (xs) => { const R = barisFotoBaris(xs, rasE, CAPF, OF), t = R.at(-1)?.[1] ?? 0; return !R.length || t >= CAPF * 0.88; };
+    let kerja = pilih(ada(kerja0), 12);
+    for (let n = Math.min(12, ada(kerja0).length); n >= Math.min(6, ada(kerja0).length); n--) { const k = pilih(ada(kerja0), n); if (pas([...ada(selesai), ...k, ...ada(patok)])) { kerja = k; break; } }
+    const KAT = (e) => (patok.includes(e) ? "patok titik" : selesai.includes(e) ? "drill pad / selesai bor" : "aktivitas pemboran");
+    const ketE = (e) => `${esc(KAT(e))}: ${esc(String(EV[e.event_type] ?? e.event_type).toLowerCase())}${e.reason ? ` (${esc(e.reason)})` : ""}, ${esc(fmtT(new Date(e.captured_at)))}${e.depth_to != null ? `, kedalaman ${d2(e.depth_from)}–${d2(e.depth_to)} m` : ""}${e.lat != null ? `, GPS ${(+e.lat).toFixed(6)}, ${(+e.lon).toFixed(6)}${e.gps_accuracy_m != null ? ` ±${fmtD(e.gps_accuracy_m)} m` : ""}` : ""}`;
+    const ketC = (c) => `kotak ${esc(c.box_no ?? "")} foto ${esc(String(c.photo_type ?? "").toLowerCase())}, ${d2(c.depth_from)}–${d2(c.depth_to)} m${urlC(c) ? "" : " (di Google Drive)"}`;
+    let nG = 0;
+    const gambar = (judul, xs, o, kosong) => (xs.length ? `<h3>${judul}</h3>${kisiFoto(xs, { ...o, no: `${no ? no + "." : ""}${++nG}`, judul: `${judul.replace(/^[A-Z]\.\s*/, "")} titik ${esc(bh)}` })}` : `<h3>${judul}</h3><p class="m">${kosong}</p>`);
+    const lap = [...ada(selesai), ...kerja, ...ada(patok)], hilang = [...selesai, ...patok].filter((e) => !urlE(e)).length;
     return `<section class="alir lamp"><h2>LAMPIRAN${no ? " " + no : ""} — DOKUMENTASI TITIK ${esc(bh)}</h2><div class="no">Nomor BA: ${esc(r.nomor ?? "")}</div>
-      ${bag("A. Foto drill pad / selesai bor", selesai, fe, "Foto drill pad / selesai bor belum ada di aplikasi.")}${bag("B. Foto aktivitas pemboran", kerja, fe, "Foto aktivitas belum ada di aplikasi.")}
-      ${bag("C. Foto patok", patok, fe, "Foto patok belum ada di aplikasi.")}${bag(`D. Foto core box (${C.length})`, C, fc, "Foto core box belum ada di aplikasi.")}</section>`; };
+      ${gambar("A. Dokumentasi lapangan (drill pad, aktivitas pemboran, patok)", lap, { url: urlE, ras: rasE, ket: ketE, cap: CAPF, min: OF.min, maks: OF.maks }, "Foto drill pad, aktivitas dan patok belum ada di aplikasi.")}${hilang ? `<p class="m">${hilang} foto drill pad/patok sudah dipindah ke Google Drive.</p>` : ""}
+      ${gambar(`B. Foto core box (${C.length})`, C, { url: (c) => uc[c.photo_path] ?? uc[c.preview_path], ras: (c) => RF[urlC(c)], ket: ketC, cap: 3.2, min: 0.56, maks: 4, utuh: true }, "Foto core box belum ada di aplikasi.")}</section>`; };
   const RDRc = bast ? await petaRedrill().catch(() => ({})) : {}; // BASTP: dokumentasi lubang lama yang sudah di-redrill = dokumentasi lubang redrill-nya
   const daftarLamp = bast ? [...new Set((I.titik ?? []).map((t) => RDRc[t.bhid] ?? t.bhid).filter(Boolean))] : [r.bhid].filter(Boolean);
   // v.120: BASTP tidak lagi melampirkan foto — lampirannya BA stop bor, form pengiriman sample, DDR dan database (per titik yang diserahkan)
@@ -8866,7 +8887,7 @@ async function cetakBA(id, opsi = {}) {
   .src{box-sizing:border-box;width:210mm;background:#fff;padding:2mm 20mm}
   @media print{.hal{margin:0;box-shadow:none;height:296.5mm;break-after:page;page-break-after:always} .hal:last-child{break-after:auto;page-break-after:auto}}
   h1{text-align:center;font-size:15px;margin:14px 0 2px;text-decoration:underline} .no{text-align:center;margin-bottom:12px} p{text-align:justify;text-justify:inter-word;hyphens:auto;-webkit-hyphens:auto;line-height:1.45} table.p td{text-align:justify} table{border-collapse:collapse;width:100%;margin:6px 0} td,th{border:1px solid #999;padding:4px 6px;text-align:left;vertical-align:top} th{background:#e6efe9} table.d td,table.d th{font-size:10px;padding:3px}
-  .blok{break-inside:avoid;page-break-inside:avoid} ${CSS_TTDT} .ttd{break-inside:avoid;display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:22px;text-align:center} .ttd div{min-height:120px} .sp{height:70px} .nm{font-weight:bold;text-decoration:underline} .m{color:#666} table.p td{border:0;padding:1px 4px} .fr{display:flex;gap:8px;margin-bottom:8px;break-inside:avoid} .fr img{width:100%;object-fit:cover;object-position:50% 100%;border:1px solid #ccc;display:block} figure{margin:0} figcaption{font-size:9.5px;color:#444} .satu .ttd{margin-top:10px} .satu .ttd div{min-height:0} .satu .sp{height:52px} .satu td,.satu th{padding:2px 5px} .satu p{margin:4px 0;line-height:1.35} .satu h3{margin:7px 0 3px} .satu table{margin:3px 0} .lamp h2{text-align:center;font-size:14px;margin:6px 0 2px;text-decoration:underline} .lamp h3{margin:10px 0 4px;font-size:12.5px} .lamp figure{break-inside:avoid;page-break-inside:avoid} .lamp .fg img{height:62mm;object-fit:cover}
+  .blok{break-inside:avoid;page-break-inside:avoid} ${CSS_TTDT} .ttd{break-inside:avoid;display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:22px;text-align:center} .ttd div{min-height:120px} .sp{height:70px} .nm{font-weight:bold;text-decoration:underline} .m{color:#666} table.p td{border:0;padding:1px 4px} .fr{display:flex;gap:8px;margin-bottom:8px;break-inside:avoid} .fr img{width:100%;object-fit:cover;object-position:50% 100%;border:1px solid #ccc;display:block} figure{margin:0} figcaption{font-size:9.5px;color:#444} .satu .ttd{margin-top:10px} .satu .ttd div{min-height:0} .satu .sp{height:52px} .satu td,.satu th{padding:2px 5px} .satu p{margin:4px 0;line-height:1.35} .satu h3{margin:7px 0 3px} .satu table{margin:3px 0} .lamp h2{text-align:center;font-size:14px;margin:6px 0 2px;text-decoration:underline} .lamp h3{margin:10px 0 4px;font-size:12.5px} .lamp figure{break-inside:avoid;page-break-inside:avoid} ${CSS_KISI} .lamp .fg img{height:62mm;object-fit:cover}
 
   </style></head><body>
   <div class="src" data-kh="${KOP_HEADER}" data-kf="${KOP_FOOTER}"><section class="alir${bast ? "" : " satu"}"${bast ? "" : ' data-satu="1"'}>
