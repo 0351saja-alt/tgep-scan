@@ -3676,7 +3676,7 @@ const PIN_SVG = `<svg width="11" height="14" viewBox="0 0 11 14"><path d="M5.5 0
 // panel foto (a)(b)(c)… sejajar dengan strip geotag; stempel bawaan foto aplikasi dipotong (stempel:true)
 function panelFoto(items, tinggi = 210, mulai = 0) {
   if (!items.length) return "";
-  return `<div class="pnl">${items.map((it, i) => `<div class="pf" style="height:${tinggi}px;flex:${it.lebar ?? 1}"><img src="${esc(it.url)}" style="height:${it.stempel ? 118 : 100}%"><span class="pl">(${String.fromCharCode(97 + mulai + i)})</span>${it.lat != null ? `<span class="pp2">${PIN_SVG}</span>` : ""}
+  return `<div class="pnl">${items.map((it, i) => `<div class="pf" style="height:${tinggi}px;flex:${it.lebar ?? 1}"><img src="${esc(it.url)}" style="${it.utuh ? "height:calc(100% - 34px);object-fit:contain;object-position:50% 50%" : `height:${it.stempel ? 118 : 100}%`}"><span class="pl">(${String.fromCharCode(97 + mulai + i)})</span>${it.lat != null ? `<span class="pp2">${PIN_SVG}</span>` : ""}
     <div class="pg"><b>${esc(it.l1)}</b>${it.lat != null ? `<br>${esc(dmsTxt(it.lat, "LU", "LS"))}&nbsp; ${esc(dmsTxt(it.lon, "BT", "BB"))}${it.acc != null ? ` ±${Math.round(it.acc)} m` : ""}${it.ket ? ` · ${esc(it.ket)}` : ""}` : ""}</div></div>`).join("")}</div>`;
 }
 const JENIS_FOTO = { P2H: "pemeriksaan harian rig (P2H) sebelum operasi", MULAI_BOR: "pemboran dimulai", PERBAIKAN: "perbaikan alat di lokasi", TAMBAH_STANG: "penambahan stang bor", SELESAI_BOR: "pemboran selesai (EOH)", FOTO_DRILL_PAD: "lokasi setelah selesai, lubang diamankan dan diberi patok", FOTO_PATOK: "patok titik bor", RUN: "core hasil run", LAINNYA: "kegiatan di lokasi", MASUK: "kru tiba di lokasi", KELUAR: "kru meninggalkan lokasi (akhir shift)", PINDAH_TITIK: "pindah titik (rig dibongkar dan dipindahkan)" };
@@ -3960,8 +3960,10 @@ async function fotoCoreLaporan(PJ, LB) {
     C = Object.values(per).sort((a, b) => String(b.captured_at).localeCompare(String(a.captured_at))).slice(0, 4);
     for (const c of [...D.filter((c) => c.photo_type !== "UTUH"), ...D]) { if (C.length >= 4) break; if (!C.includes(c)) C.push(c); } }
   if (pil.length) C = pil.map((id) => C.find((c) => c.id === id)).filter(Boolean);
-  const U = await signedUrls("core-photos", C.map((c) => c.preview_path || c.photo_path)), L = Object.fromEntries(LB.map((x) => [x.bhid, x]));
-  return C.filter((c) => U[c.preview_path || c.photo_path]).map((c) => ({ url: U[c.preview_path || c.photo_path], stempel: false, lebar: 1.4, l1: `${c.bhid} · ${tglJam(c.captured_at)}`, lat: L[c.bhid]?.lat, lon: L[c.bhid]?.lon, ket: "koordinat collar",
+  // v.163: file asli resolusi penuh, rasio diukur dari preview → foto core tampil utuh (tidak dipotong) dengan lebar panel sesuai rasionya
+  const U = await signedUrls("core-photos", C.flatMap((c) => [c.preview_path, c.photo_path])), L = Object.fromEntries(LB.map((x) => [x.bhid, x]));
+  const RF = await rasioFoto(C.map((c) => U[c.preview_path] ?? U[c.photo_path]), 20000);
+  return C.filter((c) => U[c.photo_path] || U[c.preview_path]).map((c) => ({ url: U[c.photo_path] ?? U[c.preview_path], stempel: false, utuh: true, lebar: Math.min(3.5, Math.max(0.6, RF[U[c.preview_path] ?? U[c.photo_path]] ?? 1.4)), l1: `${c.bhid} · ${tglJam(c.captured_at)}`, lat: L[c.bhid]?.lat, lon: L[c.bhid]?.lon, ket: "koordinat collar",
     cap: `${c.bhid} kotak ${c.box_no ?? "–"}, ${angkaID(c.depth_from, 2)}–${angkaID(c.depth_to, 2)} m (foto ${String(c.photo_type ?? "").toLowerCase()})` }));
 }
 const GBR = [["gbr_kesampaian", "Peta kesampaian daerah"], ["gbr_geologi", "Peta geologi"], ["gbr_topografi", "Peta topografi"], ["gbr_topo3d", "Peta topografi 3 dimensi"], ["gbr_morfologi", "Peta morfologi (kemiringan lereng)"], ["gbr_hutan", "Peta kawasan hutan"], ["gbr_citra", "Peta citra drone"], ["gbr_citra3d", "Peta 3D citra drone dan titik bor"], ["gbr_penampang", "Peta penampang titik bor"]];
@@ -8812,8 +8814,8 @@ async function cetakBA(id, opsi = {}) {
     const RF = await rasioFoto([...Object.values(u), ...C.map((c) => uc[c.preview_path] ?? uc[c.photo_path])], 20000), urlE = (e) => u[e.photo_path], urlC = (c) => uc[c.preview_path] ?? uc[c.photo_path];
     const bag = (judul, xs, f, kosong) => { const core = f === fc, uf = core ? urlC : urlE;
       return `<h3>${judul}</h3>${xs.length ? barisFoto(xs, (x) => RF[uf(x)], 2.7)((x, r) => { const asli = RF[uf(x)];
-        // core: rasio ASLI (tanpa batas) + contain → utuh; rasio tak terukur → tinggi otomatis (tidak dipaksa 4:3)
-        const ar = core ? (asli ? `aspect-ratio:${asli.toFixed(4)};` : "height:auto;") : asli ? `aspect-ratio:${r.toFixed(3)};` : "height:auto;";
+        // v.163: SEMUA foto lampiran (drill pad, aktivitas, patok, core) rasio ASLI + contain → utuh; rasio tak terukur → tinggi otomatis
+        const ar = (asli ? `aspect-ratio:${asli.toFixed(4)};` : "height:auto;") + (core ? "" : "object-fit:contain;object-position:50% 50%;background:#f2f2f2;");
         return f(x).replace(/<img ([^>]*?)style="/, `<img $1style="${ar}`).replace(/<img (?![^>]*style=)/, `<img style="${ar}" `); }) : `<p class="m">${kosong}</p>`}`; };
     return `<section class="alir lamp"><h2>LAMPIRAN${no ? " " + no : ""} — DOKUMENTASI TITIK ${esc(bh)}</h2><div class="no">Nomor BA: ${esc(r.nomor ?? "")}</div>
       ${bag("A. Foto drill pad / selesai bor", selesai, fe, "Foto drill pad / selesai bor belum ada di aplikasi.")}${bag("B. Foto aktivitas pemboran", kerja, fe, "Foto aktivitas belum ada di aplikasi.")}
