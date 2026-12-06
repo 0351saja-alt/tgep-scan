@@ -431,7 +431,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-06.168";
+const APP_VERSION = "2026-12-06.169";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -8507,6 +8507,8 @@ const ALASAN_STOP = ["Selesai — pemboran telah menembus batuan dasar (bedrock)
   "Dihentikan (STB) — kendala teknis peralatan bor.", "Dihentikan (STB) — atas instruksi pemberi kerja.", "Dihentikan (STB) — lubang dipindah / di-redrill."];
 const alasanStop = (st) => (st === "STB" ? ALASAN_STOP[2] : st ? ALASAN_STOP[0] : ""); // v.90: penanda tangan pihak PT Nusa Prima Gemilang di BA
 const BULAN_ROMAWI = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
+// v.169: nomor urut di depan nomor BA/BASTP ("07/BA-STOP/...") → 7; nomor tanpa urut → 0
+const noUrutBA = (n) => { const m = /^(\d+)\//.exec(String(n ?? "").trim()); return m ? +m[1] : 0; };
 async function baView(v) {
   if (!online()) { v.innerHTML = `<div class="card"><h2>Berita Acara</h2><p class="muted">Perlu sinyal internet.</p></div>`; return; }
   v.innerHTML = `<div class="card"><h2>Berita Acara</h2><p class="muted" style="margin-top:0"><b>BA stop bor</b> dibuat per titik yang sudah EOH/STB. <b>BASTP</b> (serah terima pekerjaan) dibuat per periode berisi titik yang selesai. Isi terisi otomatis dari data aplikasi dan bisa diedit sebelum dicetak.</p>
@@ -8557,7 +8559,10 @@ async function baView(v) {
   const kunciTTD = (I, r) => { if (r.jenis === "BA_STOP") { const w = WSG[I.bhid || r.bhid]; if (w) I.geologist = w; I.geologist_jabatan = "Wellsite Geologist"; }
     I.penerima = SITE_REP.nama; I.penerima_jabatan = SITE_REP.jabatan; I.penerima_pt = KOP.pemberi; return I; };
   const titikPeriode = (f, t) => bhs.filter((b) => !RDR[b]).filter((b) => { const r = ringkas(b); return selesai(b) && r.stop >= f && r.stop <= t; }).map(barisT);
-  const nomor = (jenis, b) => { const d = new Date(); return `${jenis === "BASTP" ? "BASTP" : "BA-STOP"}/T-GRAP/${b ? b.replace(/\s+/g, "") + "/" : ""}${BULAN_ROMAWI[d.getMonth()]}/${d.getFullYear()}`; };
+  // v.169: nomor berurut per jenis mulai 01 — 01/BA-STOP/T-GRAP/<titik>/<bulan romawi>/<tahun>, BASTP ikut pola yang sama (01/BASTP/T-GRAP/...)
+  const nomor = async (jenis, b) => { const d = new Date(), { data: ada } = await sb.from("berita_acara").select("nomor").eq("jenis", jenis);
+    const urut = Math.max(0, ...(ada ?? []).map((x) => noUrutBA(x.nomor))) + 1;
+    return `${String(urut).padStart(2, "0")}/${jenis === "BASTP" ? "BASTP" : "BA-STOP"}/T-GRAP/${b ? b.replace(/\s+/g, "") + "/" : ""}${BULAN_ROMAWI[d.getMonth()]}/${d.getFullYear()}`; };
   const daftar = async () => { const { data } = await sb.from("berita_acara").select("id,jenis,nomor,bhid,dari,sampai,status,created_at,created_by,ba_signature(slot,signer_name)").order("created_at", { ascending: false }).limit(100);
     const ttdK = (r) => { const S = Object.fromEntries((r.ba_signature ?? []).map((g) => [g.slot, g.signer_name])), sl = r.jenis === "BASTP" ? [["DIREKTUR", "Direktur"], ["SITE_REP", "Site Rep."]] : [["WELLSITE", "Wellsite"], ["SITE_REP", "Site Rep."]];
       return sl.map(([k, l]) => `${S[k] ? "✅" : "⬜"} ${l}${S[k] ? ` (${esc(S[k])})` : ""}`).join(" · "); };
@@ -8582,14 +8587,14 @@ async function baView(v) {
     : { geologist: WSG[b] ?? prof?.full_name ?? me?.full_name ?? "", geologist_jabatan: "Wellsite Geologist", penerima: SITE_REP.nama, penerima_jabatan: SITE_REP.jabatan, penerima_pt: KOP.pemberi, tempat: "Bungku Utara", tanggal: todayWIB() };
   $("#baBuat").onclick = async () => { const b = $("#baB").value; if (!b) return;
     const isi = { ...ringkas(b), ...ttdAwal("BA_STOP", b), catatan: "", pernyataan: "Pada hari ini telah dilakukan pemberhentian pemboran (stop bor) pada titik tersebut di atas dengan rincian sebagai berikut. Berita acara ini dibuat dengan sebenarnya untuk dipergunakan sebagaimana mestinya." };
-    const { data, error } = await sb.from("berita_acara").insert({ jenis: "BA_STOP", nomor: nomor("BA_STOP", b), bhid: b, isi }).select("id").single(); if (error) return ($("#baE").textContent = error.message);
+    const { data, error } = await sb.from("berita_acara").insert({ jenis: "BA_STOP", nomor: await nomor("BA_STOP", b), bhid: b, isi }).select("id").single(); if (error) return ($("#baE").textContent = error.message);
     await daftar(); edit(data.id); };
   $("#baBuat2").onclick = async () => { const f = $("#baF").value, t = $("#baT").value, t0 = t; if (!f || !t || f > t) return ($("#baE").textContent = "Isi periode dengan benar.");
     const titik = titikPeriode(f, t);
     const isi = { ...ttdAwal("BASTP"), titik, pekerjaan: "Jasa pemboran eksplorasi — site PT Luwuk Gas Sejati", rencana: "14", cek: BASTP_CEK.map((t) => ({ t, ya: "Ya" })), catatan: "",
       serah: BASTP_SERAH.map((t) => ({ t, ya: "Ya", ket: /Database/.test(t) ? `File Excel ekspor database s/d ${t0 ?? ""} (semua sheet) + akses baca aplikasi` : "" })),
       penutup: "Dengan ditandatanganinya Berita Acara ini, PIHAK KEDUA menyatakan telah menerima hasil pekerjaan beserta data dan dokumen tersebut di atas dari PIHAK PERTAMA. Berita Acara ini dibuat dalam rangkap 2 (dua), masing-masing mempunyai kekuatan hukum yang sama, untuk dipergunakan sebagaimana mestinya.", pernyataan: `PIHAK PERTAMA menyerahkan kepada PIHAK KEDUA, dan PIHAK KEDUA menerima dari PIHAK PERTAMA, hasil pekerjaan pemboran eksplorasi periode ${f} s/d ${t} beserta seluruh data, dokumen dan database pemboran dengan rincian sebagai berikut.` };
-    const { data, error } = await sb.from("berita_acara").insert({ jenis: "BASTP", nomor: nomor("BASTP"), dari: f, sampai: t, isi }).select("id").single(); if (error) return ($("#baE").textContent = error.message);
+    const { data, error } = await sb.from("berita_acara").insert({ jenis: "BASTP", nomor: await nomor("BASTP"), dari: f, sampai: t, isi }).select("id").single(); if (error) return ($("#baE").textContent = error.message);
     await daftar(); edit(data.id); };
   // ----- menu edit -----
   const edit = async (id) => { const { data: r, error } = await sb.from("berita_acara").select("*").eq("id", id).single(); if (error) return alert(error.message);
@@ -8893,7 +8898,7 @@ async function cetakBA(id, opsi = {}) {
     const asal = Object.entries(RDRc).filter(([, b]) => BH.includes(b)).map(([a]) => a), BHd = [...new Set([...ada, ...asal])];
     const aman = async (p) => { try { const x = await p; return x.data ?? []; } catch { return []; } };
     const [BA, KP, DD, HO, ...TB] = await Promise.all([
-      aman(sb.from("berita_acara").select("id,nomor,bhid,status,isi,created_at,ba_signature(slot,signer_name,signed_at)").eq("jenis", "BA_STOP").in("bhid", BHd).order("bhid")),
+      aman(sb.from("berita_acara").select("id,nomor,bhid,status,isi,created_at,ba_signature(slot,signer_name,signed_at)").eq("jenis", "BA_STOP").in("bhid", BHd).order("bhid")).then((xs) => xs.sort((p, q) => (noUrutBA(p.nomor) || 1e9) - (noUrutBA(q.nomor) || 1e9))), // v.169: lampiran BASTP urut nomor BA
       aman(sb.from("kirim_preparasi").select("id,no_kirim,tanggal,status,jumlah_karung,no_segel,catatan,pengirim,pengirim_ttd_at,penerima,penerima_ttd_at,kirim_preparasi_item(count)").order("no_kirim")),
       aman(sb.from("ddr").select("id,report_date,shift,rig,bhid,status,coring,open_hole,ddr_signature(slot)").in("bhid", BHd).order("report_date").order("shift")),
       aman(sb.from("v_dash_hole").select("bhid,kedalaman:eoh,tebal_limonit,tebal_saprolit,tebal_boulder,tebal_bedrock,jumlah_conto,recovery_pct").in("bhid", ada)),
