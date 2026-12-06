@@ -404,7 +404,29 @@ async function antreanModal() {
       if (H[k] && H[k].box === it.box_no) { H[k] = { box: Math.max(0, (it.box_no ?? 1) - 1), to: Number(it.depth_from) || 0 }; localStorage.setItem("coreHist", JSON.stringify(H)); } }
     await qDel(it.client_uuid); m.remove(); antreanModal(); cekAntreLama(); if (typeof render === "function") render(); }));
 }
-const APP_VERSION = "2026-12-06.164";
+// v.165: ZONA WAKTU OTOMATIS — WIB / WITA / WIT mengikuti lokasi. Urutan: koordinat GPS foto/HP (paling akurat) → zona terakhir
+// yang terdeteksi GPS di HP ini → zona jam HP (bila zona Indonesia) → WITA. Waktu foto & dokumen memakai zona TEMPAT foto diambil.
+const ZONA_ID = { "Asia/Jakarta": "WIB", "Asia/Pontianak": "WIB", "Asia/Makassar": "WITA", "Asia/Jayapura": "WIT" };
+const JAM_ZONA = { "Asia/Jakarta": 7, "Asia/Pontianak": 7, "Asia/Makassar": 8, "Asia/Jayapura": 9 };
+// batas zona disederhanakan (provinsi): Sumatra/Jawa/Kalbar/Kalteng = WIB; Bali/NTB/NTT/Kalsel/Kaltim/Kaltara/Sulawesi = WITA; Maluku/Papua = WIT
+function zonaKoordinat(lat, lon) {
+  lat = +lat; lon = +lon; if (!isFinite(lat) || !isFinite(lon) || (lat === 0 && lon === 0)) return null;
+  if (lon < 94 || lon > 141.5 || lat < -11.5 || lat > 6.5) return null; // di luar Indonesia
+  if (lon >= 127 || (lon >= 124.2 && lat < -1.2 && lat > -7.6)) return "Asia/Jayapura";
+  if (lat > -4.3 && lat < 4.6 && lon >= 108 && lon < 119.6) // Kalimantan
+    return lon >= 115.6 || (lat < -2.6 && lon >= 114.45) || (lat > 0 && lon >= 114.5) ? "Asia/Makassar" : "Asia/Jakarta";
+  return lon >= 114.42 ? "Asia/Makassar" : "Asia/Jakarta";
+}
+let TZ = (() => { try { const z = localStorage.getItem("zonaWaktu"); if (JAM_ZONA[z]) return z; } catch {}
+  try { const d = Intl.DateTimeFormat().resolvedOptions().timeZone; if (JAM_ZONA[d]) return d; } catch {} return "Asia/Makassar"; })();
+// z: nama zona, atau objek berkoordinat {lat, lon} → zona tempat itu; kosong → zona aplikasi (TZ)
+const zonaDari = (z) => (typeof z === "string" && JAM_ZONA[z] ? z : z && typeof z === "object" ? zonaKoordinat(z.lat, z.lon) ?? TZ : TZ);
+const TZL = (z) => ZONA_ID[zonaDari(z)] ?? "WITA";
+const ofsZona = (z) => `+${String(JAM_ZONA[zonaDari(z)] ?? 8).padStart(2, "0")}:00`;
+function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z && z !== TZ) { TZ = z; try { localStorage.setItem("zonaWaktu", z); } catch {} } return z ?? TZ; }
+// saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
+try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
+const APP_VERSION = "2026-12-06.165";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -1301,11 +1323,11 @@ const P2H_DEFAULT = ["Oli mesin (level & bocoran)", "Oli hidrolik (level & bocor
 function getPos() {
   return new Promise((res) => {
     if (!navigator.geolocation) return res(null);
-    navigator.geolocation.getCurrentPosition((p) => res({ lat: p.coords.latitude, lon: p.coords.longitude, acc: Math.round(p.coords.accuracy), t: new Date(p.timestamp).toISOString() }),
+    navigator.geolocation.getCurrentPosition((p) => { setZona(p.coords.latitude, p.coords.longitude); res({ lat: p.coords.latitude, lon: p.coords.longitude, acc: Math.round(p.coords.accuracy), t: new Date(p.timestamp).toISOString() }); },
       () => res(null), { enableHighAccuracy: true, timeout: 25000, maximumAge: 60000 });
   });
 }
-const fmtT = (d) => new Date(d).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+const fmtT = (d, z) => new Date(d).toLocaleString("id-ID", { timeZone: zonaDari(z), day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" });
 async function stampPhoto(file, lines) {
   const bmp = await createImageBitmap(file), k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
   const c = Object.assign(document.createElement("canvas"), { width: Math.round(bmp.width * k), height: Math.round(bmp.height * k) }), x = c.getContext("2d");
@@ -1353,7 +1375,7 @@ function modal(html) {
 }
 // ---------- Personil hadir per shift (dicatat saat Masuk / Keluar shift di Progres bor) ----------
 const JABATAN = ["WSG", "Driller", "Helper", "Mekanik", "Lainnya"];
-const shiftDari = (d) => { const w = new Date(d.toLocaleString("en-US", { timeZone: "Asia/Jakarta" })), h = w.getHours();
+const shiftDari = (d) => { const w = new Date(d.toLocaleString("en-US", { timeZone: TZ })), h = w.getHours();
   const t = new Date(w.getTime() - 6 * 36e5); const tgl = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
   return { tanggal: tgl, shift: h >= 6 && h < 18 ? "PAGI" : "MALAM" }; };
 const kunciPersonil = (rig, tgl, sh) => `personil|${rig}|${tgl}|${sh}`;
@@ -1581,7 +1603,7 @@ async function progView(v) {
       if (pos && r.bhid && !["MASUK", "KELUAR"].includes(t) && !(gal && pos.sumber && pos.sumber !== "data foto")) { const g = await cekGeser(r.bhid, pos); if (g === null) { m.querySelector("#ok").disabled = false; return; } if (g) Object.assign(row, g); }
       const line2 = t === "RUN" ? `RUN ${fmtD(row.depth_from)}–${fmtD(row.depth_to)} m · core ${fmtD(row.core_length)} m` : EV[t] + (row.status_akhir ? ` ${row.status_akhir}` : "") + (t === "MULAI_BOR" ? ` · dip ${row.dip}° az ${row.azimuth}°` : "") + (row.personil ? ` · ${row.personil.length} personil` : "") + (row.reason ? ` · ${row.reason}` : "");
       const blob = await stampPhoto(file, [`T-Grap · ${r.rig} · ${r.bhid ?? "-"} · ${me?.full_name ?? ""}`, line2,
-        `${fmtT(capturedAt)} WIB · ${pos ? `${pos.lat.toFixed(6)}, ${pos.lon.toFixed(6)}${pos.acc != null ? ` ±${pos.acc} m` : ""}` : "TANPA GPS"}${gal ? " · FOTO GALERI" : ""}${sus ? " · FOTO SUSULAN" : ""}${row.titik_bergeser ? ` · TITIK BERGESER ±${row.geser_m} m` : ""}`]);
+        `${fmtT(capturedAt, pos)} ${TZL(pos)} · ${pos ? `${pos.lat.toFixed(6)}, ${pos.lon.toFixed(6)}${pos.acc != null ? ` ±${pos.acc} m` : ""}` : "TANPA GPS"}${gal ? " · FOTO GALERI" : ""}${sus ? " · FOTO SUSULAN" : ""}${row.titik_bergeser ? ` · TITIK BERGESER ±${row.geser_m} m` : ""}`]);
       await qPut({ kind: "event", client_uuid: crypto.randomUUID(), row, blob });
       if (t === "RUN") localStorage.setItem(`lastTo_${r.bhid}`, row.depth_to);
       m.remove(); render(); sync();
@@ -1599,7 +1621,7 @@ async function progView(v) {
   };
   $("#sy").onclick = sync;
   if (navigator.onLine && !session.offline) {
-    const day = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
+    const day = new Date().toLocaleDateString("en-CA", { timeZone: TZ });
     const [{ data: evs }, { data: sum }] = await Promise.all([
       sb.from("v_drill_event_qc").select("id,tanggal,event_type,bhid,depth_from,depth_to,core_length,captured_at,flags,photo_path,reason,note,konfirmasi_at,konfirmasi_ket,lat,gps_accuracy_m").eq("rig", localStorage.getItem("rig") || "-").order("captured_at").limit(3000),
       sb.from("v_drill_progress_daily").select("tanggal,bhid,meter_bor,jumlah_run,recovery_pct,standby_menit,jam_p2h,chk_harian").eq("rig", localStorage.getItem("rig") || "-").limit(3000),
@@ -1740,7 +1762,7 @@ async function p2hForm() {
       items: res, n_not_ok: nNot, layak_operasi: nNot === 0, captured_at: capturedAt.toISOString(), photo_age_s: age,
       ...(pos ? { lat: pos.lat, lon: pos.lon, gps_accuracy_m: pos.acc } : {}) };
     const blob = await stampPhoto(file, [`T-Grap · P2H ${row.rig} · shift ${row.shift} · ${me?.full_name ?? ""}`, nNot ? `TIDAK LAYAK: ${nNot} item TIDAK OK` : "LAYAK OPERASI",
-      `${fmtT(capturedAt)} WIB · ${pos ? `${pos.lat.toFixed(6)}, ${pos.lon.toFixed(6)} ±${pos.acc} m` : "TANPA GPS"}`]);
+      `${fmtT(capturedAt, pos)} ${TZL(pos)} · ${pos ? `${pos.lat.toFixed(6)}, ${pos.lon.toFixed(6)} ±${pos.acc} m` : "TANPA GPS"}`]);
     await qPut({ kind: "p2h", client_uuid: crypto.randomUUID(), row, blob });
     m.remove(); if (nNot) alert(`P2H: ${nNot} item TIDAK OK — rig dinyatakan TIDAK LAYAK operasi sampai diperbaiki.`); render(); sync();
   };
@@ -1838,14 +1860,14 @@ const sha256 = async (s) => [...new Uint8Array(await crypto.subtle.digest("SHA-2
 const pinToken = (uid, pin) => sha256(`TGEP|${uid}|${pin}`);
 const isStaff = () => ["geologist", "verifier", "admin"].includes(me?.role);
 const isVer = () => ["verifier", "admin"].includes(me?.role);
-const todayWIB = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
+const todayWIB = () => new Date().toLocaleDateString("en-CA", { timeZone: TZ });
 const online = () => navigator.onLine && session && !session.offline;
 async function cached(key, fetcher) {
   if (online()) { try { const d = await fetcher(); if (d?.length) { localStorage.setItem(key, JSON.stringify(d)); return d; } } catch { /* pakai cache */ } }
   return JSON.parse(localStorage.getItem(key) || "[]");
 }
-function shiftWindow(date, shift) {
-  const s = new Date(`${date}T${shift === "PAGI" ? "06:00" : "18:00"}:00+07:00`);
+function shiftWindow(date, shift, z) { // v.165: shift 06–18 jam LOKAL (zona lokasi)
+  const s = new Date(`${date}T${shift === "PAGI" ? "06:00" : "18:00"}:00${ofsZona(z)}`);
   return [s.toISOString(), new Date(s.getTime() + 12 * 3600e3).toISOString()];
 }
 async function signedUrls(bucket, paths) {
@@ -2025,7 +2047,7 @@ async function editFotoAktivitas(id, selesai) {
     if (gs === "1" && q("#efSK").value.trim().length < 5) return E("Tulis keterangan pergeseran titik.");
     q("#efOk").disabled = true; E("Menyimpan…");
     let path = null;
-    if (baru) { const blob = await stampPhoto(baru, [`T-Grap · ${e.rig ?? ""} · ${bh ?? e.bhid ?? "-"} · ${me?.full_name ?? ""}`, `${EV[jn ?? e.event_type] ?? ""} · FOTO PENGGANTI`, `${fmtT(new Date())} WIB · diganti dari foto ${fmtT(new Date(e.captured_at))}`]);
+    if (baru) { const blob = await stampPhoto(baru, [`T-Grap · ${e.rig ?? ""} · ${bh ?? e.bhid ?? "-"} · ${me?.full_name ?? ""}`, `${EV[jn ?? e.event_type] ?? ""} · FOTO PENGGANTI`, `${fmtT(new Date())} ${TZL()} · diganti dari foto ${fmtT(new Date(e.captured_at))}`]);
       path = `${session.user.id}/${e.rig || "RIG"}/${crypto.randomUUID()}.jpg`;
       const up = await sb.storage.from("progress-photos").upload(path, blob, { contentType: "image/jpeg", upsert: false }); if (up.error) { q("#efOk").disabled = false; return E(up.error.message); } }
     const { data: r, error: er } = await sb.rpc("ubah_foto_aktivitas", { p_id: id, p_photo_path: path, p_bhid: bh, p_event_type: jn, p_alasan: alasan,
@@ -2075,7 +2097,7 @@ async function editFotoCore(id, selesai) {
 // atau rig-nya sudah bekerja di lubang lain sesudahnya (DDR / foto aktivitas).
 async function isiSusulan(tok, mulai) {
   const el = $("#susulan"); if (!el) return;
-  const dari = new Date(Date.now() - 30 * 864e5).toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
+  const dari = new Date(Date.now() - 30 * 864e5).toLocaleDateString("en-CA", { timeZone: TZ });
   const [{ data: E }, { data: D }] = await Promise.all([
     sb.from("v_drill_event_qc").select("bhid,rig,event_type,tanggal,captured_at").gte("tanggal", dari).not("bhid", "is", null).limit(5000),
     sb.from("v_ddr_baris").select("bhid,rig,tanggal").gte("tanggal", dari).not("bhid", "is", null).limit(5000)]);
@@ -2238,7 +2260,7 @@ async function signDialog0(slot, namaDriller = "") {
 const JENIS_SIMPAN = { ddr: "DDR", run: "Progres bor", core: "Foto core", scan: "Form Logging", arsip: "Arsip foto", p2h: "P2H", marking: "Marking", sampel: "Kirim sample" };
 async function simpanView(v) {
   const klien = isClient(), staf = !klien, ver = ["verifier", "admin"].includes(me?.role);
-  const F = { dari: new Date(Date.now() - 6 * 864e5).toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" }), sampai: todayWIB(), bh: "", rig: "", jenis: "", ...JSON.parse(sessionStorage.getItem("simpanF") || "{}") };
+  const F = { dari: new Date(Date.now() - 6 * 864e5).toLocaleDateString("en-CA", { timeZone: TZ }), sampai: todayWIB(), bh: "", rig: "", jenis: "", ...JSON.parse(sessionStorage.getItem("simpanF") || "{}") };
   v.innerHTML = `<div class="card"><h2>Data tersimpan</h2>
     <p class="muted" style="margin-top:0">Semua data yang sudah tersimpan${klien ? " untuk proyek Anda" : ""}, termasuk yang <b>masih di antrean HP</b> (belum terkirim). Progres resmi = <b>meter DDR</b> (coring + open hole); meter run hanya pembanding. Ketuk tombol di baris untuk membuka foto atau DDR.</p>
     <div class="row" style="flex-wrap:wrap;align-items:flex-end"><div style="flex:1 1 130px"><label>Dari</label><input type="date" id="sdF" value="${F.dari}"></div><div style="flex:1 1 130px"><label>Sampai</label><input type="date" id="sdT" value="${F.sampai}"></div>
@@ -2249,7 +2271,7 @@ async function simpanView(v) {
     <div class="card"><div id="sdSum" class="muted"></div><ul class="list" id="sdL"><li class="muted">Memuat…</li></ul></div>`;
   const ambil = () => ({ dari: $("#sdF").value, sampai: $("#sdT").value, bh: bakuBH($("#sdB").value), rig: $("#sdR").value, jenis: $("#sdJ").value });
   $("#sdGo").onclick = () => { sessionStorage.setItem("simpanF", JSON.stringify(ambil())); simpanView(v); };
-  const f = ambil(), wibA = `${f.dari}T00:00:00+07:00`, wibB = new Date(new Date(`${f.sampai}T00:00:00+07:00`).getTime() + 864e5).toISOString();
+  const f = ambil(), wibA = `${f.dari}T00:00:00${ofsZona()}`, wibB = new Date(new Date(`${f.sampai}T00:00:00${ofsZona()}`).getTime() + 864e5).toISOString();
   const mau = (k) => !f.jenis || f.jenis === k;
   const Q = (q, colT = "captured_at", colBh = "bhid", colRig = "rig") => { q = q.gte(colT, colT === "report_date" ? f.dari : wibA).lt(colT, colT === "report_date" ? new Date(new Date(f.sampai).getTime() + 864e5).toISOString().slice(0, 10) : wibB);
     if (f.bh && colBh) q = q.eq(colBh, f.bh); if (f.rig && colRig) q = q.eq(colRig, f.rig); return q.limit(400); };
@@ -2271,7 +2293,7 @@ async function simpanView(v) {
       else { const { data } = await Q(sb.from("ddr").select("id,report_date,shift,rig,bhid,status,coring,open_hole,consumables,crew_count,driller_name,created_at"), "report_date", null); rows = (data ?? []).filter((d) => !f.bh || d.bhid === f.bh || [...(d.coring ?? []), ...(d.open_hole ?? [])].some((x) => x.bhid === f.bh)); }
       for (const d of rows) { const bs = [...(d.coring ?? []), ...(d.open_hole ?? [])].filter((x) => +x.to > +x.from), m = bs.reduce((s, x) => s + (+x.to - +x.from), 0);
         const lb = [...new Set(bs.map((x) => x.bhid || d.bhid).filter(Boolean))], bbm = staf ? (d.consumables ?? []).filter((c) => c.kategori === "BBM").reduce((s, c) => s + (+c.qty || 0), 0) : null;
-        B.push({ bh: d.bhid, rig: d.rig, tgl: d.report_date, t: `${d.report_date}T${d.shift === "MALAM" ? "18" : "06"}:00:00+07:00`, jenis: "ddr", judul: `${d.report_date} · ${d.shift === "MALAM" ? "Night" : "Day"} · ${d.rig} · ${lb.join(", ") || d.bhid || "-"}`,
+        B.push({ bh: d.bhid, rig: d.rig, tgl: d.report_date, t: `${d.report_date}T${d.shift === "MALAM" ? "18" : "06"}:00:00${ofsZona()}`, jenis: "ddr", judul: `${d.report_date} · ${d.shift === "MALAM" ? "Night" : "Day"} · ${d.rig} · ${lb.join(", ") || d.bhid || "-"}`,
           ket: `Meter DDR ${fmtD(m)} m (coring ${fmtD((d.coring ?? []).filter((x) => +x.to > +x.from).reduce((s, x) => s + (+x.to - +x.from), 0))} m)${staf ? ` · crew ${d.crew_count ?? "-"} · BBM ${bbm} L` : ""}`,
           status: d.status === "SIGNED" ? "LENGKAP TTD" : "DRAF", kelas: d.status === "SIGNED" ? "APPROVED" : "NEEDS_REVIEW", aksi: [{ l: "Lihat DDR", fn: () => (staf ? printDDR(d.id) : ddrClientModal(d)) }, ...(!klien && isStaff() ? [d.status !== "SIGNED" ? { l: "✏️ Edit DDR (Hole ID, meter, jam, BBM, crew…)", fn: () => editDDR(d.id) } : { l: "✏️ Edit DDR (buka TTD dulu)", fn: () => menuEditData({ tanggal: d.report_date, rig: d.rig, konteks: "Data tersimpan" }) }] : []), ...del("ddr", d.id, `DDR ${d.rig} ${d.report_date} ${d.shift === "MALAM" ? "Night" : "Day"}${d.status === "SIGNED" ? " (sudah ditandatangani)" : ""}`)] }); }
     })());
@@ -2387,13 +2409,13 @@ async function hapusTersimpan(tbl, id, label, ulang) {
 }
 // ---------- v.20: ✏️ Edit data (admin/verifier) untuk sheet yang belum punya layar edit — salah tulis, salah marking, salah upload ----------
 // Satu editor generik → RPC admin_ubah_data (alasan wajib, tiap isian yang berubah tercatat di data_edit_log).
-// Tipe isian: t teks · n angka · d tanggal · w tanggal+jam WIB · b ya/tidak · o:<pilihan> daftar pilihan
+// Tipe isian: t teks · n angka · d tanggal · w tanggal+jam lokal (zona otomatis) · b ya/tidak · o:<pilihan> daftar pilihan
 const EDIT_SPEC = {
   drill_event: { pk: "id", judul: "Aktivitas bor / foto run", f: [["rig", "Rig", "t"], ["bhid", "Hole ID", "t"], ["event_type", "Jenis aktivitas", "ev"], ["depth_from", "Dari (m)", "n"], ["depth_to", "Sampai (m)", "n"], ["core_length", "Panjang core (m)", "n"],
-    ["captured_at", "Waktu (WIB)", "w"], ["reason", "Alasan / kejadian", "t"], ["note", "Catatan", "t"], ["jenis_bor", "Jenis bor", "o:UTAMA,REDRILL"], ["lubang_asal", "Lubang asal (bila redrill)", "t"], ["status_akhir", "Status akhir", "t"], ["dip", "Dip", "n"], ["azimuth", "Azimuth", "n"], ["lat", "Lintang foto (lat)", "n"], ["lon", "Bujur foto (lon)", "n"]] },
-  p2h_check: { pk: "id", judul: "P2H rig", f: [["rig", "Rig", "t"], ["shift", "Shift", "o:PAGI,MALAM"], ["unit", "Unit", "t"], ["hour_meter", "Hour meter", "n"], ["n_not_ok", "Jumlah item tidak OK", "n"], ["layak_operasi", "Layak operasi", "b"], ["captured_at", "Waktu (WIB)", "w"]] },
+    ["captured_at", "Waktu (jam lokal)", "w"], ["reason", "Alasan / kejadian", "t"], ["note", "Catatan", "t"], ["jenis_bor", "Jenis bor", "o:UTAMA,REDRILL"], ["lubang_asal", "Lubang asal (bila redrill)", "t"], ["status_akhir", "Status akhir", "t"], ["dip", "Dip", "n"], ["azimuth", "Azimuth", "n"], ["lat", "Lintang foto (lat)", "n"], ["lon", "Bujur foto (lon)", "n"]] },
+  p2h_check: { pk: "id", judul: "P2H rig", f: [["rig", "Rig", "t"], ["shift", "Shift", "o:PAGI,MALAM"], ["unit", "Unit", "t"], ["hour_meter", "Hour meter", "n"], ["n_not_ok", "Jumlah item tidak OK", "n"], ["layak_operasi", "Layak operasi", "b"], ["captured_at", "Waktu (jam lokal)", "w"]] },
   marking: { pk: "id", judul: "Marking titik", f: [["bhid", "Hole ID", "t"], ["rig", "Rig", "t"], ["x_utm", "X / Easting UTM 51S", "n"], ["y_utm", "Y / Northing UTM 51S", "n"], ["lat", "Lintang (lat)", "n"], ["lon", "Bujur (lon)", "n"], ["z_gps", "Elevasi GPS (m)", "n"],
-    ["akurasi_m", "Akurasi (m)", "n"], ["instrument", "Alat", "t"], ["catatan", "Catatan", "t"], ["captured_at", "Waktu (WIB)", "w"]] },
+    ["akurasi_m", "Akurasi (m)", "n"], ["instrument", "Alat", "t"], ["catatan", "Catatan", "t"], ["captured_at", "Waktu (jam lokal)", "w"]] },
   borehole: { pk: "bhid", judul: "Data lubang", f: [["rigmc_id", "Rig", "t"], ["start_date", "Mulai bor", "d"], ["stop_date", "Selesai bor", "d"], ["total_depth", "EOH / kedalaman akhir (m)", "n"], ["depth_tp", "Tebal top soil (m)", "n"], ["depth_l", "Tebal limonit (m)", "n"], ["depth_s", "Tebal saprolit (m)", "n"],
     ["total_sample", "Jumlah conto", "n"], ["core_size", "Ukuran core", "t"], ["core_barrel_type", "Tipe core barrel", "t"], ["dip", "Dip", "n"], ["azimuth", "Azimuth", "n"], ["water_table", "Muka air tanah (m)", "n"], ["prospect", "Prospek", "t"], ["area", "Area", "t"], ["grid", "Grid", "t"],
     ["logger", "Logger", "t"], ["teamleader", "Team leader", "t"], ["operator", "Operator", "t"], ["field_geos", "Geologist lapangan", "t"], ["verification_geos", "Geologist verifikasi", "t"], ["status", "Status", "t"], ["comment", "Komentar", "t"]] },
@@ -2402,7 +2424,7 @@ const EDIT_SPEC = {
   rencana_lubang: { pk: "id", judul: "Titik rencana", f: [["bhid", "Hole ID", "t"], ["rig", "Rig", "t"], ["lat", "Lintang (lat)", "n"], ["lon", "Bujur (lon)", "n"], ["rencana_kedalaman", "Rencana kedalaman (m)", "n"], ["dip", "Dip", "n"], ["azimuth", "Azimuth", "n"], ["catatan", "Catatan", "t"]] },
 };
 const HAPUS_OK = new Set(["ddr", "scan_job", "form_photo", "p2h_check", "drill_event", "core_photo", "marking", "kirim_preparasi", "rencana_lubang"]);
-const keWIB = (iso) => { if (!iso) return ""; const d = new Date(new Date(iso).getTime() + 7 * 3600e3); return d.toISOString().slice(0, 16); };
+const keWIB = (iso) => { if (!iso) return ""; const d = new Date(new Date(iso).getTime() + (JAM_ZONA[TZ] ?? 8) * 3600e3); return d.toISOString().slice(0, 16); };
 async function editBaris(tabel, id, selesai) {
   const S = EDIT_SPEC[tabel]; if (!S) return alert("Data ini belum bisa diedit.");
   if (!["verifier", "admin"].includes(me?.role) && !(tabel === "drill_event" && me?.role === "geologist")) return alert("Hanya wellsite (aktivitas bor), verifier atau admin yang boleh mengedit data ini.");
@@ -2440,7 +2462,7 @@ async function editBaris(tabel, id, selesai) {
       const raw = q(`#eb_${k}`).value.trim(); if (raw === String(nilai(k, t))) continue;
       let v = raw === "" ? null : raw;
       if (v !== null && t === "n") { v = Number(raw.replace(",", ".")); if (!Number.isFinite(v)) return E(`${l}: bukan angka`); }
-      if (v !== null && t === "w") v = new Date(`${raw}:00+07:00`).toISOString();
+      if (v !== null && t === "w") v = new Date(`${raw}:00${ofsZona()}`).toISOString();
       if (t === "b") v = raw === "" ? null : raw === "1";
       if (v !== null && ["bhid", "lubang_asal"].includes(k)) v = bakuBH(v);
       if (v !== null && ["rig", "rigmc_id"].includes(k)) v = v.toUpperCase().replace(/\s+/g, " ");
@@ -3106,7 +3128,7 @@ async function ddrView(v) {
     // v.27: DDR yang sudah LENGKAP (ditandatangani) pindah ke Database (sheet Rekap DDR) — daftar ini hanya DDR yang masih DRAF
     const [{ data }, { data: ev0 }] = await Promise.all([sb.from("v_ddr_list").select("id,report_date,shift,rig,bhid,status,driller_name,meter_bor,coring_ddr_m,selisih_ddr_vs_foto_m,bbm_liter,bbm_per_meter,ttd").order("report_date", { ascending: false }).limit(2000),
       sb.from("drill_event").select("captured_at").order("captured_at").limit(1)]); // v.49: semua DDR (draf & sudah TTD) sejak awal proyek
-    const nLengkap = 0, awalEv = ev0?.[0]?.captured_at ? new Date(ev0[0].captured_at).toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" }) : null;
+    const nLengkap = 0, awalEv = ev0?.[0]?.captured_at ? new Date(ev0[0].captured_at).toLocaleDateString("en-CA", { timeZone: TZ }) : null;
     const { data: pb } = (data ?? []).length ? await sb.from("ddr").select("id,created_by").in("id", data.map((d) => d.id)) : { data: [] };
     const pembuat = Object.fromEntries((pb ?? []).map((x) => [x.id, x.created_by]));
     const bisaEdit = (d) => d.status !== "SIGNED" && (["geologist", "verifier", "admin"].includes(me?.role) || pembuat[d.id] === session?.user?.id);
@@ -3337,12 +3359,15 @@ async function printDDR(id, opsi = {}) {
   const w = opsi.w ?? jendelaDok("DDR", "A4");
   const { data: d } = await sb.from("ddr").select("*").eq("id", id).single();
   const { data: sg } = await sb.from("ddr_signature").select("*").eq("ddr_id", id);
-  const [a, b] = shiftWindow(d.report_date, d.shift);
+  // v.165: zona waktu DDR = zona LOKASI rig (koordinat foto terakhir rig tsb.), bukan zona HP yang membuka dokumen
+  const { data: e0 } = await sb.from("drill_event").select("lat,lon").eq("rig", d.rig).not("lat", "is", null).lte("captured_at", `${d.report_date}T23:59:59Z`).order("captured_at", { ascending: false }).limit(1);
+  const zD = zonaKoordinat(e0?.[0]?.lat, e0?.[0]?.lon) ?? TZ;
+  const [a, b] = shiftWindow(d.report_date, d.shift, zD);
   const { data: ev } = await sb.from("v_drill_event_qc").select("*").eq("rig", d.rig).gte("captured_at", a).lt("captured_at", b).order("captured_at");
   const ph = await signedUrls("progress-photos", (ev ?? []).map((e) => e.photo_path)), tt = await signedUrls("signatures", (sg ?? []).map((s) => s.signature_path));
   const RF = await rasioFoto(Object.values(ph), 20000);
-  const S = d.summary ?? {}, T = (x) => (x ? fmtT(x) : "-"), f2 = (x) => (x == null ? "" : Number(x).toFixed(2));
-  const sigBox = (k) => { const s = (sg ?? []).find((x) => x.slot === k); return `<td style="width:33%;vertical-align:top;height:120px"><b>${k === "WELLSITE" ? "WELL SITE" : k === "CLIENT" ? "CLIENT REPRESENTATIVE" : "DRILLER"}</b><br>${s ? `<img src="${tt[s.signature_path] ?? ""}" style="height:60px"><br>${esc(s.signer_name)}<br><small>${T(s.signed_at)} WIB · ${s.method === "CORET" ? (s.ttd_tersimpan ? "TTD tersimpan, dipilih wellsite" : "TTD langsung di HP wellsite") : s.method} · verifikasi server ${T(s.verified_at)}</small>` : "<br><br><i>belum ditandatangani</i>"}</td>`; };
+  const S = d.summary ?? {}, T = (x) => (x ? fmtT(x, zD) : "-"), f2 = (x) => (x == null ? "" : Number(x).toFixed(2));
+  const sigBox = (k) => { const s = (sg ?? []).find((x) => x.slot === k); return `<td style="width:33%;vertical-align:top;height:120px"><b>${k === "WELLSITE" ? "WELL SITE" : k === "CLIENT" ? "CLIENT REPRESENTATIVE" : "DRILLER"}</b><br>${s ? `<img src="${tt[s.signature_path] ?? ""}" style="height:60px"><br>${esc(s.signer_name)}<br><small>${T(s.signed_at)} ${TZL(zD)} · ${s.method === "CORET" ? (s.ttd_tersimpan ? "TTD tersimpan, dipilih wellsite" : "TTD langsung di HP wellsite") : s.method} · verifikasi server ${T(s.verified_at)}</small>` : "<br><br><i>belum ditandatangani</i>"}</td>`; };
   const cor = d.coring ?? [], oh = d.open_hole ?? [], hrs = d.hours ?? [];
   const { data: elog } = await sb.from("ddr_edit_log").select("reason,editor_name,edited_at,status_saat_edit").eq("ddr_id", id).order("edited_at");
   const sumI = (xs) => xs.reduce((s, x) => s + (x.to - x.from), 0), sumC = cor.reduce((s, x) => s + (Number(x.core) || 0), 0);
@@ -3369,8 +3394,8 @@ async function printDDR(id, opsi = {}) {
   <h3>Lampiran: foto aktivitas bergeotag</h3><table><tr><th>Jam</th><th>Kegiatan</th><th>Kedalaman</th><th>Koordinat</th><th>Catatan cek</th></tr>${(ev ?? []).map((e) => `<tr><td>${T(e.captured_at).slice(-8)}</td><td>${esc(EV[e.event_type])}${e.reason ? " · " + esc(e.reason) : ""}</td><td>${e.event_type === "RUN" ? `${e.depth_from}–${e.depth_to} (core ${e.core_length})` : ""}</td><td>${e.lat ? `${e.lat.toFixed(5)}, ${e.lon.toFixed(5)} ±${e.gps_accuracy_m}m` : "-"}</td><td>${esc(e.flags ?? "")}</td></tr>`).join("")}</table>
   ${(() => { const F = (ev ?? []).filter((e) => e.photo_path && ph[e.photo_path]); // v.164: gaya laporan — label (a)(b)… + keterangan Gambar di bawah
     return kisiFoto(F, { url: (e) => ph[e.photo_path], ras: (e) => RF[ph[e.photo_path]], no: 1, judul: `Foto aktivitas bergeotag ${esc(d.rig)} shift ${d.shift === "PAGI" ? "siang" : "malam"} ${esc(d.report_date)}${d.bhid ? ` titik ${esc(d.bhid)}` : ""}`,
-      ket: (e) => `${esc(T(e.captured_at).slice(-8))} ${esc(String(EV[e.event_type] ?? e.event_type).toLowerCase())}${e.reason ? ` (${esc(e.reason)})` : ""}${e.event_type === "RUN" && e.depth_to != null ? `, ${e.depth_from}–${e.depth_to} m (core ${e.core_length ?? "-"} m)` : ""}${e.lat ? `, GPS ${(+e.lat).toFixed(6)}, ${(+e.lon).toFixed(6)}${e.gps_accuracy_m != null ? ` ±${e.gps_accuracy_m} m` : ""}` : ""}` }); })()}
-  <small>Dokumen elektronik database T-Grap · ID ${d.id} · dibuat ${T(d.created_at)} WIB.</small></body></html>`);
+      ket: (e) => `${esc(fmtT(e.captured_at, e.lat != null ? e : zD).slice(-8))} ${esc(TZL(e.lat != null ? e : zD))} ${esc(String(EV[e.event_type] ?? e.event_type).toLowerCase())}${e.reason ? ` (${esc(e.reason)})` : ""}${e.event_type === "RUN" && e.depth_to != null ? `, ${e.depth_from}–${e.depth_to} m (core ${e.core_length ?? "-"} m)` : ""}${e.lat ? `, GPS ${(+e.lat).toFixed(6)}, ${(+e.lon).toFixed(6)}${e.gps_accuracy_m != null ? ` ±${e.gps_accuracy_m} m` : ""}` : ""}` }); })()}
+  <small>Dokumen elektronik database T-Grap · ID ${d.id} · dibuat ${T(d.created_at)} ${TZL(zD)}.</small></body></html>`);
   w.document.close();
 }
 
@@ -3400,7 +3425,7 @@ async function petaDashboard(st, basi = () => false) {
 }
 async function dashView(v) {
   const tok = (dashView.tok = (dashView.tok ?? 0) + 1), basi = () => tok !== dashView.tok || tab !== "dash";   // render lama dibatalkan bila ada render baru
-  const to = todayWIB(), from = new Date(Date.now() - 30 * 864e5).toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
+  const to = todayWIB(), from = new Date(Date.now() - 30 * 864e5).toLocaleDateString("en-CA", { timeZone: TZ });
   const st = JSON.parse(sessionStorage.getItem("dash") || "null") ?? { from, to, rig: "" }; st.rig = bakuRig(st.rig);
   v.innerHTML = `<div class="card dashHead" style="display:flex;align-items:center;gap:14px;background:linear-gradient(120deg,#0d1f18,#12251E 60%,#1b4a37);color:#fff">${logoPT(46)}
     <div style="flex:1"><div style="font:700 11px Arial;letter-spacing:.16em;color:#7CE0B0">PT TERRA GRAPINDO ECO PRIMA</div><div style="font:800 21px Arial">Dashboard eksplorasi nikel laterit</div><div style="font-size:12px;opacity:.75">X-Terra · data dari lapangan, terverifikasi</div></div></div>
@@ -3698,7 +3723,7 @@ function panelFoto(items, tinggi = 210, mulai = 0) {
     <div class="pg"><b>${esc(it.l1)}</b>${it.lat != null ? `<br>${esc(dmsTxt(it.lat, "LU", "LS"))}&nbsp; ${esc(dmsTxt(it.lon, "BT", "BB"))}${it.acc != null ? ` ±${Math.round(it.acc)} m` : ""}${it.ket ? ` · ${esc(it.ket)}` : ""}` : ""}</div></div>`).join("")}</div>`;
 }
 const JENIS_FOTO = { P2H: "pemeriksaan harian rig (P2H) sebelum operasi", MULAI_BOR: "pemboran dimulai", PERBAIKAN: "perbaikan alat di lokasi", TAMBAH_STANG: "penambahan stang bor", SELESAI_BOR: "pemboran selesai (EOH)", FOTO_DRILL_PAD: "lokasi setelah selesai, lubang diamankan dan diberi patok", FOTO_PATOK: "patok titik bor", RUN: "core hasil run", LAINNYA: "kegiatan di lokasi", MASUK: "kru tiba di lokasi", KELUAR: "kru meninggalkan lokasi (akhir shift)", PINDAH_TITIK: "pindah titik (rig dibongkar dan dipindahkan)" };
-const tglJam = (t) => { try { const d = new Date(t); return d.toLocaleDateString("id-ID", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Asia/Jakarta" }) + " " + d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }) + " WIB"; } catch { return ""; } };
+const tglJam = (t, z) => { try { const d = new Date(t), zz = zonaDari(z); return d.toLocaleDateString("id-ID", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: zz }) + " " + d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: zz }) + " " + TZL(zz); } catch { return ""; } };
 // v.146: unduh laporan sebagai Word (.docx) — dibuat langsung di HP/browser dari laporan yang sama (grafik & panel foto dijadikan gambar,
 // teks, judul, tabel dan keterangan tetap bisa disunting; daftar isi/tabel/gambar/lampiran berupa field Word yang diperbarui saat dibuka).
 async function laporanWord(st, kabar = () => {}) {
@@ -3945,7 +3970,7 @@ async function fotoDokumentasi(st, LB) {
     g.foto.sort((p, q) => String(p.captured_at).localeCompare(String(q.captured_at))); }
   const grup2 = grup.filter((g) => g.foto.length);
   const U = await signedUrls("progress-photos", grup2.flatMap((g) => g.foto.map((x) => x.photo_path)));
-  const tglP = (t) => new Date(t).toLocaleDateString("id-ID", { day: "numeric", month: "long", timeZone: "Asia/Jakarta" });
+  const tglP = (t) => new Date(t).toLocaleDateString("id-ID", { day: "numeric", month: "long", timeZone: TZ });
   return grup2.map((g) => { const n = {}; for (const x of g.xs) n[x.event_type] = (n[x.event_type] ?? 0) + 1;
     const lub = [...new Set(g.xs.map((x) => x.bhid).filter(Boolean))].sort(), rig = [...new Set(g.xs.map((x) => x.rig).filter(Boolean))].sort();
     const D = g.xs.length ? `pada ${lub.length ? `${lub.length} lubang (${lub.join(", ")})` : `${rig.join(" dan ")}`} antara ${tglP(g.xs[0].captured_at)} dan ${tglP(g.xs.at(-1).captured_at)}` : "pada periode laporan";
@@ -4033,7 +4058,7 @@ const SINGKATAN = [["APD", "Alat pelindung diri"], ["BA", "Berita acara"], ["BAS
   ["IUP", "Izin Usaha Pertambangan"], ["K3", "Keselamatan dan kesehatan kerja"], ["L", "Limonit, zona laterit kaya oksida besi"], ["Loss", "Panjang core yang tidak terambil dalam satu run"], ["MD", "Jenis unit bor yang digunakan"], ["P2H", "Pemeriksaan harian sebelum operasi rig"],
   ["QA/QC", "Quality assurance / quality control, pengendalian mutu data"], ["Recovery", "Perbandingan panjang core terambil terhadap panjang pemboran (%)"], ["Redrill", "Lubang bor ulang di lokasi yang sama (akhiran R)"], ["Run", "Satu kali penurunan dan pengangkatan core barrel"],
   ["S", "Saprolit, batuan lapuk yang masih memperlihatkan tekstur batuan asal"], ["SIGAP", "Sistem informasi geospasial kawasan hutan Kementerian Kehutanan"], ["SOW", "Scope of Work, lingkup pekerjaan"], ["STB", "Stop bor sebelum EOH karena kondisi lubang atau teknis"],
-  ["SW", "Swelling, core mengembang sehingga recovery > 100 %"], ["TP", "Top soil, tanah penutup"], ["UTM", "Universal Transverse Mercator"], ["WIB", "Waktu Indonesia Barat"], ["WIUP", "Wilayah Izin Usaha Pertambangan"], ["X-Terra", "Aplikasi pencatatan data lapangan pemboran T-Grap"]];
+  ["SW", "Swelling, core mengembang sehingga recovery > 100 %"], ["TP", "Top soil, tanah penutup"], ["UTM", "Universal Transverse Mercator"], ["WIB", "Waktu Indonesia Barat"], ["WITA", "Waktu Indonesia Tengah"], ["WIT", "Waktu Indonesia Timur"], ["WIUP", "Wilayah Izin Usaha Pertambangan"], ["X-Terra", "Aplikasi pencatatan data lapangan pemboran T-Grap"]];
 const tanpaLengkapi = (t) => String(t ?? "").replace(/\s*\[(lengkapi|sesuaikan)[^\]]*\]/gi, "").trim();
 const kalimat = (t, n = 2) => (tanpaLengkapi(t).match(/[^.!?]+[.!?]+/g) ?? [tanpaLengkapi(t)]).slice(0, n).join(" ").trim();
 function cssLaporanAkhir(PJ, N, W) {
@@ -5980,7 +6005,7 @@ async function aksesKlien(box) {
   }));
 }
 async function klienView(v) {
-  const to = todayWIB(), from = new Date(Date.now() - 30 * 864e5).toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
+  const to = todayWIB(), from = new Date(Date.now() - 30 * 864e5).toLocaleDateString("en-CA", { timeZone: TZ });
   const st = JSON.parse(sessionStorage.getItem("klien") || "null") ?? { from, to, rig: "" }; st.rig = bakuRig(st.rig);
   v.innerHTML = `<div class="card"><h2>Laporan rig</h2><p class="muted">Rekap operasional rig yang dibuka untuk akun Anda. Data masuk dari aplikasi lapangan (foto bergeotag, P2H, DDR bertanda tangan).</p>
     <div class="row" style="flex-wrap:wrap;align-items:flex-end"><div><label>Dari</label><input id="f" type="date" value="${st.from}"></div><div><label>Sampai</label><input id="t" type="date" value="${st.to}"></div>
@@ -6013,7 +6038,7 @@ async function klienView(v) {
       const flat = (rows) => (rows ?? []).map((r) => { const o = { ...r }; delete o.data; delete o.related; for (const c in o) if (o[c] && typeof o[c] === "object") o[c] = Array.isArray(o[c]) && o[c].every((x) => typeof x !== "object") ? o[c].join("; ") : JSON.stringify(o[c]); return o; });
       const src = [["Kinerja rig harian", "v_dash_rig_day", "tanggal"], ["Progres harian bor", "v_drill_progress_daily", "tanggal"], ["DDR", "v_ddr_list", "report_date"], ["Distribusi jam DDR", "v_ddr_hours", "tanggal"], ["Aktivitas bor", "v_drill_event_qc", "captured_at"], ["P2H", "p2h_check", "captured_at"]];
       for (const [nm, vw, col] of src) {
-        const out = []; for (let i = 0; ; i += 1000) { let q = sb.from(vw).select("*"); q = col === "captured_at" ? q.gte(col, `${st.from}T00:00:00+07:00`).lte(col, `${st.to}T23:59:59+07:00`) : q.gte(col, st.from).lte(col, st.to); if (st.rig) q = q.eq("rig", st.rig);
+        const out = []; for (let i = 0; ; i += 1000) { let q = sb.from(vw).select("*"); q = col === "captured_at" ? q.gte(col, `${st.from}T00:00:00${ofsZona()}`).lte(col, `${st.to}T23:59:59${ofsZona()}`) : q.gte(col, st.from).lte(col, st.to); if (st.rig) q = q.eq("rig", st.rig);
           const { data, error: e } = await q.order(col).range(i, i + 999); if (e) throw e; out.push(...data); if (data.length < 1000) break; }
         X.utils.book_append_sheet(wb, out.length ? X.utils.json_to_sheet(flat(tanpaBBM(out))) : X.utils.aoa_to_sheet([["(kosong)"]]), nm);
       }
@@ -6532,11 +6557,11 @@ function hapusKiriman(items) {
 const SUB_MASUK = [["p2h", "🛠 P2H", (j) => j === "P2H"], ["progres", "📷 Foto aktivitas / progres bor", (j) => j === "PROGRES"], ["ddr", "📋 DDR & TTD", (j) => /^(DDR|TTD DDR|ARSIP DDR)$/.test(j)],
   ["logging", "📝 Form Logging", (j) => j === "FORM LOGGING"], ["core", "🪨 Foto core", (j) => j === "FOTO CORE"], ["arsip", "🗂 Arsip formulir lain", (j) => j.startsWith("ARSIP")], ["lain", "📦 Lainnya", () => true]];
 async function dataMasuk(box, dari, sampai, ops, PJ, fp) {
-  const { data, error } = await sb.from("v_upload_item").select("*").gte("waktu", `${dari}T00:00:00+07:00`).lte("waktu", `${sampai}T23:59:59+07:00`).order("waktu", { ascending: false }).limit(3000);
+  const { data, error } = await sb.from("v_upload_item").select("*").gte("waktu", `${dari}T00:00:00${ofsZona()}`).lte("waktu", `${sampai}T23:59:59${ofsZona()}`).order("waktu", { ascending: false }).limit(3000);
   if (error) return (box.innerHTML = `<p class="err">${esc(error.message)}</p>`);
   const { data: AU } = await sb.from("app_user").select("user_id,full_name").limit(1000);
   const NM = { ...Object.fromEntries((AU ?? []).map((u) => [u.user_id, u.full_name])), ...Object.fromEntries(ops.filter((o) => o.nama).map((o) => [o.user_id, o.nama])) }, D = (data ?? []).filter((r) => !PJ || PJ[r.user_id] === fp);
-  const tglWIB = (w) => new Date(w).toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" }), byDay = {};
+  const tglWIB = (w) => new Date(w).toLocaleDateString("en-CA", { timeZone: TZ }), byDay = {};
   for (const r of D) (byDay[tglWIB(r.waktu)] ??= []).push(r);
   const buka = JSON.parse(sessionStorage.getItem("dmFolder") || "[]"), sub = (j) => SUB_MASUK.find(([, , f]) => f(String(j ?? "")))[0];
   const item = (r) => `<li style="flex-wrap:wrap"><span style="flex:1;min-width:200px">${esc(fmtT(r.waktu).slice(-8))} · <b>${esc(NM[r.user_id] ?? "-")}</b> · ${esc(r.jenis)} ${esc(r.rig ?? "")} ${esc(r.bhid ?? "")}${r.status ? ` <span class="pill ${esc(r.status)}">${esc(r.status)}</span>` : ""}${r.ket ? `<br><span class="muted">${esc(r.ket)}</span>` : ""}</span>${r.photo_path && r.bucket ? `<button class="sec" data-b="${esc(r.bucket)}" data-p="${esc(r.photo_path)}" style="flex:0">Lihat</button>` : /^(DDR|TTD DDR)$/.test(r.jenis) && r.ref_id ? `<button class="sec" data-ddr="${esc(r.ref_id)}" style="flex:0">DDR</button>` : ""}</li>`;
@@ -6564,10 +6589,10 @@ async function folderView(v, uid, nama) {
     <div class="card" id="fl">Memuat…</div>`;
   $("#bk").onclick = () => rekapView(v);
   const load = async () => {
-    let q = sb.from("v_aktivitas_operator").select("*").eq("user_id", uid).gte("waktu", `${$("#ff").value}T00:00:00+07:00`).lte("waktu", `${$("#ft").value}T23:59:59+07:00`).order("waktu", { ascending: false }).limit(1000);
+    let q = sb.from("v_aktivitas_operator").select("*").eq("user_id", uid).gte("waktu", `${$("#ff").value}T00:00:00${ofsZona()}`).lte("waktu", `${$("#ft").value}T23:59:59${ofsZona()}`).order("waktu", { ascending: false }).limit(1000);
     if ($("#fj").value) q = q.eq("jenis", $("#fj").value);
     const { data, error } = await q; if (error) return ($("#fl").innerHTML = `<p class="err">${esc(error.message)}</p>`);
-    const byDay = {}; for (const r of data ?? []) (byDay[new Date(r.waktu).toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" })] ??= []).push(r);
+    const byDay = {}; for (const r of data ?? []) (byDay[new Date(r.waktu).toLocaleDateString("en-CA", { timeZone: TZ })] ??= []).push(r);
     const bukaOF = JSON.parse(sessionStorage.getItem("ofFolder") || "[]");
     const tot = Object.entries((data ?? []).reduce((m, r) => ((m[r.jenis] = (m[r.jenis] ?? 0) + 1), m), {}));
     $("#fl").innerHTML = `<p><b>${(data ?? []).length}</b> kiriman · ${tot.map(([k, n]) => `${esc(k)} ${n}`).join(" · ") || "-"}</p>` + (Object.keys(byDay).sort().reverse().map((d, i) => { const rs = byDay[d], k = `${uid}|${d}`;
@@ -7715,7 +7740,7 @@ async function dbView(v) {
       aoa.push([], ["Tebal zona per lubang", "Limonit (m)", "Saprolit (m)", "Conto", "Recovery %"]);
       for (const h of got.lubang.filter((h) => h.jumlah_conto > 0)) aoa.push([h.bhid, h.tebal_limonit, h.tebal_saprolit, h.jumlah_conto, h.recovery_pct]);
       X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(aoa), "Dashboard");
-      X.writeFile(wb, `T-Grap_Database_${tag()}.xlsx`); $("#info").textContent = isClient() ? "Excel diunduh (sheet terakhir = Dashboard)." : "Excel diunduh (semua tabel termasuk Marking koordinat, Rekap operator & Status Form Logging; sheet terakhir = Dashboard). Salinan Excel otomatis tiap malam 20.47 WIB ada di Google Drive: TGEP Drill Log / 03 Ekspor Database Harian; file foto & scan di 04 File Database.";
+      X.writeFile(wb, `T-Grap_Database_${tag()}.xlsx`); $("#info").textContent = isClient() ? "Excel diunduh (sheet terakhir = Dashboard)." : "Excel diunduh (semua tabel termasuk Marking koordinat, Rekap operator & Status Form Logging; sheet terakhir = Dashboard). Salinan Excel otomatis tiap malam 20.47 WIB (21.47 WITA) ada di Google Drive: TGEP Drill Log / 03 Ekspor Database Harian; file foto & scan di 04 File Database.";
     } catch (e) { $("#info").textContent = e.message; }
   };
   show(st.page || 0);
@@ -8139,7 +8164,7 @@ async function keuExcel(rows, o) {
   const hijau = { type: "pattern", pattern: "solid", fgColor: { argb: "FF12251E" } }, garis = { top: { style: "thin", color: { argb: "FFBFC8C2" } }, left: { style: "thin", color: { argb: "FFBFC8C2" } }, bottom: { style: "thin", color: { argb: "FFBFC8C2" } }, right: { style: "thin", color: { argb: "FFBFC8C2" } } };
   L.columns = [6, 12, 40, 32, 24, 24, 11, 18, 9, 16, 16, 17, 15, 16, 22].map((w) => ({ width: w }));
   L.mergeCells("A1:O1"); L.getCell("A1").value = "LAPORAN PENGGUNAAN UANG LAPANGAN"; L.getCell("A1").font = { bold: true, size: 14 };
-  L.getCell("A2").value = `Proyek: ${pjNama}`; L.getCell("A3").value = `Periode: ${o.dari} s.d. ${o.sampai}`; L.getCell("A4").value = `Dibuat: ${new Date().toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })} oleh ${me?.full_name ?? ""} (X-Terra)`;
+  L.getCell("A2").value = `Proyek: ${pjNama}`; L.getCell("A3").value = `Periode: ${o.dari} s.d. ${o.sampai}`; L.getCell("A4").value = `Dibuat: ${new Date().toLocaleString("id-ID", { timeZone: TZ })} oleh ${me?.full_name ?? ""} (X-Terra)`;
   const H = ["No", "Tanggal", "Uraian", "Keterangan", "Kategori", "Toko / penerima / pengirim", "Cara bayar", "No. nota / ref", "Rig", "Masuk (Rp)", "Keluar (Rp)", "Saldo (Rp)", "Status", "Bukti (lembar Bukti)", "File asli (Google Drive)"];
   const hr = L.getRow(6); H.forEach((t, i) => { const c = hr.getCell(i + 1); c.value = t; c.font = { bold: true, color: { argb: "FFFFFFFF" } }; c.fill = hijau; c.alignment = { vertical: "middle", horizontal: "center", wrapText: true }; c.border = garis; }); hr.height = 30;
   const r0 = 7; L.getRow(r0).values = ["", "", "Saldo awal periode", "", "", "", "", "", "", "", "", o.saldoAwal]; L.getRow(r0).font = { italic: true };
@@ -8184,7 +8209,7 @@ async function keuExcel(rows, o) {
   for (const k of kats) { rk++; L.getCell(`C${rk}`).value = k; L.getCell(`K${rk}`).value = { formula: `SUMIF(E${r0 + 1}:E${rt - 1},C${rk},K${r0 + 1}:K${rt - 1})` }; L.getCell(`K${rk}`).numFmt = "#,##0"; }
   L.autoFilter = { from: "A6", to: `O${rt - 1}` };
   o.onProg?.("Menyimpan Excel…");
-  const buf = await wb.xlsx.writeBuffer(), stamp = new Date().toLocaleString("sv-SE", { timeZone: "Asia/Jakarta" }).replace(/[-: ]/g, "").slice(0, 12);
+  const buf = await wb.xlsx.writeBuffer(), stamp = new Date().toLocaleString("sv-SE", { timeZone: TZ }).replace(/[-: ]/g, "").slice(0, 12);
   return { blob: new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), nama: `Rekap_Keuangan_${o.proj}_${o.dari}_sd_${o.sampai}_${stamp}.xlsx`, adaBukti: adaB.length };
 }
 
@@ -8491,7 +8516,7 @@ async function baView(v) {
     const n = ddrB.filter((x) => rg.has(x.rig) && x.bhid && x.bhid !== b && String(x.tanggal) > t).sort((x, y) => String(x.tanggal).localeCompare(String(y.tanggal)))[0]; return n ? { stop: t, ke: n.bhid } : null; };
   const selesai = (b) => !!akhir(b) || !!(H ?? []).find((h) => h.bhid === b && h.stop_date) || !!pindah(b);
   $("#baB").innerHTML = bhs.filter((b) => !RDR[b]).map((b) => `<option value="${esc(b)}">${esc(b)}${selesai(b) ? " — selesai" : " — belum tercatat selesai"}</option>`).join("") || `<option value="">Belum ada titik</option>`; // v.89: lubang lama yang sudah di-redrill tidak ditawarkan
-  const d0 = new Date(Date.now() - 6 * 864e5).toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" }); $("#baF").value = d0;
+  const d0 = new Date(Date.now() - 6 * 864e5).toLocaleDateString("en-CA", { timeZone: TZ }); $("#baF").value = d0;
   const ringkas = (b) => { const xs = ddrB.filter((x) => x.bhid === b), h = (H ?? []).find((y) => y.bhid === b) ?? {}, g = (LG ?? []).find((y) => y.bhid === b) ?? {}, e = akhir(b);
     const cor = xs.filter((x) => x.jenis === "CORING"), mC = cor.reduce((s, x) => s + +x.meter, 0), mO = xs.filter((x) => x.jenis !== "CORING").reduce((s, x) => s + +x.meter, 0), cc = cor.filter((x) => x.core_m != null);
     const dalam = Math.max(0, ...xs.map((x) => +x.sampai_m), +(e?.depth_to ?? 0), +(h.eoh ?? 0));
@@ -8833,7 +8858,7 @@ async function cetakBA(id, opsi = {}) {
     let kerja = pilih(ada(kerja0), 12);
     for (let n = Math.min(12, ada(kerja0).length); n >= Math.min(6, ada(kerja0).length); n--) { const k = pilih(ada(kerja0), n); if (pas([...ada(selesai), ...k, ...ada(patok)])) { kerja = k; break; } }
     const KAT = (e) => (patok.includes(e) ? "patok titik" : selesai.includes(e) ? "drill pad / selesai bor" : "aktivitas pemboran");
-    const ketE = (e) => `${esc(KAT(e))}: ${esc(String(EV[e.event_type] ?? e.event_type).toLowerCase())}${e.reason ? ` (${esc(e.reason)})` : ""}, ${esc(fmtT(new Date(e.captured_at)))}${e.depth_to != null ? `, kedalaman ${d2(e.depth_from)}–${d2(e.depth_to)} m` : ""}${e.lat != null ? `, GPS ${(+e.lat).toFixed(6)}, ${(+e.lon).toFixed(6)}${e.gps_accuracy_m != null ? ` ±${fmtD(e.gps_accuracy_m)} m` : ""}` : ""}`;
+    const ketE = (e) => `${esc(KAT(e))}: ${esc(String(EV[e.event_type] ?? e.event_type).toLowerCase())}${e.reason ? ` (${esc(e.reason)})` : ""}, ${esc(fmtT(e.captured_at, e))} ${TZL(e)}${e.depth_to != null ? `, kedalaman ${d2(e.depth_from)}–${d2(e.depth_to)} m` : ""}${e.lat != null ? `, GPS ${(+e.lat).toFixed(6)}, ${(+e.lon).toFixed(6)}${e.gps_accuracy_m != null ? ` ±${fmtD(e.gps_accuracy_m)} m` : ""}` : ""}`;
     const ketC = (c) => `kotak ${esc(c.box_no ?? "")} foto ${esc(String(c.photo_type ?? "").toLowerCase())}, ${d2(c.depth_from)}–${d2(c.depth_to)} m${urlC(c) ? "" : " (di Google Drive)"}`;
     let nG = 0;
     const gambar = (judul, xs, o, kosong) => (xs.length ? `<h3>${judul}</h3>${kisiFoto(xs, { ...o, no: `${no ? no + "." : ""}${++nG}`, judul: `${judul.replace(/^[A-Z]\.\s*/, "")} titik ${esc(bh)}` })}` : `<h3>${judul}</h3><p class="m">${kosong}</p>`);
@@ -8920,7 +8945,7 @@ async function panelDdrLogging(el, pilih) {
     sb.from("v_ddr_baris").select("tanggal,rig,bhid,dari_m,sampai_m,meter").limit(10000),
     sb.from("sample").select("bhid,depth_from,depth_to").limit(20000)]);
   if (e1 || e2) return (el.innerHTML = `<p class="err">${esc((e1 ?? e2).message)}</p>`);
-  const hari = todayWIB(), kemarin = new Date(Date.now() - 864e5).toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
+  const hari = todayWIB(), kemarin = new Date(Date.now() - 864e5).toLocaleDateString("en-CA", { timeZone: TZ });
   const logBH = {}; for (const s of S ?? []) (logBH[s.bhid] ??= []).push([+s.depth_from, +s.depth_to]);
   for (const k in logBH) { const xs = logBH[k].sort((a, b) => a[0] - b[0]), m = []; for (const x of xs) { const t = m.at(-1); if (t && x[0] <= t[1] + 0.05) t[1] = Math.max(t[1], x[1]); else m.push([...x]); } logBH[k] = m; }
   const tertutup = (b, f, t) => { let n = 0; for (const [a, z] of logBH[b] ?? []) n += Math.max(0, Math.min(t, z) - Math.max(f, a)); return n; };
