@@ -404,7 +404,7 @@ async function antreanModal() {
       if (H[k] && H[k].box === it.box_no) { H[k] = { box: Math.max(0, (it.box_no ?? 1) - 1), to: Number(it.depth_from) || 0 }; localStorage.setItem("coreHist", JSON.stringify(H)); } }
     await qDel(it.client_uuid); m.remove(); antreanModal(); cekAntreLama(); if (typeof render === "function") render(); }));
 }
-const APP_VERSION = "2026-12-04.162";
+const APP_VERSION = "2026-12-06.163";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -3292,14 +3292,19 @@ function jendelaDok(judul, ukuran = "A4") {
   const isi = L.querySelector("[data-isi]"), host = document.createElement("div"); let buf = "";
   const tutup = () => { L.remove(); pr.remove(); document.body.style.overflow = ""; };
   L.querySelector("[data-tutup]").onclick = tutup;
-  L.querySelector("[data-cetak]").onclick = () => print();
+  // v.163: tunggu semua foto (resolusi penuh) selesai dimuat sebelum dialog Simpan PDF, agar tidak ada foto kosong/buram di PDF
+  L.querySelector("[data-cetak]").onclick = async () => { const b = L.querySelector("[data-cetak]"), t0 = b.textContent;
+    const imgs = [...(host.shadowRoot ?? host).querySelectorAll("img")].filter((i) => i.src && !i.complete);
+    if (imgs.length) { b.disabled = true; b.textContent = `Memuat ${imgs.length} foto…`;
+      await Promise.all(imgs.map((i) => new Promise((r) => { i.onload = i.onerror = r; setTimeout(r, 60000); }))); b.disabled = false; b.textContent = t0; }
+    print(); };
   const tampil = () => { pasangDok(isi, host, buf, ukuran);
     if (window._lapDL) { const b = L.querySelector("[data-xl]"); b.style.display = ""; b.onclick = () => window._lapDL(); } };
   return { document: { open() { buf = ""; }, write(h) { buf += h; }, close() { tampil(); }, get body() { return { set innerHTML(h) { buf = `<html><body>${h}</body></html>`; tampil(); } }; } }, close: tutup };
 }
 // v.141: rasio lebar/tinggi foto (untuk memisahkan foto landscape & portrait agar susunan foto rapi)
-async function rasioFoto(urls) {
-  const R = {}; await Promise.all([...new Set(urls.filter(Boolean))].map((u) => new Promise((ok) => { const im = new Image(), t = setTimeout(() => ok(), 8000);
+async function rasioFoto(urls, batas = 8000) {
+  const R = {}; await Promise.all([...new Set(urls.filter(Boolean))].map((u) => new Promise((ok) => { const im = new Image(), t = setTimeout(() => ok(), batas);
     im.onload = () => { clearTimeout(t); if (im.naturalHeight) R[u] = im.naturalWidth / im.naturalHeight; ok(); }; im.onerror = () => { clearTimeout(t); ok(); }; im.src = u; })));
   return R; }
 const potret = (R, u) => R[u] != null && R[u] < 0.95;
@@ -8800,10 +8805,16 @@ async function cetakBA(id, opsi = {}) {
     const [u, uc] = await Promise.all([signedUrls("progress-photos", [...patok, ...selesai, ...kerja].map((e) => e.photo_path)), signedUrls("core-photos", C.flatMap((c) => [c.preview_path, c.photo_path]))]);
     const d2 = (x) => (x == null ? "" : fmtD(x));
     const fe = (e) => `<figure><img src="${u[e.photo_path] ?? ""}" alt=""><figcaption>${esc(EV[e.event_type] ?? e.event_type)} · ${esc(fmtT(new Date(e.captured_at)))}${e.depth_to != null ? ` · ${d2(e.depth_from)}–${d2(e.depth_to)} m` : ""}${e.reason ? " · " + esc(e.reason) : ""}${e.lat != null ? ` · GPS ${(+e.lat).toFixed(6)}, ${(+e.lon).toFixed(6)}${e.gps_accuracy_m != null ? ` ±${fmtD(e.gps_accuracy_m)} m` : ""}` : ""}${u[e.photo_path] ? "" : " · <i>(foto sudah dipindah ke Google Drive)</i>"}</figcaption></figure>`;
-    const fc = (c) => { const x = uc[c.preview_path] ?? uc[c.photo_path]; return `<figure><img src="${x ?? ""}" alt="" style="object-fit:contain;background:#f2f2f2"><figcaption>Kotak ${esc(c.box_no ?? "")} · ${esc(c.photo_type ?? "")} · ${d2(c.depth_from)}–${d2(c.depth_to)} m${x ? "" : " · <i>(di Google Drive)</i>"}</figcaption></figure>`; };
-    const RF = await rasioFoto([...Object.values(u), ...Object.values(uc)]), urlE = (e) => u[e.photo_path], urlC = (c) => uc[c.preview_path] ?? uc[c.photo_path];
-    const bag = (judul, xs, f, kosong) => { const uf = f === fc ? urlC : urlE;
-      return `<h3>${judul}</h3>${xs.length ? barisFoto(xs, (x) => RF[uf(x)], 2.7)((x, r) => f(x).replace("<img ", `<img style="aspect-ratio:${r.toFixed(3)}" `)) : `<p class="m">${kosong}</p>`}`; };
+    // v.163: foto core box di lampiran = file ASLI resolusi penuh (bukan preview 1600 px) dan TIDAK dipotong (object-fit:contain, rasio asli)
+    const fc = (c) => { const x = uc[c.photo_path] ?? uc[c.preview_path]; return `<figure><img src="${x ?? ""}" alt="" style="object-fit:contain;object-position:50% 50%;background:#f2f2f2"><figcaption>Kotak ${esc(c.box_no ?? "")} · ${esc(c.photo_type ?? "")} · ${d2(c.depth_from)}–${d2(c.depth_to)} m${x ? "" : " · <i>(di Google Drive)</i>"}</figcaption></figure>`; };
+    // v.163: rasio diukur dari PREVIEW saja (kecil, cepat) — dulu file asli ikut diunduh sekaligus sehingga pengukuran sering habis waktu,
+    // rasio jatuh ke 4:3 dan foto core terpotong (object-fit:cover + atribut style ganda membuang object-fit:contain).
+    const RF = await rasioFoto([...Object.values(u), ...C.map((c) => uc[c.preview_path] ?? uc[c.photo_path])], 20000), urlE = (e) => u[e.photo_path], urlC = (c) => uc[c.preview_path] ?? uc[c.photo_path];
+    const bag = (judul, xs, f, kosong) => { const core = f === fc, uf = core ? urlC : urlE;
+      return `<h3>${judul}</h3>${xs.length ? barisFoto(xs, (x) => RF[uf(x)], 2.7)((x, r) => { const asli = RF[uf(x)];
+        // core: rasio ASLI (tanpa batas) + contain → utuh; rasio tak terukur → tinggi otomatis (tidak dipaksa 4:3)
+        const ar = core ? (asli ? `aspect-ratio:${asli.toFixed(4)};` : "height:auto;") : asli ? `aspect-ratio:${r.toFixed(3)};` : "height:auto;";
+        return f(x).replace(/<img ([^>]*?)style="/, `<img $1style="${ar}`).replace(/<img (?![^>]*style=)/, `<img style="${ar}" `); }) : `<p class="m">${kosong}</p>`}`; };
     return `<section class="alir lamp"><h2>LAMPIRAN${no ? " " + no : ""} — DOKUMENTASI TITIK ${esc(bh)}</h2><div class="no">Nomor BA: ${esc(r.nomor ?? "")}</div>
       ${bag("A. Foto drill pad / selesai bor", selesai, fe, "Foto drill pad / selesai bor belum ada di aplikasi.")}${bag("B. Foto aktivitas pemboran", kerja, fe, "Foto aktivitas belum ada di aplikasi.")}
       ${bag("C. Foto patok", patok, fe, "Foto patok belum ada di aplikasi.")}${bag(`D. Foto core box (${C.length})`, C, fc, "Foto core box belum ada di aplikasi.")}</section>`; };
