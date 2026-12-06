@@ -3349,7 +3349,7 @@ function barisFotoBaris(xs, rasio, cap, o = {}) {
   return rows; }
 // v.164: kisi foto GAYA LAPORAN (dipakai BA & DDR) — baris rata kiri-kanan tanpa ruang kosong, label (a)(b)… di pojok foto,
 // keterangan "Gambar n" di bawah kumpulan foto. o: { url, ras, ket, judul, no, cap, min, maks, utuh }
-const CSS_KISI = `.fk{position:relative;margin:0;break-inside:avoid;page-break-inside:avoid} .fk img{width:100%;height:auto;display:block;border:1px solid #bbb}
+const CSS_KISI = `.fkb{break-inside:avoid;page-break-inside:avoid} .fk{position:relative;margin:0;break-inside:avoid;page-break-inside:avoid} .fk img{width:100%;height:auto;display:block;border:1px solid #bbb}
   .fkl{position:absolute;left:4px;top:4px;background:#fff;color:#000;font:700 10.5px Arial,sans-serif;padding:0 4px;border:1px solid #888;line-height:1.4}
   .fkg{font-size:10.5px;line-height:1.4;text-align:justify;margin:2px 0 10px} .fkg i{font-style:italic;font-weight:bold}`;
 const hurufFoto = (i) => (i < 26 ? String.fromCharCode(97 + i) : String.fromCharCode(97 + Math.floor(i / 26) - 1) + String.fromCharCode(97 + (i % 26)));
@@ -3359,7 +3359,11 @@ function kisiFoto(xs, o) {
   const kisi = barisFoto(xs, o.ras, cap, "fr", op)((x, r) => { const asli = o.ras(x);
     const gaya = o.utuh ? `aspect-ratio:${(asli ?? r).toFixed(4)};object-fit:contain;background:#f2f2f2` : `aspect-ratio:${r.toFixed(4)};object-fit:cover;object-position:50% 50%`;
     return `<figure class="fk"><img src="${o.url(x) ?? ""}" alt="" style="${gaya}"><span class="fkl">(${hurufFoto(idx.get(x))})</span></figure>`; });
-  return `${kisi}<p class="fkg"><i>Gambar ${o.no ?? ""}</i>&nbsp; ${o.judul}: ${xs.map((x, i) => `(${hurufFoto(i)}) ${o.ket(x)}`).join("; ")}.</p>`; }
+  const kg = `<p class="fkg"><i>Gambar ${o.no ?? ""}</i>&nbsp; ${o.judul}: ${xs.map((x, i) => `(${hurufFoto(i)}) ${o.ket(x)}`).join("; ")}.</p>`;
+  // v.166: baris foto TERAKHIR + keterangan dibungkus satu blok (tidak boleh terpisah halaman) — keterangan tidak lagi menyeberang
+  // sendirian ke halaman berikutnya; bila tidak muat, baris foto terakhir ikut pindah bersama keterangannya.
+  const j = kisi.lastIndexOf('<div class="fr">');
+  return j < 0 ? kisi + kg : `${kisi.slice(0, j)}<div class="fkb">${kisi.slice(j)}${kg}</div>`; }
 async function printDDR(id, opsi = {}) {
   const w = opsi.w ?? jendelaDok("DDR", "A4");
   const { data: d } = await sb.from("ddr").select("*").eq("id", id).single();
