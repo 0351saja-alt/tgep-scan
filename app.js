@@ -431,7 +431,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-06.169";
+const APP_VERSION = "2026-12-06.170";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -5220,11 +5220,16 @@ function panelHarian(dayRows) {
 }
 // ---------- grafik SVG untuk slide performa rig ----------
 function barH(rows, o = {}) { // rows: [{label, v, c, sub}]
-  const W = o.w ?? 560, rh = o.rh ?? 26, H = Math.max(40, rows.length * rh + 14), mx = o.max ?? Math.max(1e-9, ...rows.map((r) => +r.v || 0)), L = o.lw ?? 120;
+  // v.170: tidak tumpang tindih — skala mengikuti nilai tertinggi (swelling > 100 %), kolom angka & keterangan punya ruang tetap
+  const W = o.w ?? 560, rh = o.rh ?? 26, H = Math.max(40, rows.length * rh + 14), L = o.lw ?? 120;
   if (!rows.length) return `<svg viewBox="0 0 ${W} 50" width="100%"><text x="${W / 2}" y="30" font-size="13" text-anchor="middle" fill="#6b7a72">belum ada data</text></svg>`;
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="font-family:Arial,sans-serif;max-height:${o.maxH ?? 999}px">${rows.map((r, i) => { const w = ((W - L - (rows.some((x) => x.sub) ? 175 : 80)) * (+r.v || 0)) / mx, y = 6 + i * rh;
+  const mx = Math.max(o.max ?? 0, 1e-9, ...rows.map((r) => +r.v || 0)), adaSub = rows.some((x) => x.sub);
+  const fsS = 10.5, subW = adaSub ? Math.min(W * 0.42, 8 + Math.max(...rows.map((r) => String(r.sub ?? "").length)) * fsS * 0.53) : 0;
+  const valW = 8 + Math.max(...rows.map((r) => String(r.t ?? r.v).length)) * 7.2, BW = Math.max(30, W - L - valW - subW - 6);
+  const gar = o.max && mx > o.max ? `<line x1="${L + (BW * o.max) / mx}" x2="${L + (BW * o.max) / mx}" y1="2" y2="${H - 6}" stroke="#9aa8a0" stroke-dasharray="3 3"/>` : "";
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="font-family:Arial,sans-serif;max-height:${o.maxH ?? 999}px">${gar}${rows.map((r, i) => { const w = (BW * Math.max(0, +r.v || 0)) / mx, y = 6 + i * rh;
     return `<text x="${L - 6}" y="${y + rh / 2 + 4}" font-size="12" text-anchor="end">${esc(r.label)}</text><rect x="${L}" y="${y + 3}" width="${Math.max(1, w)}" height="${rh - 8}" rx="4" fill="${r.c ?? "#1E9E69"}"/>
-      <text x="${L + w + 6}" y="${y + rh / 2 + 4}" font-size="12" font-weight="700">${esc(r.t ?? String(r.v))}</text>${r.sub ? `<text x="${W - 2}" y="${y + rh / 2 + 4}" font-size="10.5" text-anchor="end" fill="#6b7a72">${esc(r.sub)}</text>` : ""}`; }).join("")}</svg>`;
+      <text x="${L + w + 5}" y="${y + rh / 2 + 4}" font-size="12" font-weight="700">${esc(r.t ?? String(r.v))}</text>${r.sub ? `<text x="${W - 2}" y="${y + rh / 2 + 4}" font-size="${fsS}" text-anchor="end" fill="#6b7a72"${String(r.sub).length * fsS * 0.53 > subW - 4 ? ` textLength="${(subW - 4).toFixed(0)}" lengthAdjust="spacingAndGlyphs"` : ""}>${esc(r.sub)}</text>` : ""}`; }).join("")}</svg>`;
 }
 function stackH(rows, kunci, o = {}) { // rows: [{label, parts:{k:v}}], kunci: [[k, warna]]
   // v.127: persentase tiap kegiatan selalu terbaca — label di dalam batang bila cukup lebar, dan ringkasan % non-utama (standby, perbaikan, dst.) di kanan
