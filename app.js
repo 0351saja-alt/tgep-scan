@@ -431,7 +431,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-06.169";
+const APP_VERSION = "2026-12-06.170";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -8507,7 +8507,7 @@ const ALASAN_STOP = ["Selesai — pemboran telah menembus batuan dasar (bedrock)
   "Dihentikan (STB) — kendala teknis peralatan bor.", "Dihentikan (STB) — atas instruksi pemberi kerja.", "Dihentikan (STB) — lubang dipindah / di-redrill."];
 const alasanStop = (st) => (st === "STB" ? ALASAN_STOP[2] : st ? ALASAN_STOP[0] : ""); // v.90: penanda tangan pihak PT Nusa Prima Gemilang di BA
 const BULAN_ROMAWI = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
-// v.169: nomor urut di depan nomor BA/BASTP ("07/BA-STOP/...") → 7; nomor tanpa urut → 0
+// v.169: nomor urut di depan nomor BA/BASTP ("07/BA-STB/...") → 7; nomor tanpa urut → 0
 const noUrutBA = (n) => { const m = /^(\d+)\//.exec(String(n ?? "").trim()); return m ? +m[1] : 0; };
 async function baView(v) {
   if (!online()) { v.innerHTML = `<div class="card"><h2>Berita Acara</h2><p class="muted">Perlu sinyal internet.</p></div>`; return; }
@@ -8559,10 +8559,11 @@ async function baView(v) {
   const kunciTTD = (I, r) => { if (r.jenis === "BA_STOP") { const w = WSG[I.bhid || r.bhid]; if (w) I.geologist = w; I.geologist_jabatan = "Wellsite Geologist"; }
     I.penerima = SITE_REP.nama; I.penerima_jabatan = SITE_REP.jabatan; I.penerima_pt = KOP.pemberi; return I; };
   const titikPeriode = (f, t) => bhs.filter((b) => !RDR[b]).filter((b) => { const r = ringkas(b); return selesai(b) && r.stop >= f && r.stop <= t; }).map(barisT);
-  // v.169: nomor berurut per jenis mulai 01 — 01/BA-STOP/T-GRAP/<titik>/<bulan romawi>/<tahun>, BASTP ikut pola yang sama (01/BASTP/T-GRAP/...)
-  const nomor = async (jenis, b) => { const d = new Date(), { data: ada } = await sb.from("berita_acara").select("nomor").eq("jenis", jenis);
+  // v.169: nomor berurut mulai 01, satu urutan untuk BA stop bor & BASTP (BASTP = nomor BA terakhir + 1, sesuai arahan pengguna)
+  // format: 01/BA-STB/T-GRAP/<bulan romawi>/<tahun> dan 11/BASTP/T-GRAP/<bulan romawi>/<tahun>
+  const nomor = async (jenis) => { const d = new Date(), { data: ada } = await sb.from("berita_acara").select("nomor");
     const urut = Math.max(0, ...(ada ?? []).map((x) => noUrutBA(x.nomor))) + 1;
-    return `${String(urut).padStart(2, "0")}/${jenis === "BASTP" ? "BASTP" : "BA-STOP"}/T-GRAP/${b ? b.replace(/\s+/g, "") + "/" : ""}${BULAN_ROMAWI[d.getMonth()]}/${d.getFullYear()}`; };
+    return `${String(urut).padStart(2, "0")}/${jenis === "BASTP" ? "BASTP" : "BA-STB"}/T-GRAP/${BULAN_ROMAWI[d.getMonth()]}/${d.getFullYear()}`; };
   const daftar = async () => { const { data } = await sb.from("berita_acara").select("id,jenis,nomor,bhid,dari,sampai,status,created_at,created_by,ba_signature(slot,signer_name)").order("created_at", { ascending: false }).limit(100);
     const ttdK = (r) => { const S = Object.fromEntries((r.ba_signature ?? []).map((g) => [g.slot, g.signer_name])), sl = r.jenis === "BASTP" ? [["DIREKTUR", "Direktur"], ["SITE_REP", "Site Rep."]] : [["WELLSITE", "Wellsite"], ["SITE_REP", "Site Rep."]];
       return sl.map(([k, l]) => `${S[k] ? "✅" : "⬜"} ${l}${S[k] ? ` (${esc(S[k])})` : ""}`).join(" · "); };
@@ -8587,7 +8588,7 @@ async function baView(v) {
     : { geologist: WSG[b] ?? prof?.full_name ?? me?.full_name ?? "", geologist_jabatan: "Wellsite Geologist", penerima: SITE_REP.nama, penerima_jabatan: SITE_REP.jabatan, penerima_pt: KOP.pemberi, tempat: "Bungku Utara", tanggal: todayWIB() };
   $("#baBuat").onclick = async () => { const b = $("#baB").value; if (!b) return;
     const isi = { ...ringkas(b), ...ttdAwal("BA_STOP", b), catatan: "", pernyataan: "Pada hari ini telah dilakukan pemberhentian pemboran (stop bor) pada titik tersebut di atas dengan rincian sebagai berikut. Berita acara ini dibuat dengan sebenarnya untuk dipergunakan sebagaimana mestinya." };
-    const { data, error } = await sb.from("berita_acara").insert({ jenis: "BA_STOP", nomor: await nomor("BA_STOP", b), bhid: b, isi }).select("id").single(); if (error) return ($("#baE").textContent = error.message);
+    const { data, error } = await sb.from("berita_acara").insert({ jenis: "BA_STOP", nomor: await nomor("BA_STOP"), bhid: b, isi }).select("id").single(); if (error) return ($("#baE").textContent = error.message);
     await daftar(); edit(data.id); };
   $("#baBuat2").onclick = async () => { const f = $("#baF").value, t = $("#baT").value, t0 = t; if (!f || !t || f > t) return ($("#baE").textContent = "Isi periode dengan benar.");
     const titik = titikPeriode(f, t);
