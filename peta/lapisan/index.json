@@ -1,5 +1,22 @@
 [
  {
+  "id": "dsn_camp",
+  "project": "DSN",
+  "nama": "Camp (BRM & FC DSN)",
+  "warna": "#ffd400",
+  "label": "⛺",
+  "file": "peta/lapisan/DSN/camp_dsn.geojson",
+  "catatan": "Camp BRM (UTM 51S ±365601 E, 9731619 N; di luar WIUP, ±6,1 km utara-barat laut camp FC) dan Camp FC DSN (±367220 E, 9725249 N; di dalam WIUP). Digitasi dari Peta Aksesbilitas (2 Des 2026), akurasi ±20–35 m."
+ },
+ {
+  "id": "dsn_trk_brm",
+  "project": "DSN",
+  "nama": "Tracking via Camp BRM",
+  "warna": "#ff1a1a",
+  "file": "peta/lapisan/DSN/tracking_camp_brm.geojson",
+  "catatan": "Garis merah putus-putus pada Peta Aksesbilitas (ArcGIS Pro, 2 Des 2026): jalur dari jalan di utara lewat Camp BRM turun ke WIUP dan Camp FC DSN, ditambah ruas di sepanjang jalan timur. Total ±35 km (7 ruas). Digitasi vektor PDF, diikat ke batas WIUP, akurasi ±20–35 m."
+ },
+ {
   "id": "dsn_trk2022",
   "project": "DSN",
   "nama": "Tracking 2022 (GPS lapangan)",
