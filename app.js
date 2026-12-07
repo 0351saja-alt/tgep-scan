@@ -431,7 +431,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-07.171";
+const APP_VERSION = "2026-12-07.172";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -3305,12 +3305,12 @@ async function paginasiA4(root) {
 function wadahDi(el, ukuran) { let buf = ""; const host = document.createElement("div");
   return { document: { open() { buf = ""; }, write(h) { buf += h; }, close() { pasangDok(el, host, buf, ukuran); }, get body() { return { set innerHTML(h) { el.innerHTML = h; } }; } } }; }
 function jendelaDok(judul, ukuran = "A4") {
-  document.getElementById("dokLayer")?.remove(); document.getElementById("dokPrint")?.remove(); window._lapDL = null;
+  document.getElementById("dokLayer")?.remove(); document.getElementById("dokPrint")?.remove(); window._lapDL = null; window._dokWord = null;
   const L = Object.assign(document.createElement("div"), { id: "dokLayer" });
   L.style.cssText = "position:fixed;inset:0;z-index:80;background:#3a4741;display:flex;flex-direction:column";
   L.innerHTML = `<div style="display:flex;gap:8px;align-items:center;padding:8px 10px;background:#12251E;color:#fff;flex:0 0 auto">
     <b style="flex:1;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(judul)}</b>
-    <button data-cetak style="flex:0 0 auto;width:auto;padding:8px 12px;background:#1E9E69">Simpan PDF</button><button data-xl style="flex:0 0 auto;width:auto;padding:8px 12px;display:none" class="sec">Excel</button><button data-tutup class="sec" style="flex:0 0 auto;width:auto;padding:8px 12px">✕ Tutup</button></div>
+    <button data-cetak style="flex:0 0 auto;width:auto;padding:8px 12px;background:#1E9E69">🖨 Cetak / PDF</button><button data-word style="flex:0 0 auto;width:auto;padding:8px 12px;display:none" class="sec">⬇️ Word</button><button data-xl style="flex:0 0 auto;width:auto;padding:8px 12px;display:none" class="sec">Excel</button><button data-tutup class="sec" style="flex:0 0 auto;width:auto;padding:8px 12px">✕ Tutup</button></div>
     <div data-isi style="flex:1;overflow:auto;-webkit-overflow-scrolling:touch"><p style="color:#fff;font-family:Arial;padding:20px">Menyusun ${esc(judul.toLowerCase())}…</p></div>`;
   document.body.appendChild(L); document.body.style.overflow = "hidden";
   const pr = Object.assign(document.createElement("style"), { id: "dokPrint" });
@@ -3326,7 +3326,12 @@ function jendelaDok(judul, ukuran = "A4") {
       await Promise.all(imgs.map((i) => new Promise((r) => { i.onload = i.onerror = r; setTimeout(r, 60000); }))); b.disabled = false; b.textContent = t0; }
     print(); };
   const tampil = () => { pasangDok(isi, host, buf, ukuran);
-    if (window._lapDL) { const b = L.querySelector("[data-xl]"); b.style.display = ""; b.onclick = () => window._lapDL(); } };
+    if (window._lapDL) { const b = L.querySelector("[data-xl]"); b.style.display = ""; b.onclick = () => window._lapDL(); }
+    // v.172: dokumen yang menyediakan window._dokWord (Berita Acara) → tombol ⬇️ Word (.docx)
+    if (window._dokWord) { const b = L.querySelector("[data-word]"), f = window._dokWord; b.style.display = "";
+      b.onclick = async () => { if (b.disabled) return; const t0 = b.textContent; b.disabled = true;
+        try { await f((m) => (b.textContent = m.length > 28 ? m.slice(0, 27) + "…" : m)); toast("⬇️ File Word diunduh"); } catch (e) { alert("Gagal membuat Word: " + (e?.message ?? e)); }
+        b.disabled = false; b.textContent = t0; }; } };
   return { document: { open() { buf = ""; }, write(h) { buf += h; }, close() { tampil(); }, get body() { return { set innerHTML(h) { buf = `<html><body>${h}</body></html>`; tampil(); } }; } }, close: tutup };
 }
 // v.141: rasio lebar/tinggi foto (untuk memisahkan foto landscape & portrait agar susunan foto rapi)
@@ -8602,9 +8607,10 @@ async function baView(v) {
       return sl.map(([k, l]) => `${S[k] ? "✅" : "⬜"} ${l}${S[k] ? ` (${esc(S[k])})` : ""}`).join(" · "); };
     $("#baL").innerHTML = (data ?? []).map((r) => `<li style="flex-wrap:wrap"><span class="pill ${r.status === "FINAL" ? "APPROVED" : "ANTRE"}">${esc(r.status)}</span><span style="flex:1;min-width:170px"><b>${r.jenis === "BASTP" ? "BASTP" : "BA stop bor"}</b> · ${esc(r.bhid ?? `${r.dari} s/d ${r.sampai}`)}<br><span class="muted">${esc(r.nomor ?? "")}<br>TTD: ${ttdK(r)}</span></span>
       ${r.jenis === "BASTP" && !(r.ba_signature ?? []).some((g) => g.slot === "DIREKTUR") && me?.role === "admin" ? `<button data-td="${r.id}" style="flex:0;white-space:nowrap">✍️ TTD Direktur</button>` : ""}
-      <button class="sec" data-v="${r.id}" style="flex:0">👁 Lihat</button><button class="sec" data-e="${r.id}" style="flex:0">✏️ Edit</button><button class="sec" data-p="${r.id}" style="flex:0">🖨 Cetak</button>${me?.role === "admin" || (r.status !== "FINAL" && r.created_by === session?.user?.id) ? `<button class="danger" data-hb="${r.id}" data-nm="${esc(`${r.jenis === "BASTP" ? "BASTP" : "BA stop bor"} ${r.bhid ?? `${r.dari} s/d ${r.sampai}`}`)}" style="flex:0" title="Hapus berita acara yang salah">🗑 Hapus</button>` : ""}</li>`).join("") || `<li class="muted">Belum ada.</li>`;
+      <button class="sec" data-v="${r.id}" style="flex:0">👁 Lihat</button><button class="sec" data-e="${r.id}" style="flex:0">✏️ Edit</button><button class="sec" data-p="${r.id}" style="flex:0">🖨 Cetak</button><button class="sec" data-w="${r.id}" style="flex:0;white-space:nowrap" title="Unduh sebagai file Word (.docx)">⬇️ Word</button>${me?.role === "admin" || (r.status !== "FINAL" && r.created_by === session?.user?.id) ? `<button class="danger" data-hb="${r.id}" data-nm="${esc(`${r.jenis === "BASTP" ? "BASTP" : "BA stop bor"} ${r.bhid ?? `${r.dari} s/d ${r.sampai}`}`)}" style="flex:0" title="Hapus berita acara yang salah">🗑 Hapus</button>` : ""}</li>`).join("") || `<li class="muted">Belum ada.</li>`;
     $("#baL").querySelectorAll("[data-v]").forEach((b) => (b.onclick = async () => { const { data: r } = await sb.from("berita_acara").select("*").eq("id", b.dataset.v).single(); cetakBA(b.dataset.v, { lihat: true, r: r ? await simpanSegar(r) : undefined }); }));
     $("#baL").querySelectorAll("[data-e]").forEach((b) => (b.onclick = () => edit(b.dataset.e)));
+    $("#baL").querySelectorAll("[data-w]").forEach((b) => (b.onclick = async () => { const { data: r } = await sb.from("berita_acara").select("*").eq("id", b.dataset.w).single(); cetakBA(b.dataset.w, { lihat: true, word: true, r: r ? await simpanSegar(r) : undefined }); }));
     $("#baL").querySelectorAll("[data-p]").forEach((b) => (b.onclick = async () => { const { data: r } = await sb.from("berita_acara").select("*").eq("id", b.dataset.p).single(); cetakBA(b.dataset.p, { r: r ? await simpanSegar(r) : undefined }); }));
     // v.92: BASTP — TTD Direktur dengan PIN / kartu QR
     $("#baL").querySelectorAll("[data-td]").forEach((b) => (b.onclick = async () => { const t = await signDialog0("DIREKTUR", KOP.direktur); if (!t?.signer_id) return;
@@ -8662,7 +8668,7 @@ async function baView(v) {
         <label>Penutup</label><textarea data-k="penutup" rows="3">${esc(I.penutup ?? "")}</textarea>
         <h3>Tanda tangan</h3><div class="row" style="flex-wrap:wrap">${inp("direktur", "Pihak Pertama — Direktur T-Grap")}${inp("direktur_jabatan", "Jabatan")}</div><div class="row" style="flex-wrap:wrap">${inp("penerima", "Pihak Kedua — nama")}${inp("penerima_jabatan", "Jabatan")}${inp("penerima_pt", "Perusahaan")}</div><div class="row">${inp("penerima_alamat", "Alamat Pihak Kedua (opsional)", "1 1 100%")}</div>`
       : `<h3>Tanda tangan</h3><div class="row" style="flex-wrap:wrap">${inp("geologist", "Wellsite Geologist T-Grap (dari DDR titik ini)")}${inp("geologist_jabatan", "Jabatan")}</div><div class="row" style="flex-wrap:wrap">${inp("penerima", "Site Representative PT Nusa Prima Gemilang")}${inp("penerima_jabatan", "Jabatan")}${inp("penerima_pt", "Perusahaan")}</div>`}
-      <div class="row" style="margin-top:8px;flex-wrap:wrap"><button id="eaS">Simpan</button><button class="sec" id="eaV">👁 Lihat surat</button><button class="sec" id="eaP">🖨 Simpan & cetak</button>${r.status !== "FINAL" ? `<button class="sec" id="eaF">Tandai FINAL</button>` : ""}${r.status !== "FINAL" || me?.role === "admin" ? `<button class="danger" id="eaH" style="flex:0">Hapus</button>` : ""}<button class="sec" id="eaX" style="flex:0">Tutup</button></div><div id="eaE" class="err"></div></div>`;
+      <div class="row" style="margin-top:8px;flex-wrap:wrap"><button id="eaS">Simpan</button><button class="sec" id="eaV">👁 Lihat surat</button><button class="sec" id="eaP">🖨 Simpan & cetak</button><button class="sec" id="eaW">⬇️ Word</button>${r.status !== "FINAL" ? `<button class="sec" id="eaF">Tandai FINAL</button>` : ""}${r.status !== "FINAL" || me?.role === "admin" ? `<button class="danger" id="eaH" style="flex:0">Hapus</button>` : ""}<button class="sec" id="eaX" style="flex:0">Tutup</button></div><div id="eaE" class="err"></div></div>`;
     const E = $("#baEd"); E.scrollIntoView({ behavior: "smooth" }); if (nBaru > 0) toast(`➕ ${nBaru} titik selesai ditambahkan otomatis dari database — tekan Simpan`); else if (nBaru < 0) toast(`${-nBaru} isian diperbarui otomatis dari database (kedalaman, recovery, koordinat, dll.) — tekan Simpan`); if (kunci) E.querySelectorAll("input,textarea").forEach((x) => (x.disabled = true));
     // v.58: kolom Titik / Hole ID = pilihan titik terdaftar; begitu dipilih, kolom lain terisi otomatis dari database (DDR, lubang, logging)
     if (!document.getElementById("dlBH")) isiDlBH();
@@ -8688,6 +8694,7 @@ async function baView(v) {
     // Lihat isi surat persis seperti hasil cetak, memakai isian di layar (belum perlu disimpan)
     E.querySelector("#eaV").onclick = () => cetakBA(id, { lihat: true, r: { ...r, nomor: E.querySelector("#eaN").value.trim(), isi: kumpul() } });
     E.querySelector("#eaP").onclick = async () => { if (kunci || (await simpan())) cetakBA(id); };
+    E.querySelector("#eaW").onclick = () => cetakBA(id, { lihat: true, word: true, r: { ...r, nomor: E.querySelector("#eaN").value.trim(), isi: kumpul() } }); // v.172: Word dari isian di layar
     E.querySelector("#eaF")?.addEventListener("click", async () => { if (confirm("Tandai FINAL? Setelah final hanya admin yang bisa mengubah.") && (await simpan({ status: "FINAL" }))) edit(id); });
     E.querySelector("#eaH")?.addEventListener("click", () => hapusBA(id, `${r.jenis === "BASTP" ? "BASTP" : "BA stop bor"} ${r.nomor ?? ""}`));
     E.querySelector("#eaX").onclick = () => (E.innerHTML = ""); };
@@ -8723,8 +8730,9 @@ async function baKlienView(v) {
     if (error) return ($("#bkL").innerHTML = `<li class="err">${esc(error.message)}</li>`);
     $("#bkL").innerHTML = (data ?? []).map((r) => { const S = Object.fromEntries((r.ba_signature ?? []).map((g) => [g.slot, g])), sudah = S.SITE_REP;
       return `<li style="flex-wrap:wrap"><span class="pill ${r.status === "FINAL" ? "APPROVED" : "ANTRE"}">${esc(r.status)}</span><span style="flex:1;min-width:170px"><b>${r.jenis === "BASTP" ? "BASTP" : "BA stop bor"}</b> · ${esc(r.bhid ?? `${r.dari} s/d ${r.sampai}`)}<br><span class="muted">${esc(r.nomor ?? "")}<br>${sudah ? `✅ Ditandatangani ${esc(sudah.signer_name)} · ${esc(fmtT(new Date(sudah.signed_at)))}` : "⬜ Menunggu tanda tangan Anda"}</span></span>
-        <button class="sec" data-v="${r.id}" style="flex:0">👁 Lihat</button>${sudah ? "" : `<button data-s="${r.id}" data-nm="${esc(r.nomor ?? "")}" style="flex:0;white-space:nowrap">✍️ Tanda tangan</button>`}</li>`; }).join("") || `<li class="muted">Belum ada berita acara.</li>`;
+        <button class="sec" data-v="${r.id}" style="flex:0">👁 Lihat</button><button class="sec" data-w="${r.id}" style="flex:0;white-space:nowrap">⬇️ Word</button>${sudah ? "" : `<button data-s="${r.id}" data-nm="${esc(r.nomor ?? "")}" style="flex:0;white-space:nowrap">✍️ Tanda tangan</button>`}</li>`; }).join("") || `<li class="muted">Belum ada berita acara.</li>`;
     $("#bkL").querySelectorAll("[data-v]").forEach((b) => (b.onclick = () => cetakBA(b.dataset.v, { lihat: true })));
+    $("#bkL").querySelectorAll("[data-w]").forEach((b) => (b.onclick = () => cetakBA(b.dataset.w, { lihat: true, word: true })));
     $("#bkL").querySelectorAll("[data-s]").forEach((b) => (b.onclick = () => tandaTanganKlien(b.dataset.s, b.dataset.nm, muat))); };
   await muat();
 }
@@ -8962,7 +8970,7 @@ async function cetakBA(id, opsi = {}) {
       <h3>2. Kriteria penerimaan pekerjaan</h3><table>${(I.cek ?? []).map((c) => `<tr><td>${esc(c.t)}</td><td style="width:90px;text-align:center"><b>${esc(c.ya)}</b></td></tr>`).join("")}</table>`
     : `<table>${baris("Hole ID", I.bhid)}${I.redrill ? baris("Keterangan", I.redrill) : ""}${baris("Rig", I.rig)}${baris("Tanggal mulai bor", I.mulai)}${baris("Tanggal stop bor", I.stop)}${baris("Status akhir", I.status)}${baris("Kedalaman akhir (m)", I.kedalaman)}${baris("Alasan stop", I.alasan)}
       ${baris("Koordinat East / X", I.east)}${baris("Koordinat North / Y", I.north)}${baris("Elevasi / Z", I.rl)}${baris("Akurasi koordinat (± m)", I.akurasi)}${baris("Sistem koordinat", I.sistem)}${baris("Panjang coring (m)", I.coring)}${baris("Panjang open hole (m)", I.open)}${baris("Recovery core (%)", I.recovery)}${baris("Jumlah sample", I.conto)}${baris("Tebal limonit (m)", I.limonit)}${baris("Tebal saprolit (m)", I.saprolit)}</table>`;
-  w.document.open(); w.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>${esc(r.nomor ?? "Berita Acara")}</title>
+  const html = `<!doctype html><html lang="id"><head><meta charset="utf-8"><title>${esc(r.nomor ?? "Berita Acara")}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Caladea:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
   <style>@page{size:A4 portrait;margin:0} body{font-family:Cambria,Caladea,"Times New Roman",serif;font-size:12.5px;color:#111;margin:0;padding:0;background:transparent}
   .hal{box-sizing:border-box;width:210mm;height:297mm;margin:0 auto 14px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.35);display:flex;flex-direction:column;overflow:hidden}
@@ -8991,7 +8999,149 @@ async function cetakBA(id, opsi = {}) {
   : ttdTabel([{ hd: `Dibuat oleh,<br><b>${KOP.pt}</b><br>${esc(I.geologist_jabatan ?? "Wellsite Geologist")}`, img: ttdG("WELLSITE"), nm: esc(I.geologist || "(......................)"), ket: ttdT("WELLSITE") },
       { hd: `Disaksikan oleh,<br><b>${esc(I.penerima_pt || KOP.pemberi)}</b><br>${esc(I.penerima_jabatan || SITE_REP.jabatan)}`, img: ttdG("SITE_REP"), nm: esc(I.penerima || "(......................)"), ket: ttdT("SITE_REP") }])}</div>
   </section>${foto}</div>
-  </body></html>`); w.document.close();
+  </body></html>`;
+  // v.172: ⬇️ Word — tersedia untuk semua BA (BA stop bor & BASTP, semua proyek) di penampil dokumen
+  const namaW = `${bast ? "BASTP" : `BA_stop_bor_${r.bhid ?? I.bhid ?? ""}`}_${r.nomor ?? ""}`, keWord = (kabar) => dokWord(html, namaW, kabar);
+  if (!opsi.w) window._dokWord = keWord;
+  w.document.open(); w.document.write(html); w.document.close();
+  if (opsi.word && !opsi.w) setTimeout(() => document.querySelector("#dokLayer [data-word]")?.click(), 300);
+}
+// v.172: ⬇️ Word (.docx) untuk Berita Acara (BA stop bor & BASTP) — berlaku untuk semua proyek, tanpa pengaturan per proyek.
+// Disusun langsung di HP/browser dari HTML surat yang sama dengan tampilan & cetak (<div class="src">): kop & footer T-Grap menjadi header/footer Word
+// (berulang tiap halaman, selebar kertas), huruf Times New Roman, tabel bergaris abu-abu BFBFBF dengan baris judul olive 948A54 (gaya surat TGEP),
+// tanda tangan elektronik + stempel dan foto lampiran sebagai gambar. Teks, tabel dan keterangan tetap bisa disunting di Word.
+async function dokWord(html, nama, kabar = () => {}) {
+  const { docx: D } = await import("./vendor/wordlib.mjs");
+  kabar("Menyusun dokumen Word…");
+  const dom = new DOMParser().parseFromString(html, "text/html"), src = dom.querySelector(".src") ?? dom.body;
+  const MAR = 1134, TWP = 11906 - 2 * MAR, TPX = Math.floor(TWP / 15), EMU = 9525; // margin 20 mm; lebar teks dalam twip & px (96 dpi)
+  const OLIVE = "948A54", GARIS = { style: D.BorderStyle.SINGLE, size: 4, color: "BFBFBF" }, NIHIL = { style: D.BorderStyle.NONE, size: 0, color: "FFFFFF" };
+  const b64 = (u) => { const s = atob(u.split(",")[1]), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; };
+  const cache = new Map();
+  const ambil = (url) => { if (!url) return Promise.resolve(null); if (!cache.has(url)) cache.set(url, (async () => { try {
+    const bl = url.startsWith("data:") ? await (await fetch(url)).blob() : await (await fetch(new URL(url, location.href))).blob();
+    const bm = await createImageBitmap(bl); return { bl, bm }; } catch { return null; } })()); return cache.get(url); };
+  // gambar apa adanya (TTD, stempel, kop) — PNG transparan dipertahankan
+  const gambarAsli = async (url) => { const g = await ambil(url); if (!g) return null;
+    const t = /png/.test(g.bl.type) ? "png" : /gif/.test(g.bl.type) ? "gif" : /bmp/.test(g.bl.type) ? "bmp" : "jpg";
+    return { data: new Uint8Array(await g.bl.arrayBuffer()), type: t, w: g.bm.width, h: g.bm.height }; };
+  // foto lampiran: dipotong sesuai rasio tampilan (object-fit:cover), diperkecil, label (a)(b)… digambar di pojok kiri atas
+  const gambarFoto = async (url, rasio, label, lebarTampil = 300) => { const g = await ambil(url); if (!g) return null; const bm = g.bm;
+    let sw = bm.width, sh = bm.height, sx = 0, sy = 0; if (rasio > 0) { if (sw / sh > rasio) { const nw = sh * rasio; sx = (sw - nw) / 2; sw = nw; } else { const nh = sw / rasio; sy = (sh - nh) / 2; sh = nh; } }
+    const k = Math.min(1, 1400 / sw), c = document.createElement("canvas"); c.width = Math.max(1, Math.round(sw * k)); c.height = Math.max(1, Math.round(sh * k));
+    const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(bm, sx, sy, sw, sh, 0, 0, c.width, c.height);
+    if (label) { const f = Math.max(10, Math.round((11 * c.width) / lebarTampil)); x.font = `bold ${f}px Arial, sans-serif`; const tw = x.measureText(label).width, p = Math.round(f * 0.3);
+      x.fillStyle = "#fff"; x.fillRect(p, p, tw + 2 * p, f + p); x.strokeStyle = "#888"; x.lineWidth = Math.max(1, f / 14); x.strokeRect(p, p, tw + 2 * p, f + p);
+      x.fillStyle = "#000"; x.textBaseline = "middle"; x.fillText(label, 2 * p, p + (f + p) / 2); }
+    return { data: b64(c.toDataURL("image/jpeg", 0.85)), type: "jpg", w: c.width, h: c.height }; };
+  const img = (g, w, h, o = {}) => new D.ImageRun({ type: g.type, data: g.data, transformation: { width: Math.round(w), height: Math.round(h) }, ...o });
+  // ---- teks inline → TextRun
+  const gayaEl = (c, g) => { const t = c.tagName, cl = c.classList, o = { ...g };
+    if (t === "B" || t === "STRONG" || t === "TH") o.bold = true; if (t === "I" || t === "EM") o.italics = true; if (t === "U") o.underline = {};
+    if (cl.contains("m")) o.color = "666666"; if (cl.contains("te")) { o.color = "666666"; o.size = 15; o.br = true; } return o; };
+  const runs = (node, gaya = {}) => { const out = [];
+    for (const c of node.childNodes) {
+      if (c.nodeType === 3) { const t = c.textContent.replace(/\s+/g, " "); if (t.trim() || (t && out.length)) out.push(new D.TextRun({ text: t, ...gaya })); continue; }
+      if (c.nodeType !== 1) continue; const tg = c.tagName;
+      if (tg === "BR") { out.push(new D.TextRun({ text: "", break: 1, ...gaya })); continue; }
+      if (["STYLE", "SCRIPT", "SVG", "IMG", "BUTTON", "TABLE"].includes(tg)) continue;
+      const g2 = gayaEl(c, gaya), br = g2.br; delete g2.br; if (br && out.length) out.push(new D.TextRun({ text: "", break: 1 }));
+      out.push(...runs(c, g2)); }
+    return out; };
+  const teks = (el) => el.textContent.replace(/\s+/g, " ").trim();
+  let putus = false; // halaman baru sebelum paragraf berikutnya (awal lampiran)
+  const P = (o) => { const p = new D.Paragraph({ ...o, pageBreakBefore: putus || undefined }); putus = false; return p; };
+  const sela = () => new D.Paragraph({ spacing: { before: 0, after: 0, line: 160, lineRule: D.LineRuleType.EXACT }, children: [new D.TextRun({ text: "", size: 8 })] });
+  const rata = (el, def) => { const a = (el.getAttribute("style") ?? "").match(/text-align:\s*(left|right|center|justify)/)?.[1];
+    return { left: D.AlignmentType.LEFT, right: D.AlignmentType.RIGHT, center: D.AlignmentType.CENTER, justify: D.AlignmentType.JUSTIFIED }[a] ?? def; };
+  // ---- tabel
+  // lebar kolom: lebar tetap dari HTML (px / %), sisanya menurut panjang teks (kata terpanjang di judul kolom, maks. 14 huruf di isi) agar judul tidak terpotong
+  const lebarKolom = (t, total, kecil) => { const rows = [...t.rows], nKol = Math.max(1, ...rows.map((r) => [...r.cells].reduce((s, c) => s + (c.colSpan || 1), 0)));
+    const tetap = Array(nKol).fill(null), cols = [...t.querySelectorAll("col")], hr = kecil ? 86 : 106, hrB = kecil ? 100 : 120, dasar = kecil ? 200 : 240;
+    cols.forEach((c, i) => { const m = (c.getAttribute("style") ?? "").match(/width:\s*([\d.]+)%/); if (m && i < nKol) tetap[i] = (total * +m[1]) / 100; });
+    const perlu = Array(nKol).fill(dasar + 2 * hr);
+    for (const r of rows) { let i = 0; for (const c of r.cells) { const sp = c.colSpan || 1;
+      if (sp === 1 && i < nKol) { const st = c.getAttribute("style") ?? "", mp = st.match(/(?:^|;)\s*width:\s*([\d.]+)px/), mq = st.match(/(?:^|;)\s*width:\s*([\d.]+)%/);
+        if (tetap[i] == null && mp) tetap[i] = Math.max(+mp[1] * 15, 340); else if (tetap[i] == null && mq) tetap[i] = (total * +mq[1]) / 100;
+        const t2 = teks(c), wl = Math.max(0, ...t2.split(/[\s/]+/).map((w) => w.length));
+        perlu[i] = Math.max(perlu[i], dasar + (c.tagName === "TH" ? wl * hrB : Math.max(wl, Math.min(t2.length, 12)) * hr)); }
+      i += sp; } }
+    // kolom berlebar tetap dipertahankan; kolom lain berbagi sisa lebar sebanding kebutuhan teksnya
+    const tt = tetap.reduce((a, b) => a + (b ?? 0), 0), kt = tt > total * 0.85 ? (total * 0.85) / tt : 1, bebas = perlu.reduce((a, b, i) => a + (tetap[i] == null ? b : 0), 0);
+    const sisa = total - tt * kt, L = tetap.map((x, i) => (x != null ? x * kt : bebas ? (sisa * perlu[i]) / bebas : 0));
+    const k = total / (L.reduce((a, b) => a + b, 0) || 1); return L.map((x) => Math.round(x * k)); };
+  const isiSel = async (c, o) => { const out = [], imgs = [...c.querySelectorAll("img")];
+    if (imgs.length) { const utama = imgs.find((x) => !x.classList.contains("stp")), stp = imgs.find((x) => x.classList.contains("stp")), ch = [];
+      const lw = (o.lebar / 15) - 16;
+      if (utama) { const g = await gambarAsli(utama.getAttribute("src")); if (g) { const h = Math.min(86, (g.h * lw) / g.w), w = (g.w * h) / g.h; ch.push(img(g, w, h)); } }
+      if (stp) { const g = await gambarAsli(stp.getAttribute("src")); if (g) { const h = 100, w = (g.w * h) / g.h;
+        ch.push(img(g, w, h, { floating: { horizontalPosition: { relative: D.HorizontalPositionRelativeFrom.COLUMN, offset: Math.round(Math.max(0, lw / 2 - 112) * EMU) },
+          verticalPosition: { relative: D.VerticalPositionRelativeFrom.PARAGRAPH, offset: Math.round(-4 * EMU) }, behindDocument: true, allowOverlap: true, lockAnchor: true } })); } }
+      if (!ch.length) ch.push(new D.TextRun({ text: "", size: 2 }));
+      out.push(new D.Paragraph({ alignment: D.AlignmentType.CENTER, keepNext: o.tahan || undefined, spacing: { before: 40, after: 40 }, children: ch })); }
+    else if (c.querySelector(".kosong")) out.push(new D.Paragraph({ keepNext: o.tahan || undefined, spacing: { before: 0, after: 0, line: 1290, lineRule: D.LineRuleType.EXACT }, children: [] }));
+    else out.push(new D.Paragraph({ alignment: rata(c, o.rata), keepNext: o.tahan || undefined, spacing: { before: 0, after: 0, line: o.ttd ? 252 : 240, lineRule: D.LineRuleType.AUTO }, children: runs(c, o.gaya) }));
+    return out; };
+  const tabel = async (t) => { const rows = [...t.rows]; if (!rows.length) return null;
+    const ttd = t.classList.contains("ttdT"), polos = ttd || t.classList.contains("p"), kecil = t.classList.contains("d"), lebar = lebarKolom(t, TWP, t.classList.contains("d"));
+    const kepala = (r) => [...r.cells].every((c) => c.tagName === "TH"), B = polos ? NIHIL : GARIS, out = [];
+    for (const [ri, r] of rows.entries()) { const h = !polos && kepala(r); let i = 0; const sel = [];
+      for (const c of r.cells) { const sp = c.colSpan || 1, w = lebar.slice(i, i + sp).reduce((a, b) => a + b, 0); i += sp;
+        const th = !polos && c.tagName === "TH", gaya = { size: kecil ? 17 : 21, ...(th ? { bold: true } : {}), ...(h ? { color: "FFFFFF" } : {}) };
+        if (ttd && c.classList.contains("nm2")) Object.assign(gaya, { bold: true, underline: {} });
+        if (ttd && c.classList.contains("kt")) gaya.size = 19;
+        sel.push(new D.TableCell({ columnSpan: sp > 1 ? sp : undefined, width: { size: w, type: D.WidthType.DXA }, verticalAlign: ttd && c.classList.contains("hd") ? D.VerticalAlign.BOTTOM : h ? D.VerticalAlign.CENTER : D.VerticalAlign.TOP,
+          shading: th ? { type: D.ShadingType.CLEAR, color: "auto", fill: h ? OLIVE : "EEECE1" } : undefined, margins: { left: polos && !ttd ? 40 : kecil ? 50 : 80, right: polos && !ttd ? 40 : kecil ? 50 : 80, top: 20, bottom: 20 },
+          children: await isiSel(c, { lebar: w, gaya, ttd, rata: ttd || h ? D.AlignmentType.CENTER : D.AlignmentType.LEFT, tahan: ttd && ri < rows.length - 1 }) })); }
+      out.push(new D.TableRow({ tableHeader: h || undefined, cantSplit: true, children: sel })); }
+    return new D.Table({ width: { size: TWP, type: D.WidthType.DXA }, columnWidths: lebar, layout: D.TableLayoutType.FIXED,
+      borders: { top: B, bottom: B, left: B, right: B, insideHorizontal: B, insideVertical: B }, rows: out }); };
+  // ---- satu baris foto (div.fr): foto berdampingan dalam satu paragraf, lebar mengikuti flex, tinggi mengikuti rasio tampilan
+  const barisFotoW = async (fr) => { const K = [...fr.children].map((d) => ({ f: parseFloat((d.getAttribute("style") ?? "").match(/flex:\s*([\d.]+)/)?.[1] ?? "1") || 1, im: d.querySelector("img"), lbl: teks(d.querySelector(".fkl") ?? d) }));
+    const ada = K.filter((k) => k.im?.getAttribute("src")); if (!ada.length) return null;
+    const jarak = 6, tot = K.reduce((a, k) => a + k.f, 0), avail = TPX - 4 - jarak * (K.length - 1), ch = [];
+    for (const k of K) { if (!k.im?.getAttribute("src")) continue; const r = parseFloat((k.im.getAttribute("style") ?? "").match(/aspect-ratio:\s*([\d.]+)/)?.[1] ?? "0") || 0;
+      const w = (avail * k.f) / tot, g = await gambarFoto(k.im.getAttribute("src"), r, k.lbl, w); if (!g) continue; const h = (w * g.h) / g.w;
+      if (ch.length) ch.push(new D.TextRun({ text: " ", size: 10 })); ch.push(img(g, w, h)); }
+    return ch.length ? P({ alignment: D.AlignmentType.CENTER, keepNext: true, spacing: { before: 0, after: 80 }, children: ch }) : null; };
+  // ---- telusuri isi surat
+  let nFoto = 0; const totFoto = src.querySelectorAll(".fr").length || 1;
+  const jalan = async (el, out, tahan = false) => { // tahan = blok tanda tangan: paragraf tetap satu halaman dengan tabel TTD
+    for (const c of [...el.children]) { const tg = c.tagName, cl = c.classList;
+      if (["STYLE", "SCRIPT", "BUTTON", "LINK"].includes(tg)) continue;
+      if (tg === "H1") out.push(P({ alignment: D.AlignmentType.CENTER, spacing: { before: 120, after: 0 }, children: runs(c, { bold: true, underline: {}, size: 28 }) }));
+      else if (tg === "H2") out.push(P({ alignment: D.AlignmentType.CENTER, keepNext: true, spacing: { before: 60, after: 0 }, children: runs(c, { bold: true, underline: {}, size: 26 }) }));
+      else if (/^H[3-6]$/.test(tg)) out.push(P({ keepNext: true, spacing: { before: 160, after: 60 }, children: runs(c, { bold: true }) }));
+      else if (tg === "DIV" && cl.contains("no")) out.push(P({ alignment: D.AlignmentType.CENTER, keepNext: true, spacing: { before: 0, after: 200 }, children: runs(c) }));
+      else if (tg === "P") { const kg = cl.contains("fkg"), mm = cl.contains("m");
+        out.push(P({ alignment: rata(c, D.AlignmentType.JUSTIFIED), keepNext: tahan || undefined, spacing: { before: kg ? 0 : 60, after: kg ? 200 : 100, line: 264, lineRule: D.LineRuleType.AUTO },
+          children: runs(c, kg ? { size: 19 } : mm ? { color: "666666" } : (c.getAttribute("style") ?? "").match(/font-size:\s*11px/) ? { size: 19 } : {}) })); }
+      else if (tg === "TABLE") { const t = await tabel(c); if (t) { if (putus) out.push(P({ spacing: { before: 0, after: 0 }, children: [] })); out.push(t, sela()); } }
+      else if (tg === "DIV" && cl.contains("fr")) { kabar(`Menyusun foto lampiran ${++nFoto}/${totFoto}…`); const p = await barisFotoW(c); if (p) out.push(p); }
+      else if (tg === "FIGURE" || tg === "IMG") { const im = tg === "IMG" ? c : c.querySelector("img"), g = im && (await gambarAsli(im.getAttribute("src")));
+        if (g) { const w = Math.min(TPX, g.w), h = (w * g.h) / g.w; out.push(P({ alignment: D.AlignmentType.CENTER, children: [img(g, w, h)] })); } }
+      else if (c.children.length) await jalan(c, out, tahan || cl.contains("tahan"));
+      else if (teks(c)) out.push(P({ alignment: rata(c, D.AlignmentType.LEFT), children: runs(c) }));
+    } };
+  const isi = []; const bagian = [...src.querySelectorAll(":scope > section")];
+  for (const [i, s] of (bagian.length ? bagian : [src]).entries()) { if (i > 0) putus = true; await jalan(s, isi); }
+  // ---- kop surat (header) & kop bawah (footer) selebar kertas, berulang tiap halaman
+  const kepalaKop = await gambarAsli(src.dataset?.kh || src.getAttribute?.("data-kh")), kakiKop = await gambarAsli(src.dataset?.kf || src.getAttribute?.("data-kf"));
+  const PG = 11906 / 15, tinggi = (g) => (g ? (PG * g.h) / g.w : 0), hH = tinggi(kepalaKop), hF = tinggi(kakiKop);
+  const penuh = { left: -MAR, right: -MAR };
+  const header = new D.Header({ children: [new D.Paragraph({ indent: penuh, spacing: { before: 0, after: 0 }, children: kepalaKop ? [img(kepalaKop, PG, hH)] : [] })] });
+  const footer = new D.Footer({ children: [
+    new D.Paragraph({ alignment: D.AlignmentType.RIGHT, spacing: { before: 0, after: 40 }, children: [["Halaman "], [D.PageNumber.CURRENT], [" dari "], [D.PageNumber.TOTAL_PAGES]].map((c) => new D.TextRun({ children: c, size: 16, color: "777777" })) }),
+    new D.Paragraph({ indent: penuh, spacing: { before: 0, after: 0 }, children: kakiKop ? [img(kakiKop, PG, hF)] : [] })] });
+  const judul = teks(src.querySelector("h1") ?? dom.querySelector("title") ?? { textContent: nama });
+  const dok = new D.Document({ creator: "X-Terra · " + KOP.pt, title: judul, description: teks(src.querySelector(".no") ?? { textContent: "" }),
+    styles: { default: { document: { run: { font: "Times New Roman", size: 21 }, paragraph: { spacing: { after: 80 } } } } },
+    sections: [{ properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: Math.round(hH * 15) + 200, bottom: Math.round(hF * 15) + 420, left: MAR, right: MAR, header: 0, footer: 0 } } },
+      headers: { default: header }, footers: { default: footer }, children: isi.length ? isi : [new D.Paragraph("")] }] });
+  kabar("Membuat file Word…");
+  const blob = await D.Packer.toBlob(dok), fn = `${String(nama || judul).replace(/[\\/:*?"<>|]+/g, "-").replace(/\s+/g, "_").replace(/_+/g, "_").slice(0, 110)}.docx`;
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: fn }); document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 60000);
+  return fn;
 }
 
 // ---------- Koneksi DDR ↔ logging harian (Data & cek) ----------
