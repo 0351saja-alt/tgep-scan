@@ -431,7 +431,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-06.170";
+const APP_VERSION = "2026-12-07.171";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -2426,7 +2426,7 @@ const EDIT_SPEC = {
     ["logger", "Logger", "t"], ["teamleader", "Team leader", "t"], ["operator", "Operator", "t"], ["field_geos", "Geologist lapangan", "t"], ["verification_geos", "Geologist verifikasi", "t"], ["status", "Status", "t"], ["comment", "Komentar", "t"]] },
   kirim_preparasi: { pk: "id", judul: "Kiriman sample ke preparasi", f: [["no_kirim", "No. kirim", "t"], ["tanggal", "Tanggal", "d"], ["tujuan", "Tujuan", "t"], ["pengirim", "Pengirim", "t"], ["penerima", "Penerima", "t"], ["jumlah_karung", "Jumlah karung", "n"], ["no_segel", "No. segel", "t"], ["status", "Status", "o:DIKIRIM,DITERIMA,DRAF"], ["catatan", "Catatan", "t"]] },
   kirim_preparasi_item: { pk: "id", judul: "Isi kiriman (satu sample)", f: [["urut", "Urut", "n"], ["sample_no", "Sample no", "t"], ["no_kantong", "No. kantong", "t"], ["berat_kg", "Berat (kg)", "n"], ["catatan", "Catatan", "t"]] },
-  rencana_lubang: { pk: "id", judul: "Titik rencana", f: [["bhid", "Hole ID", "t"], ["rig", "Rig", "t"], ["lat", "Lintang (lat)", "n"], ["lon", "Bujur (lon)", "n"], ["rencana_kedalaman", "Rencana kedalaman (m)", "n"], ["dip", "Dip", "n"], ["azimuth", "Azimuth", "n"], ["catatan", "Catatan", "t"]] },
+  rencana_lubang: { pk: "id", judul: "Titik rencana", f: [["bhid", "Hole ID", "t"], ["rig", "Rig", "t"], ["lat", "Lintang (lat)", "n"], ["lon", "Bujur (lon)", "n"], ["rencana_kedalaman", "Rencana kedalaman (m)", "n"], ["dip", "Dip", "n"], ["azimuth", "Azimuth", "n"], ["tujuan", "Tujuan (twin/infill/…)", "t"], ["catatan", "Catatan", "t"]] },
 };
 const HAPUS_OK = new Set(["ddr", "scan_job", "form_photo", "p2h_check", "drill_event", "core_photo", "marking", "kirim_preparasi", "rencana_lubang"]);
 const keWIB = (iso) => { if (!iso) return ""; const d = new Date(new Date(iso).getTime() + (JAM_ZONA[TZ] ?? 8) * 3600e3); return d.toISOString().slice(0, 16); };
@@ -7028,6 +7028,14 @@ async function tinggiDi(lon, lat) {
 let petaML = null;
 const WARNA_STATUS = { RENCANA: "#ffffff", PROGRES: "#ffd400", EOH: "#22c55e", STB: "#22c55e", SELESAI: "#16a34a" };
 const LABEL_STATUS = { RENCANA: "Rencana", PROGRES: "Progres (continue)", EOH: "EOH", STB: "STB", SELESAI: "Selesai" };
+// v.171: tujuan titik rencana (Twin Hole/verifikasi, Infill, Block Test …) — warna & filter di Peta
+const WARNA_TUJUAN_BAKU = [[/twin|verif/i, "#e11d48"], [/infill|sisip/i, "#2563eb"], [/block.*1|blok.*1/i, "#16a34a"], [/block.*2|blok.*2/i, "#9333ea"], [/block|blok/i, "#0d9488"], [/explor|eksplor|step.?out/i, "#ea580c"]];
+const PALET_TUJUAN = ["#ca8a04", "#0891b2", "#db2777", "#65a30d", "#7c3aed", "#b45309"];
+const kunciTujuan = (t) => String(t ?? "").trim().toUpperCase() || "-";
+const warnaTujuan = (t, semua = []) => { if (!t) return "#9ca3af"; const b = WARNA_TUJUAN_BAKU.find(([r]) => r.test(t)); if (b) return b[1];
+  const lain = [...new Set(semua.filter((x) => x && !WARNA_TUJUAN_BAKU.some(([r]) => r.test(x))).map(kunciTujuan))].sort(); return PALET_TUJUAN[Math.max(0, lain.indexOf(kunciTujuan(t))) % PALET_TUJUAN.length]; };
+// tujuan dari kolom rencana_lubang.tujuan; bila kolom belum ada, dari awal catatan impor ("Infill · X …")
+const tujuanDari = (r) => (r?.tujuan ? String(r.tujuan).trim() : r?.sumber_file && /\s·\s/.test(r?.catatan ?? "") ? String(r.catatan).split("·")[0].trim() : null) || null;
 const muatJS = (src, cek) => (cek() ? Promise.resolve() : new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = src; sc.onload = ok; sc.onerror = () => no(new Error(`Gagal memuat ${src} (perlu sinyal pertama kali)`)); document.head.appendChild(sc); }));
 // File → GeoJSON (WGS84). SHP: .zip atau .shp+.dbf(+.prj); KML; KMZ; GeoJSON; CSV (kolom lon/lat atau x/y UTM 51S)
 async function bacaFilePeta(files) {
@@ -7207,9 +7215,10 @@ async function petaView(v) {
     panel(); return SGP; };
   const muatLubang = async () => {
     if (!online()) { L = JSON.parse(localStorage.getItem("petaLubang") || "[]"); return; }
-    const [{ data, error }, RDR] = await Promise.all([ambilLubangPeta(), petaRedrill().catch(() => ({}))]); if (error) { L = JSON.parse(localStorage.getItem("petaLubang") || "[]"); return; }
+    const [{ data, error }, RDR, RL] = await Promise.all([ambilLubangPeta(), petaRedrill().catch(() => ({})), sb.from("rencana_lubang").select("*").then((x) => x.data ?? [], () => [])]); if (error) { L = JSON.parse(localStorage.getItem("petaLubang") || "[]"); return; }
+    const TJ = new Map(RL.map((r) => [r.bhid, tujuanDari(r)]));
     L = (data ?? []).map((r) => { const ll = r.x != null ? UTM.dari(r.x, r.y) : [r.lon, r.lat];
-      return { type: "Feature", properties: { redrill: asalRedrill(r.bhid) ? bakuBH(asalRedrill(r.bhid)) : null, diganti: RDR[r.bhid] ?? null, bhid: r.bhid, status: r.status, dalam: r.di_dalam_iup !== false, kd: r.kedalaman, rk: r.rencana_kedalaman, rig: r.rig ?? "", pos: r.sumber_posisi, dip: r.dip, az: r.azimuth, warna: WARNA_STATUS[r.status] ?? "#999" }, geometry: { type: "Point", coordinates: ll } }; })
+      return { type: "Feature", properties: { redrill: asalRedrill(r.bhid) ? bakuBH(asalRedrill(r.bhid)) : null, diganti: RDR[r.bhid] ?? null, bhid: r.bhid, status: r.status, dalam: r.di_dalam_iup !== false, kd: r.kedalaman, rk: r.rencana_kedalaman, rig: r.rig ?? "", pos: r.sumber_posisi, dip: r.dip, az: r.azimuth, tj: r.tujuan ?? TJ.get(r.bhid) ?? null, warna: WARNA_STATUS[r.status] ?? "#999" }, geometry: { type: "Point", coordinates: ll } }; })
       .filter((f) => f.geometry.coordinates.every(Number.isFinite));
     localStorage.setItem("petaLubang", JSON.stringify(L));
   };
@@ -7242,6 +7251,7 @@ async function petaView(v) {
     if (k.startsWith("st_")) { const st = k.slice(3); setVis(k, true); terapkanVis(); panel(); return zoomKe(L.filter((f) => f.properties.status === st).map((f) => f.geometry.coordinates), `lubang ${LABEL_STATUS[st]}`); }
     if (k.startsWith("ct_")) { const c = CT.find((x) => "ct_" + x.id === k); if (!c) return; setVis(k, true); terapkanVis(); panel(); return zoomKe([[c.bbox[0], c.bbox[1]], [c.bbox[2], c.bbox[3]]], c.nama); }
     if (k === "lbl") return zoomKe(L.map((f) => f.geometry.coordinates), "semua lubang");
+    if (k.startsWith("tj_")) { const t = k.slice(3); setVis(k, true); terapkanVis(); panel(); return zoomKe(L.filter((f) => kunciTujuan(f.properties.tj) === t).map((f) => f.geometry.coordinates), `titik ${t.toLowerCase()}`); }
     if (k.startsWith("ly_")) { const ly = LAY.find((x) => "ly_" + x.id === k); if (!ly) return; setVis(k, true); terapkanVis(); panel(); return zoomKe(ly.geojson.features.filter((f) => f.geometry).map((f) => f.geometry.coordinates), ly.nama); }
     if (k.startsWith("tr_")) { const t = JSON.parse(localStorage.getItem("trackList") || "[]")[Number(k.slice(3))]; if (!t) return;
       map.getSource("trkSimpan")?.setData({ type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: t.pts.map((p) => [p[0], p[1]]) } }] });
@@ -7271,6 +7281,11 @@ async function petaView(v) {
       panel(); } catch { sgpLegenda = []; } };
   const buka = (() => { try { return new Set(JSON.parse(localStorage.getItem("petaBuka") || '["g_sgp","g_imp","g_bor","g_dasar"]')); } catch { return new Set(); } })();
   const simpanBuka = () => localStorage.setItem("petaBuka", JSON.stringify([...buka]));
+  // v.171: tujuan titik (twin/infill/block test) — daftar, jumlah titik & meter rencana
+  const warnaMode = () => localStorage.getItem("petaWarnaLb") || "status";
+  const daftarTujuan = () => { const semua = L.map((f) => f.properties.tj).filter(Boolean), m = new Map();
+    for (const f of L) { const t = f.properties.tj; if (!t && !semua.length) continue; const k = kunciTujuan(t), o = m.get(k) ?? { k, nama: t || "Tanpa tujuan", n: 0, m: 0, warna: warnaTujuan(t, semua) }; o.n++; o.m += Number(f.properties.rk) || 0; m.set(k, o); }
+    return semua.length ? [...m.values()].sort((a, b) => (a.k === "-") - (b.k === "-") || a.nama.localeCompare(b.nama)) : []; };
   const panel = () => {
     const P = proyekAktif() ?? "";
     // satu baris lapisan: ▸ (detail) · centang · nama · ⌖ zoom
@@ -7298,7 +7313,13 @@ async function petaView(v) {
         aksi: (ly.dokumen?.length ? `<div>${ly.dokumen.map((d) => `📄 <a href="${esc(d.file)}" target="_blank" rel="noopener">${esc(d.nama)}</a>`).join(" · ")}</div>` : "") + (!ly.statis && (ly.server ? bisaTulis : true) ? `<div><a href="#" data-del="${ly.id}" data-srv="${ly.server ? 1 : 0}" style="color:#c00">hapus lapisan</a></div>` : "") })).join("")
       || `<div class="muted" style="padding:6px 2px">Belum ada lapisan untuk proyek ${esc(P)}. Pakai “Impor file” (SHP zip, KML/KMZ, GeoJSON, CSV) — langsung muncul di sini.</div>`;
     // Titik bor
-    const gBor = Object.keys(LABEL_STATUS).filter((k) => k !== "SELESAI").map((k) => baris("st_" + k, LABEL_STATUS[k], { ikon: `<span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${WARNA_STATUS[k] ?? "#999"}"></span>` })).join("") + baris("lbl", "Nama lubang");
+    const TJS = daftarTujuan(), modeTj = warnaMode() === "tujuan" && TJS.length;
+    const gBor = (TJS.length ? `<div style="display:flex;align-items:center;gap:6px;padding:6px 2px;font-size:13px">Warnai titik menurut <select id="pmWm" style="width:auto;padding:3px 6px;font-size:13px"><option value="status">Status bor</option><option value="tujuan" ${modeTj ? "selected" : ""}>Tujuan (twin / infill / …)</option></select></div>` : "")
+      + `<div class="muted" style="font-size:11px;padding:2px 2px 0 22px">Status</div>`
+      + Object.keys(LABEL_STATUS).filter((k) => k !== "SELESAI").map((k) => baris("st_" + k, LABEL_STATUS[k], { ikon: `<span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${modeTj ? "transparent" : WARNA_STATUS[k] ?? "#999"};border:1px solid #555"></span>` })).join("")
+      + (TJS.length ? `<div class="muted" style="font-size:11px;padding:6px 2px 0 22px">Tujuan titik</div>` + TJS.map((t) => baris("tj_" + t.k, `${esc(t.nama)} <span class="muted" style="font-size:11px">${t.n} titik · ${t.m.toLocaleString("id-ID")} m</span>`, { ikon: `<span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${modeTj ? t.warna : "transparent"};border:1px solid ${t.warna}"></span>` })).join("")
+        + `<div class="muted" style="font-size:11px;padding:4px 2px 0 22px">Total ${TJS.reduce((a, t) => a + t.n, 0)} titik · ${TJS.reduce((a, t) => a + t.m, 0).toLocaleString("id-ID")} m rencana</div>` : "")
+      + baris("lbl", "Nama lubang", { zoom: false }) + baris("lblkd", "Target kedalaman di label", { def: false, zoom: false });
     // Batas & jejak
     const gDasar = (W.length ? baris("iup", `Batas IUP <span class="muted" style="font-size:11px">${esc(W.map((w) => w.nama).join(", "))}</span>`, { ikon: kotak("#ff2d2d", true), op: opLy("iup", 1) }) + baris("iupno", "Nomor titik IUP", { zoom: false }) : `<div class="muted" style="padding:6px 2px">Batas IUP proyek ${esc(P)} belum ada.</div>`)
       + baris("track", "Jejak GPS (lacak)", { ikon: kotak("#00e5ff", true) });
@@ -7318,6 +7339,7 @@ async function petaView(v) {
       ${grup("g_ct", "Citra / peta drone", gCt, CT.length)}${grup("g_rel", "Relief DEMNAS (hillshade, kontur, lereng, morfologi)", gRel)}${grup("g_trk", "Jejak tersimpan", gTrk, TL.length)}${grup("g_dok", "Peta & penampang (gambar)", DOKP.map((d) => `<div style="padding:5px 2px 5px 22px;font-size:13px;border-bottom:1px solid #e3e8e1">📄 <a href="${esc(d.file)}" target="_blank" rel="noopener">${esc(d.nama)}</a></div>`).join(""), DOKP.length)}`;
     const pn = $("#pmPanel");
     pn.querySelector("#pmLx").onclick = () => (pn.style.display = "none");
+    pn.querySelector("#pmWm")?.addEventListener("change", (e) => { localStorage.setItem("petaWarnaLb", e.target.value); gambarLubang(); panel(); });
     pn.querySelectorAll("[data-bk]").forEach((a) => (a.onclick = (e) => { e.preventDefault(); const k = a.dataset.bk; buka.has(k) ? buka.delete(k) : buka.add(k); simpanBuka(); panel(); }));
     pn.querySelectorAll("[data-op]").forEach((r) => (r.oninput = () => { const v = Number(r.value); setOpLy(r.dataset.op, v); pn.querySelectorAll(`[data-opv="${r.dataset.op}"]`).forEach((b) => (b.textContent = Math.round(v * 100) + "%")); }));
     $("#pmSgpR")?.addEventListener("click", (e) => { e.preventDefault(); setVis("sgp", true); muatSigap(true).then(() => terapkanVis()); });
@@ -7345,7 +7367,8 @@ async function petaView(v) {
     CT.forEach((c) => sv("ct_" + c.id, tampil("ct_" + c.id, c.tampil !== false)));
     pasangLabel("iup", tampil("iupno"));
     const stOn = new Set(Object.keys(LABEL_STATUS).filter((k) => tampil("st_" + k)));
-    LBL.lubang.forEach((mk) => { if (stOn.has(mk._st)) mk.addTo(map); else mk.remove(); const nm = mk.getElement().querySelector("[data-nm]"); if (nm) nm.style.display = tampil("lbl") ? "" : "none"; });
+    const adaTj = L.some((f) => f.properties.tj);
+    LBL.lubang.forEach((mk) => { if (stOn.has(mk._st) && (!adaTj || tampil("tj_" + mk._tj))) mk.addTo(map); else mk.remove(); const el = mk.getElement(), nm = el.querySelector("[data-nm]"), kd = el.querySelector("[data-kd]"); if (nm) nm.style.display = tampil("lbl") ? "" : "none"; if (kd) kd.style.display = tampil("lblkd", false) ? "" : "none"; });
     for (const ly of LAY) ["_f", "_l", "_p"].forEach((s2) => sv("ly_" + ly.id + s2, tampil("ly_" + ly.id)));
     terapkanOp();
   };
@@ -7428,6 +7451,7 @@ async function petaView(v) {
       <div id="iren" style="display:none"><label>Kolom nama titik (Hole ID)</label><select id="ibh">${(() => { const pilih = [/^hole[_ -]?id$/i, /^bh[_ -]?id$/i, /^hole$/i, /^(name|nama|titik)$/i, /^id$/i].map((r) => props.find((p) => r.test(p))).find(Boolean);
           return props.map((p) => `<option ${p === pilih ? "selected" : ""}>${esc(p)}</option>`).join(""); })()}</select>
         <label>Kolom rencana kedalaman (opsional)</label><select id="ikd"><option value="">—</option>${props.map((p) => `<option ${/depth|kedalaman|target|eoh/i.test(p) ? "selected" : ""}>${esc(p)}</option>`).join("")}</select>
+        <label>Kolom tujuan titik — twin/infill/block test (opsional)</label><select id="itj"><option value="">—</option>${props.map((p) => `<option ${/purpose|tujuan|jenis|tipe|type/i.test(p) ? "selected" : ""}>${esc(p)}</option>`).join("")}</select>
         <p class="muted">Titik dengan Hole ID yang sudah ada akan diperbarui posisinya. Begitu ada foto Mulai bor dengan Hole ID yang sama, warnanya otomatis berubah dari Rencana → Progres → EOH/STB.</p></div>
       <div class="row" style="margin-top:10px"><button id="iok">Impor</button><button class="sec" id="icx">Batal</button></div><div id="ime" class="err"></div>`);
     m.querySelector("#ijs").onchange = (x) => { m.querySelector("#ilay").style.display = x.target.value === "layer" ? "" : "none"; m.querySelector("#iren").style.display = x.target.value === "rencana" ? "" : "none"; };
@@ -7435,11 +7459,15 @@ async function petaView(v) {
     m.querySelector("#iok").onclick = async () => {
       const jenis = m.querySelector("#ijs").value; m.querySelector("#iok").disabled = true;
       if (jenis === "rencana") {
-        const kb = m.querySelector("#ibh").value, kk = m.querySelector("#ikd").value, proj = proyekAktif() ?? JSON.parse(localStorage.getItem("projects") || "[]")[0]?.code ?? null;
+        const kb = m.querySelector("#ibh").value, kk = m.querySelector("#ikd").value, kt = m.querySelector("#itj").value, proj = proyekAktif() ?? JSON.parse(localStorage.getItem("projects") || "[]")[0]?.code ?? null;
         const rows = titik.map((f) => ({ project: proj, bhid: String(f.properties?.[kb] ?? "").trim().toUpperCase(), lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1],
-          rencana_kedalaman: kk ? Number(String(f.properties?.[kk] ?? "").replace(",", ".")) || null : null, sumber_file: hasil.nama })).filter((r) => r.bhid);
+          rencana_kedalaman: kk ? Number(String(f.properties?.[kk] ?? "").replace(",", ".")) || null : null, sumber_file: hasil.nama,
+          ...(kt && String(f.properties?.[kt] ?? "").trim() ? { tujuan: String(f.properties[kt]).trim() } : {}) })).filter((r) => r.bhid);
         const dup = rows.map((r) => r.bhid).filter((b2, i, a) => a.indexOf(b2) !== i); if (dup.length) { m.querySelector("#iok").disabled = false; return (m.querySelector("#ime").textContent = "Hole ID ganda di file: " + [...new Set(dup)].slice(0, 10).join(", ")); }
-        const { error } = await sb.from("rencana_lubang").upsert(rows, { onConflict: "project,bhid" }); if (error) { m.querySelector("#iok").disabled = false; return (m.querySelector("#ime").textContent = error.message); }
+        let { error } = await sb.from("rencana_lubang").upsert(rows, { onConflict: "project,bhid" });
+        // kolom tujuan belum ada di database → simpan tujuan di awal catatan ("Infill · …") agar tetap terbaca peta
+        if (error && /tujuan/i.test(error.message)) ({ error } = await sb.from("rencana_lubang").upsert(rows.map(({ tujuan, ...r }) => (tujuan ? { ...r, catatan: `${tujuan} · impor ${hasil.nama}` } : r)), { onConflict: "project,bhid" }));
+        if (error) { m.querySelector("#iok").disabled = false; return (m.querySelector("#ime").textContent = error.message); }
         m.remove(); await muatLubang(); gambarLubang(); gambarKolom3D(); $("#pmInfo").textContent = `${rows.length} rencana titik bor diimpor.`; return;
       }
       const ly = { id: crypto.randomUUID(), nama: m.querySelector("#inm").value.trim() || hasil.nama, warna: m.querySelector("#iwr").value, geojson: fc, project: proyekAktif() ?? null };
@@ -7454,7 +7482,7 @@ async function petaView(v) {
     };
   };
   const popLubang = (f) => { const p = f.properties, c = f.geometry.coordinates, u = UTM.ke(c[0], c[1]);
-    const pop = new maplibregl.Popup({ offset: 10 }).setLngLat(c).setHTML(`<b>${esc(p.bhid)}</b> · ${esc(LABEL_STATUS[p.status] ?? p.status)}<br>${p.kd != null ? `Kedalaman ${esc(p.kd)} m` : ""}${p.rk != null ? ` · rencana ${esc(p.rk)} m` : ""}${p.rig ? `<br>${esc(p.rig)}` : ""}${p.dip != null ? `<br>Dip ${esc(p.dip)}° · azimuth ${esc(p.az)}°` : ""}<br>E ${u[0].toFixed(1)} N ${u[1].toFixed(1)} <span class="muted">(${esc(p.pos)})</span>${p.dalam ? "" : `<br><b style="color:#c00">DI LUAR IUP</b>`}${SGP ? (() => { const k = khDi(SGP.fc, c[0], c[1]); return `<br>Kawasan (SIGAP): <b>${esc(k ? k.kelas : "di luar data")}</b>`; })() : ""}${isClient() ? "" : `<br><button class="sec" data-pakai="${esc(p.bhid)}" style="width:auto;padding:3px 10px;margin-top:6px">Pakai Hole ID ini di Progres bor</button>`}`).addTo(map);
+    const pop = new maplibregl.Popup({ offset: 10 }).setLngLat(c).setHTML(`<b>${esc(p.bhid)}</b> · ${esc(LABEL_STATUS[p.status] ?? p.status)}${p.tj ? `<br>Tujuan: <b style="color:${warnaTujuan(p.tj, L.map((f) => f.properties.tj).filter(Boolean))}">${esc(p.tj)}</b>` : ""}${p.rk != null ? `<br>Target kedalaman: <b>${esc(p.rk)} m</b>` : ""}${p.kd != null ? `<br>Kedalaman bor: ${esc(p.kd)} m${p.rk ? ` (${Math.round((p.kd / p.rk) * 100)}%)` : ""}` : ""}${p.rig ? `<br>${esc(p.rig)}` : ""}${p.dip != null ? `<br>Dip ${esc(p.dip)}° · azimuth ${esc(p.az)}°` : ""}<br>E ${u[0].toFixed(1)} N ${u[1].toFixed(1)} <span class="muted">(${esc(p.pos)})</span>${p.dalam ? "" : `<br><b style="color:#c00">DI LUAR IUP</b>`}${SGP ? (() => { const k = khDi(SGP.fc, c[0], c[1]); return `<br>Kawasan (SIGAP): <b>${esc(k ? k.kelas : "di luar data")}</b>`; })() : ""}${isClient() ? "" : `<br><button class="sec" data-pakai="${esc(p.bhid)}" style="width:auto;padding:3px 10px;margin-top:6px">Pakai Hole ID ini di Progres bor</button>`}`).addTo(map);
     pop.getElement().insertAdjacentHTML("beforeend", `<button class="sec" data-prof style="margin-top:4px;width:auto;padding:6px 10px">📊 Profil bor</button>`);
     pop.getElement().querySelector("[data-prof]").addEventListener("click", () => profilModal(p.bhid));
     // v.34: koreksi salah ploting langsung dari peta (staf): ubah koordinat lubang, edit / hapus pembacaan marking yang salah
@@ -7495,13 +7523,14 @@ async function petaView(v) {
     $("#pm3info").textContent = is3 ? `3D: ${n3} kolom lubang bor berdiri di atas collar, panjang diperbesar ${HE3}× · urutan seperti log (atas kolom = permukaan, dasar kolom = akhir lubang) · warna = layer dari Form Logging (lubang tanpa logging = warna status).` : ""; };
   const gambarLubang = () => {
     LBL.lubang.forEach((mk) => mk.remove());
-    LBL.lubang = L.map((f) => { const p = f.properties, el = document.createElement("div"), r = p.status === "RENCANA" ? 11 : 15;
+    const modeTj = warnaMode() === "tujuan" && L.some((f) => f.properties.tj), semuaTj = L.map((f) => f.properties.tj).filter(Boolean);
+    LBL.lubang = L.map((f) => { const p = f.properties, el = document.createElement("div"), r = p.status === "RENCANA" ? 11 : 15, isi = modeTj ? warnaTujuan(p.tj, semuaTj) : p.warna;
       el.style.cssText = "display:flex;align-items:center;gap:3px;cursor:pointer";
       // Redrill (v.15): lubang redrill bertanda 🔁 + bingkai ungu; lubang lama yang sudah diganti redrill tampil pudar & dicoret
       if (p.diganti) el.style.opacity = "0.5";
-      el.innerHTML = `<span style="width:${r}px;height:${r}px;border-radius:50%;background:${p.warna};border:${p.redrill ? "3px solid #8E5BB5" : p.dalam ? "1.5px solid #111" : "3.5px solid #e00"};box-sizing:border-box;box-shadow:0 0 2px #fff"></span><span data-nm style="font:600 11px system-ui;color:#fff;background:${p.redrill ? "rgba(110,60,150,.85)" : "rgba(0,0,0,.55)"};padding:0 4px;border-radius:4px;white-space:nowrap${p.diganti ? ";text-decoration:line-through" : ""}" title="${p.redrill ? `Redrill dari ${esc(p.redrill)}` : p.diganti ? `Diganti redrill ${esc(p.diganti)}` : ""}">${p.redrill ? "🔁 " : ""}${esc(p.bhid)}${p.diganti ? ` → ${esc(p.diganti)}` : ""}</span>`;
+      el.innerHTML = `<span style="width:${r}px;height:${r}px;border-radius:50%;background:${isi};border:${p.redrill ? "3px solid #8E5BB5" : p.dalam ? "1.5px solid #111" : "3.5px solid #e00"};box-sizing:border-box;box-shadow:0 0 2px #fff"></span><span data-nm style="font:600 11px system-ui;color:#fff;background:${p.redrill ? "rgba(110,60,150,.85)" : "rgba(0,0,0,.55)"};padding:0 4px;border-radius:4px;white-space:nowrap${p.diganti ? ";text-decoration:line-through" : ""}" title="${p.redrill ? `Redrill dari ${esc(p.redrill)}` : p.diganti ? `Diganti redrill ${esc(p.diganti)}` : ""}">${p.redrill ? "🔁 " : ""}${esc(p.bhid)}${p.diganti ? ` → ${esc(p.diganti)}` : ""}<span data-kd style="font-weight:400">${p.rk != null ? ` · ${esc(p.rk)} m` : ""}</span></span>`;
       el.addEventListener("click", (ev) => { ev.stopPropagation(); popLubang(f); });
-      const mk = new maplibregl.Marker({ element: el, anchor: "left", offset: [-r / 2, 0], opacityWhenCovered: "1" }).setLngLat(f.geometry.coordinates); mk._st = p.status; return mk; });
+      const mk = new maplibregl.Marker({ element: el, anchor: "left", offset: [-r / 2, 0], opacityWhenCovered: "1" }).setLngLat(f.geometry.coordinates); mk._st = p.status; mk._tj = kunciTujuan(p.tj); return mk; });
     terapkanVis();
   };
   map.once("style.load", async () => {
