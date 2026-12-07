@@ -431,7 +431,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-07.172";
+const APP_VERSION = "2026-12-07.173";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -8701,7 +8701,7 @@ async function baView(v) {
     // Lihat isi surat persis seperti hasil cetak, memakai isian di layar (belum perlu disimpan)
     E.querySelector("#eaV").onclick = () => cetakBA(id, { lihat: true, r: { ...r, nomor: E.querySelector("#eaN").value.trim(), isi: kumpul() } });
     E.querySelector("#eaP").onclick = async () => { if (kunci || (await simpan())) cetakBA(id); };
-    E.querySelector("#eaW").onclick = () => cetakBA(id, { lihat: true, word: true, r: { ...r, nomor: E.querySelector("#eaN").value.trim(), isi: kumpul() } }); // v.172: Word dari isian di layar
+    E.querySelector("#eaW").onclick = () => cetakBA(id, { lihat: true, word: true, r: { ...r, nomor: E.querySelector("#eaN").value.trim(), isi: kumpul() } }); // v.173: Word dari isian di layar
     E.querySelector("#eaF")?.addEventListener("click", async () => { if (confirm("Tandai FINAL? Setelah final hanya admin yang bisa mengubah.") && (await simpan({ status: "FINAL" }))) edit(id); });
     E.querySelector("#eaH")?.addEventListener("click", () => hapusBA(id, `${r.jenis === "BASTP" ? "BASTP" : "BA stop bor"} ${r.nomor ?? ""}`));
     E.querySelector("#eaX").onclick = () => (E.innerHTML = ""); };
@@ -9007,13 +9007,13 @@ async function cetakBA(id, opsi = {}) {
       { hd: `Disaksikan oleh,<br><b>${esc(I.penerima_pt || KOP.pemberi)}</b><br>${esc(I.penerima_jabatan || SITE_REP.jabatan)}`, img: ttdG("SITE_REP"), nm: esc(I.penerima || "(......................)"), ket: ttdT("SITE_REP") }])}</div>
   </section>${foto}</div>
   </body></html>`;
-  // v.172: ⬇️ Word — tersedia untuk semua BA (BA stop bor & BASTP, semua proyek) di penampil dokumen
+  // v.173: ⬇️ Word — tersedia untuk semua BA (BA stop bor & BASTP, semua proyek) di penampil dokumen
   const namaW = `${bast ? "BASTP" : `BA_stop_bor_${r.bhid ?? I.bhid ?? ""}`}_${r.nomor ?? ""}`, keWord = (kabar) => dokWord(html, namaW, kabar);
   if (!opsi.w) window._dokWord = keWord;
   w.document.open(); w.document.write(html); w.document.close();
   if (opsi.word && !opsi.w) setTimeout(() => document.querySelector("#dokLayer [data-word]")?.click(), 300);
 }
-// v.172: ⬇️ Word (.docx) untuk Berita Acara (BA stop bor & BASTP) — berlaku untuk semua proyek, tanpa pengaturan per proyek.
+// v.173: ⬇️ Word (.docx) untuk Berita Acara (BA stop bor & BASTP) — berlaku untuk semua proyek, tanpa pengaturan per proyek.
 // Disusun langsung di HP/browser dari HTML surat yang sama dengan tampilan & cetak (<div class="src">): kop & footer T-Grap menjadi header/footer Word
 // (berulang tiap halaman, selebar kertas), huruf Times New Roman, tabel bergaris abu-abu BFBFBF dengan baris judul olive 948A54 (gaya surat TGEP),
 // tanda tangan elektronik + stempel dan foto lampiran sebagai gambar. Teks, tabel dan keterangan tetap bisa disunting di Word.
