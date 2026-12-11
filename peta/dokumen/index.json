@@ -48,5 +48,20 @@
   "project": "DSN",
   "nama": "Peta geologi regional (Lbr. Bungku) 1:100.000",
   "file": "peta/dokumen/DSN/06_Peta_Geologi_Regional_1-100000_WIUP_DSN.jpg"
+ },
+ {
+  "project": "DSN",
+  "nama": "Penampang jalan L1: simpang → Desa Kabaera → Camp BRM (A3)",
+  "file": "peta/dokumen/DSN/08a_Penampang_Jalan_Simpang_Kabaera_CampBRM_A3.jpg"
+ },
+ {
+  "project": "DSN",
+  "nama": "Penampang jalan L2: Camp BRM → Camp FC DSN (A3)",
+  "file": "peta/dokumen/DSN/08b_Penampang_Jalan_CampBRM_CampFC_DSN_A3.jpg"
+ },
+ {
+  "project": "DSN",
+  "nama": "Penampang jalan L3: gabungan simpang → Camp FC DSN (A3)",
+  "file": "peta/dokumen/DSN/08c_Penampang_Jalan_Gabungan_Simpang_CampFC_DSN_A3.jpg"
  }
 ]

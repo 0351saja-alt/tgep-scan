@@ -17,6 +17,29 @@
   "catatan": "Garis merah putus-putus pada Peta Aksesbilitas (ArcGIS Pro, 2 Des 2026): jalur dari jalan di utara lewat Camp BRM turun ke WIUP dan Camp FC DSN, ditambah ruas di sepanjang jalan timur. Total ±35 km (7 ruas). Digitasi vektor PDF, diikat ke batas WIUP, akurasi ±20–35 m."
  },
  {
+  "id": "dsn_lintasan_kabaera",
+  "project": "DSN",
+  "nama": "Lintasan simpang → Kabaera → Camp BRM → Camp FC DSN (segmen S1–S7)",
+  "warna": "#e65100",
+  "label": true,
+  "file": "peta/lapisan/DSN/lintasan_kabaera_segmen.geojson",
+  "catatan": "±19,0 km dari simpang jalan poros: kendaraan sampai Desa Kabaera (km 8,75, ±95 mdpl); Kabaera → Camp BRM ±2,7 km naik ±450 m (tanjakan terberat); Camp BRM → batas WIUP ±4,1 km punggungan, puncak ±738 mdpl; S7 belum ditracking (garis lurus). Ketuk segmen untuk panjang, elevasi, grade neto/P90/maks dan kondisi permukaan. Grade dari DEMNAS, permukaan dari Sentinel-2 10 m: interpretasi, bukan survei lapangan.",
+  "dokumen": [
+   {
+    "nama": "Penampang L1: simpang → Kabaera → Camp BRM",
+    "file": "peta/dokumen/DSN/08a_Penampang_Jalan_Simpang_Kabaera_CampBRM_A3.jpg"
+   },
+   {
+    "nama": "Penampang L2: Camp BRM → Camp FC DSN",
+    "file": "peta/dokumen/DSN/08b_Penampang_Jalan_CampBRM_CampFC_DSN_A3.jpg"
+   },
+   {
+    "nama": "Penampang L3: gabungan",
+    "file": "peta/dokumen/DSN/08c_Penampang_Jalan_Gabungan_Simpang_CampFC_DSN_A3.jpg"
+   }
+  ]
+ },
+ {
   "id": "dsn_trk2022",
   "project": "DSN",
   "nama": "Tracking 2022 (GPS lapangan)",
