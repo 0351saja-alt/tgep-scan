@@ -431,7 +431,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-12.179";
+const APP_VERSION = "2026-12-12.180";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -3396,7 +3396,7 @@ async function printDDR(id, opsi = {}) {
   const cons = (d.consumables ?? []).filter((c) => !(isClient() && BARANG_BBM.test(`${c.item} ${c.kategori}`))), cats = [...new Set(cons.map((c) => c.kategori))];
   w.document.open(); w.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>DDR ${esc(d.rig)} ${esc(d.report_date)} ${d.shift === "PAGI" ? "Day" : "Night"}</title>
   <style>${CSS_KISI} body{font-family:Arial,sans-serif;font-size:11px;margin:16px;color:#111} h1{font-size:17px;margin:0} p{text-align:justify;hyphens:auto} h3{margin:10px 0 2px;font-size:12px} table{border-collapse:collapse;width:100%;margin:4px 0} td,th{border:1px solid #888;padding:3px 5px;text-align:left} th{background:#e6efe9}
-  .fr{display:flex;gap:6px;margin-bottom:6px;break-inside:avoid} .fr img{width:100%;object-fit:cover;object-position:50% 100%;border:1px solid #ccc;display:block} .fr small{font-size:10px;display:block} .two{display:grid;grid-template-columns:1fr 1fr;gap:10px} @media print{button{display:none}}
+  .fr{display:flex;gap:6px;margin-bottom:6px;break-inside:avoid} .fr img{width:100%;object-fit:cover;object-position:50% 100%;border:1px solid #ccc;display:block} .fr small{font-size:10px;display:block} .two{display:grid;grid-template-columns:1fr 1fr;gap:10px} @media print{button,.hanya-layar{display:none!important}}
   table.lay,table.lay>*>tr>td{border:0;padding:0;margin:0;width:100%;background:none} .kopA{display:block;width:100%} .kaki{margin-top:10px;break-inside:avoid} .kaki img{display:block;width:100%}</style></head><body>
   <button onclick="print()">Cetak / simpan PDF</button>
   <table class="lay"><thead><tr><td><img class="kopA" src="${KOP_HEADER}" alt=""></td></tr></thead><tbody><tr><td>
@@ -3408,7 +3408,7 @@ async function printDDR(id, opsi = {}) {
   <h3>1. DRILLING</h3><div class="two"><table><tr><th colspan="3">OPEN HOLE (m)</th></tr><tr><th>From</th><th>To</th><th>Interval</th></tr>${oh.map((x) => `<tr><td>${f2(x.from)}</td><td>${f2(x.to)}</td><td>${f2(x.to - x.from)}</td></tr>`).join("")}<tr><th colspan="2">Total</th><th>${f2(sumI(oh))}</th></tr></table>
   <table><tr><th colspan="6">CORING (m) / CORE RESULT</th></tr><tr><th>From</th><th>To</th><th>Interval</th><th>Length</th><th>Recovery</th><th>REMARK</th></tr>${cor.map((x) => `<tr><td>${f2(x.from)}</td><td>${f2(x.to)}</td><td>${f2(x.to - x.from)}</td><td>${f2(x.core)}</td><td>${x.to > x.from ? Math.round((100 * x.core) / (x.to - x.from)) + "%" : ""}</td><td>${esc(x.remark ?? "")}</td></tr>`).join("")}
   <tr><th colspan="2">Total</th><th>${f2(sumI(cor))}</th><th>${f2(sumC)}</th><th>${sumI(cor) ? Math.round((100 * sumC) / sumI(cor)) + "%" : ""}</th><th></th></tr></table></div>
-  ${(elog ?? []).length ? `<p style="color:#8a5a00"><b>Data coring/run diubah setelah DDR terkirim:</b> ${elog.map((l) => `${esc(T(l.edited_at))} oleh ${esc(l.editor_name ?? "-")}${l.status_saat_edit === "SIGNED" ? " (setelah ditandatangani)" : ""} — ${esc(l.reason)}`).join("; ")}</p>` : ""}
+  ${(elog ?? []).length && me?.is_owner && !opsi.w ? `<p class="hanya-layar" style="color:#8a5a00"><b>🔒 Catatan admin utama (tidak ikut tercetak) — Data coring/run diubah setelah DDR terkirim:</b> ${elog.map((l) => `${esc(T(l.edited_at))} oleh ${esc(l.editor_name ?? "-")}${l.status_saat_edit === "SIGNED" ? " (setelah ditandatangani)" : ""} — ${esc(l.reason)}`).join("; ")}</p>` : ""}
   <h3>2. HOURLY DISTRIBUTION</h3><table><tr><th>Kelompok</th><th>Kegiatan</th><th>TIME</th><th>DESCRIPTION</th><th>TOTAL (jam)</th></tr>${HOUR_CAT.map(([g, xs]) => xs.map((c) => { const r = hrs.filter((h) => h.kategori === c); const m = r.reduce((s, h) => s + (durMin(h.mulai, h.selesai) ?? 0), 0); return `<tr><td>${g}</td><td>${c}</td><td>${r.map((h) => `${h.mulai}–${h.selesai}`).join(", ")}</td><td>${esc(r.map((h) => h.ket).filter(Boolean).join("; "))}</td><td>${m ? (m / 60).toFixed(2) : ""}</td></tr>`; }).join("")).join("")}<tr><th colspan="4">TOTAL HOURS</th><th>${(totMin / 60).toFixed(2)}</th></tr></table>
   <h3>3. ACCESSORIES AND CONSUMABLES</h3><table><tr><th>Item</th><th>QTY</th><th>UNIT</th><th>Catatan</th></tr>${cats.map((k) => `<tr><th colspan="4">${esc(k)}</th></tr>` + cons.filter((c) => c.kategori === k).map((c) => `<tr><td>${esc(c.item)}</td><td>${c.qty}</td><td>${esc(c.unit)}</td><td>${esc(c.note ?? "")}</td></tr>`).join("")).join("")}</table>
   ${d.redrill ? `<p><b>REDRILL</b> dari lubang asal <b>${esc(d.lubang_asal ?? "-")}</b></p>` : ""}<table><tr><th>${esc(d.hole_type ?? "")}</th><th>ROD</th><td>${d.rod_m ?? ""} m</td><th>TARGET</th><td>${d.target_m ?? ""} m</td><th>TOTAL DEPTH</th><td>${d.total_depth_m ?? ""} m</td><th>TOTAL HOURS</th><td>${(totMin / 60).toFixed(2)} hours</td></tr></table>
@@ -9155,6 +9155,7 @@ async function dokWord(html, nama, kabar = () => {}) {
   const { docx: D } = await import("./vendor/wordlib.mjs");
   kabar("Menyusun dokumen Word…");
   const dom = new DOMParser().parseFromString(html, "text/html"), src = dom.querySelector(".src") ?? dom.body;
+  dom.querySelectorAll(".hanya-layar").forEach((x) => x.remove()); // v.180: catatan khusus layar tidak masuk Word
   const MAR = 1134, TWP = 11906 - 2 * MAR, TPX = Math.floor(TWP / 15), EMU = 9525; // margin 20 mm; lebar teks dalam twip & px (96 dpi)
   const OLIVE = "948A54", GARIS = { style: D.BorderStyle.SINGLE, size: 4, color: "BFBFBF" }, NIHIL = { style: D.BorderStyle.NONE, size: 0, color: "FFFFFF" };
   const b64 = (u) => { const s = atob(u.split(",")[1]), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; };
