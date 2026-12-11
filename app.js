@@ -7047,8 +7047,8 @@ async function tinggiHalus(lon, lat) {
   return Number.isFinite(q) ? q : [a, b, c, d].find(Number.isFinite) ?? null;
 }
 // Kelas kemiringan jalan/lintasan (grade %), sama dengan lembar A3 penampang jalan TGEP
-const KELAS_LERENG = [[8, "#1a9641", "0–8 % landai"], [12, "#a6d96a", "8–12 % sedang"], [20, "#fdae61", "12–20 % curam"], [30, "#f46d43", "20–30 % sangat curam"], [Infinity, "#a50026", "> 30 % ekstrem"]];
-const kelasGrade = (g) => KELAS_LERENG.findIndex(([b]) => Math.abs(g) < b);
+const KELAS_GRADE = [[8, "#1a9641", "0–8 % landai"], [12, "#a6d96a", "8–12 % sedang"], [20, "#fdae61", "12–20 % curam"], [30, "#f46d43", "20–30 % sangat curam"], [Infinity, "#a50026", "> 30 % ekstrem"]];
+const kelasGrade = (g) => KELAS_GRADE.findIndex(([b]) => Math.abs(g) < b);
 const jarakBola = (a, b) => { const R = 6371000, r = Math.PI / 180, dl = (b[1] - a[1]) * r, dn = (b[0] - a[0]) * r, x = Math.sin(dl / 2) ** 2 + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin(dn / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
 // Profil sepanjang garis P [[lon,lat],…]: elevasi DEM, dihaluskan (median ±35 m lalu rata-rata ±25 m), grade per 100 m, statistik per kelas
 async function hitungPenampang(P) {
@@ -7067,7 +7067,7 @@ async function hitungPenampang(P) {
   const zs = med.map((_, i) => { const w = hw(25), s = med.slice(Math.max(0, i - w), i + w + 1); return s.reduce((a, b) => a + b, 0) / s.length; });
   const hb = Math.max(1, hw(Math.min(50, L / 6))), gr = zs.map((_, i) => { const a = Math.max(0, i - hb), b = Math.min(n - 1, i + hb); return (100 * (zs[b] - zs[a])) / (d[b] - d[a]); });
   let naik = 0, turun = 0; for (let i = 1; i < n; i++) { const dz = zs[i] - zs[i - 1]; if (dz > 0) naik += dz; else turun -= dz; }
-  const ag = gr.map(Math.abs), srt = ag.slice().sort((a, b) => a - b), pk = KELAS_LERENG.map(() => 0);
+  const ag = gr.map(Math.abs), srt = ag.slice().sort((a, b) => a - b), pk = KELAS_GRADE.map(() => 0);
   for (let i = 0; i < n - 1; i++) pk[kelasGrade(gr[i])] += ds;
   const iMax = zs.indexOf(Math.max(...zs)), iMin = zs.indexOf(Math.min(...zs));
   return { L, d, z, zs, gr, xy, cum, ds, naik, turun, neto: (100 * (zs[n - 1] - zs[0])) / L, p90: srt[Math.floor(0.9 * (n - 1))], gmax: srt[n - 1], pk, iMax, iMin, celah: ada.filter((x) => !x).length };
@@ -7088,7 +7088,7 @@ function svgPenampang(R, o = {}) {
   // isi per kelas (gabung interval berurutan berkelas sama)
   for (let i = 0; i < R.d.length - 1;) { const k = kelasGrade(R.gr[i]); let j = i; while (j < R.d.length - 1 && kelasGrade(R.gr[j]) === k) j++;
     let p = `M${X(R.d[i]).toFixed(1)},${base} `; for (let q = i; q <= j; q++) p += `L${X(R.d[q]).toFixed(1)},${Y(R.zs[q]).toFixed(1)} `; p += `L${X(R.d[j]).toFixed(1)},${base}Z`;
-    g += `<path d="${p}" fill="${KELAS_LERENG[k][1]}" fill-opacity=".88"/>`; i = j; }
+    g += `<path d="${p}" fill="${KELAS_GRADE[k][1]}" fill-opacity=".88"/>`; i = j; }
   g += `<polyline points="${R.d.map((s, i) => `${X(s).toFixed(1)},${Y(R.z[i]).toFixed(1)}`).join(" ")}" fill="none" stroke="#888" stroke-width=".6" opacity=".7"/>`;
   g += `<polyline points="${R.d.map((s, i) => `${X(s).toFixed(1)},${Y(R.zs[i]).toFixed(1)}`).join(" ")}" fill="none" stroke="#3b2a1a" stroke-width="1.6"/>`;
   R.cum.forEach((s, j) => { const v = R.zs[Math.min(R.d.length - 1, Math.round(s / R.ds))];
@@ -7097,7 +7097,7 @@ function svgPenampang(R, o = {}) {
   g += `<rect x="${l}" y="${t}" width="${pw}" height="${ph}" fill="none" stroke="#12251E"/>`;
   g += `<text x="${l + pw / 2}" y="${base + 32}" font-size="12" text-anchor="middle" fill="#222">Jarak (${sx >= 1000 ? "km" : "m"})  ·  eksagerasi vertikal ±${ve >= 1.5 ? Math.round(ve) : ve.toFixed(1).replace(".", ",")}×</text>`;
   g += `<text transform="translate(16 ${t + ph / 2}) rotate(-90)" font-size="12" text-anchor="middle" fill="#222">Elevasi (mdpl)</text>`;
-  let lx = l; KELAS_LERENG.forEach(([, c, nm], k) => { const tx = `${nm} · ${Math.round((100 * R.pk[k]) / R.L)} %`; g += `<rect x="${lx}" y="${H - 22}" width="16" height="12" fill="${c}" stroke="#333" stroke-width=".4"/><text x="${lx + 21}" y="${H - 12}" font-size="11.5" fill="#222">${tx}</text>`; lx += 21 + tx.length * 6.2 + 16; });
+  let lx = l; KELAS_GRADE.forEach(([, c, nm], k) => { const tx = `${nm} · ${Math.round((100 * R.pk[k]) / R.L)} %`; g += `<rect x="${lx}" y="${H - 22}" width="16" height="12" fill="${c}" stroke="#333" stroke-width=".4"/><text x="${lx + 21}" y="${H - 12}" font-size="11.5" fill="#222">${tx}</text>`; lx += 21 + tx.length * 6.2 + 16; });
   g += `<g id="penKursor" style="display:none"><line id="penKL" y1="${t}" y2="${base}" stroke="#C8281F" stroke-width="1.2"/><circle id="penKC" r="5" fill="#C8281F"/><rect id="penKB" height="20" rx="4" fill="rgba(18,37,30,.88)"/><text id="penKT" font-size="12" fill="#fff"></text></g>`;
   g += `<rect id="penHit" x="${l}" y="${t}" width="${pw}" height="${ph}" fill="transparent"/>`;
   return { svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="100%" style="display:block;font-family:system-ui,Segoe UI,Roboto,sans-serif;touch-action:pan-y">${g}</svg>`, X, Y, l, pw, W, H, ve };
@@ -7474,7 +7474,7 @@ async function petaView(v) {
   const ukGambar = () => { const P = UK.pts, F = P.map((c, i) => ({ type: "Feature", properties: { i }, geometry: { type: "Point", coordinates: c } }));
     const PR = UK.mode === "penampang" && UK.pen?.kunci === penKunci() ? UK.pen.R : null;
     if (PR && !PR.kosong) { for (let i = 0; i < PR.xy.length - 1;) { const k = kelasGrade(PR.gr[i]); let j = i; while (j < PR.xy.length - 1 && kelasGrade(PR.gr[j]) === k) j++;
-        F.push({ type: "Feature", properties: { warna: KELAS_LERENG[k][1] }, geometry: { type: "LineString", coordinates: PR.xy.slice(i, j + 1) } }); i = j; } }
+        F.push({ type: "Feature", properties: { warna: KELAS_GRADE[k][1] }, geometry: { type: "LineString", coordinates: PR.xy.slice(i, j + 1) } }); i = j; } }
     else if (P.length > 1) F.push({ type: "Feature", properties: { warna: UK.mode === "trek" ? "#ff00d4" : UK.mode === "penampang" ? "#ffffff" : "#ffd400" }, geometry: { type: "LineString", coordinates: UK.mode === "luas" && P.length > 2 ? [...P, P[0]] : P } });
     if (UK.mode === "luas" && P.length > 2) F.push({ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[...P, P[0]]] } });
     map.getSource("ukur")?.setData({ type: "FeatureCollection", features: F }); ukKotak(); if (UK.mode === "penampang") penJadwal(); else penTutup(); };
@@ -7544,7 +7544,7 @@ async function petaView(v) {
       ${R.cum.length > 2 ? `<div class="tw" style="flex:1;min-width:280px"><table style="font-size:12.5px"><tr><th>Ruas</th><th>Panjang</th><th>Elevasi (m)</th><th>Naik/turun (m)</th><th>Grade neto %</th><th>Grade maks %</th></tr>${segs.replace(/<td>/g, '<td style="padding:3px 6px;border:1px solid #dde3dc">')}</table></div>` : ""}</div>
       <p class="muted" style="margin:6px 0 0;font-size:12px">Ketuk/geser di grafik untuk melihat posisi di peta. Elevasi dari DEM relief proyek (${demMaxZ >= 14 ? "±10" : "±20"} m/piksel; di hutan dapat mengikuti tajuk pohon), dihaluskan median ±35 m + rata-rata ±25 m; grade = beda tinggi per 100 m. Angka untuk membandingkan ruas, bukan desain jalan. Acuan truk bermuatan umumnya ≤8–10 %; ruas >20 % praktis hanya untuk alat crawler atau angkut manual.${R.celah ? ` ${R.celah} titik sampel tanpa data DEM diisi interpolasi.` : ""}</p></div>`;
     el.querySelector("#penX").onclick = () => ukMode(null);
-    el.querySelector("#penCsv").onclick = () => { const rows = ["jarak_m,lon,lat,elev_dem_m,elev_halus_m,grade_pct,kelas"].concat(R.d.map((s, i) => [s.toFixed(1), R.xy[i][0].toFixed(6), R.xy[i][1].toFixed(6), R.z[i].toFixed(1), R.zs[i].toFixed(1), R.gr[i].toFixed(1), `"${KELAS_LERENG[kelasGrade(R.gr[i])][2]}"`].join(",")));
+    el.querySelector("#penCsv").onclick = () => { const rows = ["jarak_m,lon,lat,elev_dem_m,elev_halus_m,grade_pct,kelas"].concat(R.d.map((s, i) => [s.toFixed(1), R.xy[i][0].toFixed(6), R.xy[i][1].toFixed(6), R.z[i].toFixed(1), R.zs[i].toFixed(1), R.gr[i].toFixed(1), `"${KELAS_GRADE[kelasGrade(R.gr[i])][2]}"`].join(",")));
       const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([rows.join("\n")], { type: "text/csv" })); a.download = `Penampang_${PJ}_${new Date().toISOString().slice(0, 10)}.csv`; a.click(); };
     el.querySelector("#penPng").onclick = () => { const T = svgPenampang(R, { judul: `Penampang lereng${PJ ? " · " + PJ : ""} · ${fmtKm(R.L)}`, sub: `T1 ${R.xy[0][1].toFixed(5)}, ${R.xy[0][0].toFixed(5)} → T${R.cum.length} ${R.xy[n - 1][1].toFixed(5)}, ${R.xy[n - 1][0].toFixed(5)} · naik +${Math.round(R.naik)} m / turun −${Math.round(R.turun)} m · grade P90 ${Math.round(R.p90)} %, maks ${Math.round(R.gmax)} % · DEM relief proyek · X-Terra ${new Date().toLocaleDateString("id-ID")}` });
       const im = new Image(); im.onload = () => { const c = Object.assign(document.createElement("canvas"), { width: T.W * 2, height: T.H * 2 }), g = c.getContext("2d"); g.scale(2, 2); g.drawImage(im, 0, 0, T.W, T.H);
