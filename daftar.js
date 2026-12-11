@@ -10,10 +10,16 @@ const isiRig = () => {
   $("#rgLbl").textContent = multi() ? "Rig (boleh lebih dari satu)" : "Rig";
   $("#rgBox").innerHTML = rs.map((r) => `<label style="flex:0;white-space:nowrap;margin:0"><input type="${t}" name="rg" value="${esc(r)}" style="width:auto"> ${esc(r)}</label>`).join("") || `<span class="muted">${p ? "proyek tanpa rig" : "pilih proyek dulu"}</span>`;
 };
+// v.177: link daftar khusus proyek — daftar.html?proyek=KODE → proyek terkunci (pendaftar hanya untuk proyek itu)
+const PJ_LINK = (new URLSearchParams(location.search).get("proyek") || "").trim().toUpperCase();
 sb.rpc("daftar_proyek").then(({ data }) => {
   PJ = data ?? [];
+  if (PJ_LINK && !PJ.some((p) => p.code === PJ_LINK)) PJ.push({ code: PJ_LINK, nama: "Proyek " + PJ_LINK, rigs: [] });
   $("#pj").innerHTML = `<option value="">— pilih proyek —</option>` + PJ.map((p) => `<option value="${esc(p.code)}">${esc(p.nama)} (${esc(p.code)})</option>`).join("");
-  if (PJ.length === 1) $("#pj").value = PJ[0].code;
+  if (PJ_LINK) { $("#pj").value = PJ_LINK; $("#pj").disabled = true; const p = PJ.find((x) => x.code === PJ_LINK);
+    const bn = document.createElement("div"); bn.className = "card"; bn.style.background = "#DCEFE4"; bn.innerHTML = `<b>Pendaftaran tim proyek ${esc(p?.nama ?? PJ_LINK)} (${esc(PJ_LINK)})</b><br><span class="muted">Akun dari link ini hanya untuk proyek ini. Sudah punya akun X-Terra dari proyek lain? Jangan daftar ulang; minta admin menambahkan akses proyek ini ke akun Anda.</span>`;
+    $("#app").prepend(bn); document.querySelectorAll('a[href="./"]').forEach((x) => (x.href = "./?proyek=" + encodeURIComponent(PJ_LINK))); }
+  else if (PJ.length === 1) $("#pj").value = PJ[0].code;
   isiRig();
 });
 $("#pj").onchange = isiRig;
@@ -37,5 +43,5 @@ $("#go").onclick = async () => {
   $("#go").disabled = false;
   if (error) return ($("#e").textContent = /registered|exists/i.test(error.message) ? "Email ini sudah terdaftar. Silakan masuk. Bila akun Anda dinonaktifkan admin, hubungi admin agar pendaftaran Anda ditinjau ulang." : /not allowed|disabled/i.test(error.message) ? "Pendaftaran sedang ditutup admin." : error.message);
   try { localStorage.removeItem("aksesDicabut"); } catch {}
-  location.href = "./?daftar=ok&email=" + encodeURIComponent(email);
+  location.href = "./?daftar=ok&email=" + encodeURIComponent(email) + (PJ_LINK ? "&proyek=" + encodeURIComponent(PJ_LINK) : "");
 };

@@ -431,7 +431,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-11.176";
+const APP_VERSION = "2026-12-12.177";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -606,6 +606,10 @@ function loginView() {
   <p style="margin-top:10px"><a href="#" id="lupa">Lupa kata sandi?</a></p>
   <p class="muted" style="margin-top:12px">Belum punya akun? <a href="daftar.html">Daftar di sini</a> — akun aktif setelah disetujui admin. Formulir cetak: <a href="dokumen/TGEP_Formulir_Pendaftaran_Pengguna_XTerra_v1.pdf" target="_blank" rel="noopener">PDF</a> · <a href="dokumen/TGEP_Formulir_Pendaftaran_Pengguna_XTerra_v1.docx" download>Word</a>.</p></div>`;
   if (qp.get("email")) $("#em").value = qp.get("email");
+  // v.177: link masuk khusus proyek (./?proyek=KODE): tampilkan nama proyek, link Daftar ikut terkunci ke proyek itu, admin/verifier langsung membuka proyek itu
+  const pjLink = (qp.get("proyek") || "").trim().toUpperCase();
+  if (pjLink) { const nm = daftarProyek().find((p) => p.code === pjLink)?.nama; app.querySelector("h2").insertAdjacentHTML("afterend", `<p style="margin:-4px 0 8px"><span class="pill" style="background:#DCEFE4;color:#0F4F35">Proyek ${esc(nm ? nm + " (" + pjLink + ")" : pjLink)}</span></p>`);
+    app.querySelectorAll('a[href="daftar.html"]').forEach((x) => (x.href = "daftar.html?proyek=" + encodeURIComponent(pjLink))); try { localStorage.setItem("proyekAktif", pjLink); } catch {} }
   $("#go").onclick = async () => {
     const { error } = await sb.auth.signInWithPassword({ email: $("#em").value.trim(), password: $("#pw").value });
     if (error) $("#e").innerHTML = /banned/i.test(error.message) ? "Akun ini sudah dinonaktifkan admin. Untuk memakai aplikasi lagi, hubungi admin agar pendaftaran Anda ditinjau ulang." : /invalid login/i.test(error.message) ? `Email atau kata sandi salah. <a href="#" id="lupa2">Lupa kata sandi?</a> Bila akun Anda sudah dihapus admin, daftar ulang lewat tautan di bawah.` : esc(error.message);
