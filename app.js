@@ -7030,6 +7030,78 @@ async function tinggiDi(lon, lat) {
   const g = await demCache[k]; if (!g) return null; const d = g.getImageData(Math.min(255, Math.floor((xf - x) * 256)), Math.min(255, Math.floor((yf - y) * 256)), 1, 1).data;
   return -10000 + (d[0] * 65536 + d[1] * 256 + d[2]) * 0.1;
 }
+// v.176: penampang lereng — sampel DEM bilinear (ubin terrain-RGB disimpan sebagai Float32Array per ubin)
+const demArr = {};
+function demTile(z, x, y) { const k = `${RLD()}${z}/${x}/${y}`;
+  return (demArr[k] ??= new Promise((ok) => { const im = new Image(); im.crossOrigin = "anonymous";
+    im.onload = () => { const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(im, 0, 0);
+      const d = g.getImageData(0, 0, 256, 256).data, E = new Float32Array(65536);
+      for (let i = 0; i < 65536; i++) E[i] = d[i * 4 + 3] < 200 ? NaN : -10000 + (d[i * 4] * 65536 + d[i * 4 + 1] * 256 + d[i * 4 + 2]) * 0.1; ok(E); };
+    im.onerror = () => ok(null); im.src = k + ".png"; })); }
+async function tinggiHalus(lon, lat) {
+  const z = demMaxZ, n = 2 ** z, r = (lat * Math.PI) / 180, X = ((lon + 180) / 360) * n * 256 - 0.5, Y = ((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * n * 256 - 0.5;
+  const x0 = Math.floor(X), y0 = Math.floor(Y), fx = X - x0, fy = Y - y0;
+  const v = async (px, py) => { const E = await demTile(z, Math.floor(px / 256), Math.floor(py / 256)); return E ? E[(((py % 256) + 256) % 256) * 256 + (((px % 256) + 256) % 256)] : NaN; };
+  const [a, b, c, d] = await Promise.all([v(x0, y0), v(x0 + 1, y0), v(x0, y0 + 1), v(x0 + 1, y0 + 1)]);
+  const q = a * (1 - fx) * (1 - fy) + b * fx * (1 - fy) + c * (1 - fx) * fy + d * fx * fy;
+  return Number.isFinite(q) ? q : [a, b, c, d].find(Number.isFinite) ?? null;
+}
+// Kelas kemiringan jalan/lintasan (grade %), sama dengan lembar A3 penampang jalan TGEP
+const KELAS_LERENG = [[8, "#1a9641", "0–8 % landai"], [12, "#a6d96a", "8–12 % sedang"], [20, "#fdae61", "12–20 % curam"], [30, "#f46d43", "20–30 % sangat curam"], [Infinity, "#a50026", "> 30 % ekstrem"]];
+const kelasGrade = (g) => KELAS_LERENG.findIndex(([b]) => Math.abs(g) < b);
+const jarakBola = (a, b) => { const R = 6371000, r = Math.PI / 180, dl = (b[1] - a[1]) * r, dn = (b[0] - a[0]) * r, x = Math.sin(dl / 2) ** 2 + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin(dn / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
+// Profil sepanjang garis P [[lon,lat],…]: elevasi DEM, dihaluskan (median ±35 m lalu rata-rata ±25 m), grade per 100 m, statistik per kelas
+async function hitungPenampang(P) {
+  const cum = [0]; for (let i = 1; i < P.length; i++) cum.push(cum[i - 1] + jarakBola(P[i - 1], P[i]));
+  const L = cum.at(-1); if (!(L > 1)) return null;
+  const n = Math.max(3, Math.min(2001, Math.ceil(L / Math.max(2, Math.min(25, L / 1500))) + 1)), ds = L / (n - 1), d = [], xy = [];
+  for (let k = 0, j = 0; k < n; k++) { const s = Math.min(L, k * ds); while (j < cum.length - 2 && cum[j + 1] < s) j++;
+    const t = cum[j + 1] > cum[j] ? (s - cum[j]) / (cum[j + 1] - cum[j]) : 0; d.push(s); xy.push([P[j][0] + t * (P[j + 1][0] - P[j][0]), P[j][1] + t * (P[j + 1][1] - P[j][1])]); }
+  const z0 = await Promise.all(xy.map(([lo, la]) => tinggiHalus(lo, la).catch(() => null)));
+  const ada = z0.map((v) => v != null && Number.isFinite(v)); if (ada.filter(Boolean).length < 2) return { kosong: true, L };
+  const z = z0.slice(); // isi celah tanpa DEM dengan interpolasi linear
+  for (let i = 0; i < n; i++) if (!ada[i]) { let a = i - 1; while (a >= 0 && !ada[a]) a--; let b = i + 1; while (b < n && !ada[b]) b++;
+    z[i] = a < 0 ? z0[b] : b >= n ? z0[a] : z0[a] + ((z0[b] - z0[a]) * (i - a)) / (b - a); }
+  const hw = (m) => Math.max(0, Math.round(m / ds));
+  const med = z.map((_, i) => { const w = hw(35), s = z.slice(Math.max(0, i - w), i + w + 1).sort((a, b) => a - b); return s[s.length >> 1]; });
+  const zs = med.map((_, i) => { const w = hw(25), s = med.slice(Math.max(0, i - w), i + w + 1); return s.reduce((a, b) => a + b, 0) / s.length; });
+  const hb = Math.max(1, hw(Math.min(50, L / 6))), gr = zs.map((_, i) => { const a = Math.max(0, i - hb), b = Math.min(n - 1, i + hb); return (100 * (zs[b] - zs[a])) / (d[b] - d[a]); });
+  let naik = 0, turun = 0; for (let i = 1; i < n; i++) { const dz = zs[i] - zs[i - 1]; if (dz > 0) naik += dz; else turun -= dz; }
+  const ag = gr.map(Math.abs), srt = ag.slice().sort((a, b) => a - b), pk = KELAS_LERENG.map(() => 0);
+  for (let i = 0; i < n - 1; i++) pk[kelasGrade(gr[i])] += ds;
+  const iMax = zs.indexOf(Math.max(...zs)), iMin = zs.indexOf(Math.min(...zs));
+  return { L, d, z, zs, gr, xy, cum, ds, naik, turun, neto: (100 * (zs[n - 1] - zs[0])) / L, p90: srt[Math.floor(0.9 * (n - 1))], gmax: srt[n - 1], pk, iMax, iMin, celah: ada.filter((x) => !x).length };
+}
+const fmtKm = (m) => (m >= 1000 ? (m / 1000).toFixed(2).replace(".", ",") + " km" : Math.round(m).toLocaleString("id-ID") + " m");
+// SVG penampang berwarna kelas kemiringan (dipakai di layar dan untuk unduh PNG)
+function svgPenampang(R, o = {}) {
+  const W = 1000, H = o.judul ? 430 : 400, l = 62, r = 16, t = o.judul ? 48 : 22, bAx = 40, legH = 34, pw = W - l - r, ph = H - t - bAx - legH;
+  let zmin = Math.min(...R.zs, ...R.z), zmax = Math.max(...R.zs, ...R.z); const pad = Math.max(10, (zmax - zmin) * 0.12); zmin = Math.floor((zmin - pad) / 10) * 10; zmax = Math.ceil((zmax + pad) / 10) * 10;
+  const X = (s) => l + (s / R.L) * pw, Y = (v) => t + ph - ((v - zmin) / (zmax - zmin)) * ph, base = t + ph;
+  const ve = R.L / pw / ((zmax - zmin) / ph);
+  const nice = (span, k) => { const raw = span / k, p = 10 ** Math.floor(Math.log10(raw)), m = raw / p; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p; };
+  const sx = nice(R.L, 8), sy = nice(zmax - zmin, 6);
+  let g = `<rect x="0" y="0" width="${W}" height="${H}" fill="#fff"/>`;
+  if (o.judul) g += `<text x="${l}" y="22" font-size="17" font-weight="700" fill="#12251E">${esc(o.judul)}</text><text x="${l}" y="40" font-size="12" fill="#5A6A62">${esc(o.sub ?? "")}</text>`;
+  for (let v = Math.ceil(zmin / sy) * sy; v <= zmax; v += sy) g += `<line x1="${l}" x2="${l + pw}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e3e8e1"/><text x="${l - 6}" y="${Y(v) + 4}" font-size="11" text-anchor="end" fill="#444">${Math.round(v)}</text>`;
+  for (let s = 0; s <= R.L + 1e-6; s += sx) g += `<line x1="${X(s)}" x2="${X(s)}" y1="${t}" y2="${base}" stroke="#eef1ec"/><text x="${X(s)}" y="${base + 15}" font-size="11" text-anchor="middle" fill="#444">${sx >= 1000 ? (s / 1000).toLocaleString("id-ID") : Math.round(s)}</text>`;
+  // isi per kelas (gabung interval berurutan berkelas sama)
+  for (let i = 0; i < R.d.length - 1;) { const k = kelasGrade(R.gr[i]); let j = i; while (j < R.d.length - 1 && kelasGrade(R.gr[j]) === k) j++;
+    let p = `M${X(R.d[i]).toFixed(1)},${base} `; for (let q = i; q <= j; q++) p += `L${X(R.d[q]).toFixed(1)},${Y(R.zs[q]).toFixed(1)} `; p += `L${X(R.d[j]).toFixed(1)},${base}Z`;
+    g += `<path d="${p}" fill="${KELAS_LERENG[k][1]}" fill-opacity=".88"/>`; i = j; }
+  g += `<polyline points="${R.d.map((s, i) => `${X(s).toFixed(1)},${Y(R.z[i]).toFixed(1)}`).join(" ")}" fill="none" stroke="#888" stroke-width=".6" opacity=".7"/>`;
+  g += `<polyline points="${R.d.map((s, i) => `${X(s).toFixed(1)},${Y(R.zs[i]).toFixed(1)}`).join(" ")}" fill="none" stroke="#3b2a1a" stroke-width="1.6"/>`;
+  R.cum.forEach((s, j) => { const v = R.zs[Math.min(R.d.length - 1, Math.round(s / R.ds))];
+    if (j > 0 && j < R.cum.length - 1) g += `<line x1="${X(s)}" x2="${X(s)}" y1="${t}" y2="${base}" stroke="#12251E" stroke-dasharray="4 3" stroke-width=".8"/>`;
+    g += `<circle cx="${X(s)}" cy="${Y(v)}" r="4" fill="#fff" stroke="#12251E" stroke-width="1.6"/><text x="${X(s) + (j === R.cum.length - 1 ? -4 : 4)}" y="${Y(v) - 8}" font-size="11.5" font-weight="700" text-anchor="${j === R.cum.length - 1 ? "end" : "start"}" fill="#12251E" paint-order="stroke" stroke="#fff" stroke-width="3">T${j + 1}${R.cum.length <= 6 || j === 0 || j === R.cum.length - 1 ? " · " + Math.round(v) + " m" : ""}</text>`; });
+  g += `<rect x="${l}" y="${t}" width="${pw}" height="${ph}" fill="none" stroke="#12251E"/>`;
+  g += `<text x="${l + pw / 2}" y="${base + 32}" font-size="12" text-anchor="middle" fill="#222">Jarak (${sx >= 1000 ? "km" : "m"})  ·  eksagerasi vertikal ±${ve >= 1.5 ? Math.round(ve) : ve.toFixed(1).replace(".", ",")}×</text>`;
+  g += `<text transform="translate(16 ${t + ph / 2}) rotate(-90)" font-size="12" text-anchor="middle" fill="#222">Elevasi (mdpl)</text>`;
+  let lx = l; KELAS_LERENG.forEach(([, c, nm], k) => { const tx = `${nm} · ${Math.round((100 * R.pk[k]) / R.L)} %`; g += `<rect x="${lx}" y="${H - 22}" width="16" height="12" fill="${c}" stroke="#333" stroke-width=".4"/><text x="${lx + 21}" y="${H - 12}" font-size="11.5" fill="#222">${tx}</text>`; lx += 21 + tx.length * 6.2 + 16; });
+  g += `<g id="penKursor" style="display:none"><line id="penKL" y1="${t}" y2="${base}" stroke="#C8281F" stroke-width="1.2"/><circle id="penKC" r="5" fill="#C8281F"/><rect id="penKB" height="20" rx="4" fill="rgba(18,37,30,.88)"/><text id="penKT" font-size="12" fill="#fff"></text></g>`;
+  g += `<rect id="penHit" x="${l}" y="${t}" width="${pw}" height="${ph}" fill="transparent"/>`;
+  return { svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="100%" style="display:block;font-family:system-ui,Segoe UI,Roboto,sans-serif;touch-action:pan-y">${g}</svg>`, X, Y, l, pw, W, H, ve };
+}
 let petaML = null;
 const WARNA_STATUS = { RENCANA: "#ffffff", PROGRES: "#ffd400", EOH: "#22c55e", STB: "#22c55e", SELESAI: "#16a34a" };
 const LABEL_STATUS = { RENCANA: "Rencana", PROGRES: "Progres (continue)", EOH: "EOH", STB: "STB", SELESAI: "Selesai" };
@@ -7173,10 +7245,10 @@ async function petaView(v) {
       <select id="pmB" style="flex:0 0 140px"><option value="sat">Citra satelit</option><option value="osm">Peta jalan (OSM)</option><option value="none">Tanpa latar</option></select>
       <button class="sec" id="pm3" style="flex:0">3D</button><button class="sec" id="pmA3" style="flex:0;white-space:nowrap" title="Ekspor peta lokasi titik bor ke PDF A3 lanskap">🖨 Peta PDF A3</button><button class="sec" id="pmBP" style="flex:0;white-space:nowrap;background:#12251E;color:#fff">🧊 3D bawah permukaan</button><label id="pmKl" style="flex:0;white-space:nowrap;margin:0;display:none">Kolom bor <input id="pmK" type="range" min="0.5" max="3" step="0.25" value="${localStorage.getItem("kolom3d") || 1}" style="width:80px;vertical-align:middle"></label><select id="pmTopo" title="Tampilan topografi saat 3D" style="flex:0 0 150px">${[["redup", "Topo redup (bor jelas)"], ["sedang", "Topo sedang"], ["asli", "Topo asli"]].map(([k, l]) => `<option value="${k}" ${(localStorage.getItem("topo3d") || "redup") === k ? "selected" : ""}>${l}</option>`).join("")}</select><label style="flex:0;white-space:nowrap;margin:0">Tinggi <input id="pmX" type="range" min="1" max="4" step="0.5" value="1.5" style="width:80px;vertical-align:middle"> <span id="pmXv">1,5×</span></label>
       <button class="sec" id="pmL" style="flex:0">Lapisan ▾</button><button class="sec" id="pmF" style="flex:0">Impor file</button><input type="file" id="pmFi" multiple accept=".zip,.shp,.dbf,.prj,.shx,.cpg,.kml,.kmz,.geojson,.json,.csv,.txt" style="display:none">
-      ${isStaff() ? `<button class="sec" id="pmKK" style="flex:0;white-space:nowrap" title="Edit koordinat titik / hapus marking yang salah">🧭 Koordinat & marking</button>` : ""}<button class="sec" id="pmT" style="flex:0">● Lacak</button><button class="sec" id="pmTj" style="flex:0;white-space:nowrap;display:none" title="Warnai titik bor menurut tujuan: Twin Hole (verifikasi), Infill, Block Test">🎯 Twin / Infill</button><button class="sec" id="pmU" style="flex:0;white-space:nowrap" title="Ukur jarak / luas, atau gambar trek dengan mengetuk peta">📏 Ukur & gambar</button><button class="sec" id="pmI" style="flex:0">Ke IUP</button><button class="sec" id="pmO" style="flex:0">Simpan offline</button></div>
+      ${isStaff() ? `<button class="sec" id="pmKK" style="flex:0;white-space:nowrap" title="Edit koordinat titik / hapus marking yang salah">🧭 Koordinat & marking</button>` : ""}<button class="sec" id="pmT" style="flex:0">● Lacak</button><button class="sec" id="pmTj" style="flex:0;white-space:nowrap;display:none" title="Warnai titik bor menurut tujuan: Twin Hole (verifikasi), Infill, Block Test">🎯 Twin / Infill</button><button class="sec" id="pmU" style="flex:0;white-space:nowrap" title="Ukur jarak / luas, atau gambar trek dengan mengetuk peta">📏 Ukur & gambar</button><button class="sec" id="pmPe" style="flex:0;white-space:nowrap" title="Gambar garis di peta → penampang elevasi berwarna kelas kemiringan lereng">📈 Penampang</button><button class="sec" id="pmI" style="flex:0">Ke IUP</button><button class="sec" id="pmO" style="flex:0">Simpan offline</button></div>
     <div style="position:relative"><div id="pmLgTj" style="display:none;position:absolute;right:8px;bottom:34px;z-index:6;background:rgba(255,255,255,.95);border-radius:10px;padding:6px 9px;box-shadow:0 2px 10px rgba(0,0,0,.3);font-size:12.5px;line-height:1.55"></div><div id="pmUkur" style="display:none;position:absolute;left:8px;bottom:34px;z-index:7;max-width:calc(100% - 60px);background:rgba(255,255,255,.96);border-radius:10px;padding:6px 8px;box-shadow:0 2px 10px rgba(0,0,0,.3);font-size:13px"></div><div id="pmPanel" class="card" style="display:none;position:absolute;right:8px;top:16px;z-index:6;width:min(350px,calc(100% - 16px));max-height:calc(70vh - 24px);overflow:auto;margin:0;padding:8px 10px;background:rgba(253,253,250,.97);box-shadow:0 2px 12px rgba(0,0,0,.25)"></div><div id="pmap" style="height:70vh;margin-top:8px;border-radius:10px;overflow:hidden;background:#dfe5df"></div>
       <div id="pmLeg" style="position:absolute;left:8px;top:16px;background:rgba(255,255,255,.88);border-radius:8px;padding:6px 8px;font-size:12px;line-height:1.6">${[["RENCANA", "Rencana"], ["PROGRES", "Progres (continue)"], ["EOH", "EOH / STB (selesai bor)"]].map(([k, t]) => `<div><span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${WARNA_STATUS[k]};border:1.5px solid #111;vertical-align:-1px"></span> ${t}</div>`).join("")}<div><span style="display:inline-block;width:11px;height:11px;border-radius:50%;border:2.5px solid #e00;vertical-align:-1px"></span> di luar IUP</div></div></div>
-    <div class="muted" id="pmInfo" style="margin-top:6px;min-height:1.2em">Memuat peta…</div><div id="pm3info" style="font-size:12px;color:#12251E;margin-top:2px"></div>
+    <div id="pmPen" style="display:none;margin-top:8px"></div><div class="muted" id="pmInfo" style="margin-top:6px;min-height:1.2em">Memuat peta…</div><div id="pm3info" style="font-size:12px;color:#12251E;margin-top:2px"></div>
     <p class="muted" style="margin:4px 0 0">Relief: DEMNAS (BIG) ±8 m sampai pantai; di hutan bisa mengikuti puncak pohon. Citra: Esri World Imagery. Bagian peta yang pernah tampil (citra satelit, OSM, relief, citra drone) otomatis tersimpan di HP dan bisa dibuka & diekspor saat offline; “Simpan offline” menyimpan seluruh relief & citra drone sekaligus.</p></div>`;
   $("#pmKK")?.addEventListener("click", () => kelolaKoordinat());
   try { if (!window.maplibregl) { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "vendor/maplibre-gl.css"; document.head.appendChild(l); await muatJS("vendor/maplibre-gl.js", () => window.maplibregl); } }
@@ -7400,9 +7472,12 @@ async function petaView(v) {
     for (let i = 0; i < P.length; i++) { const [x1, y1] = P[i], [x2, y2] = P[(i + 1) % P.length]; a += (x2 - x1) * r * (2 + Math.sin(y1 * r) + Math.sin(y2 * r)); } return Math.abs((a * R * R) / 2) / 1e4; };
   const fmtM = (m) => (m >= 1000 ? (m / 1000).toFixed(2).replace(".", ",") + " km" : Math.round(m).toLocaleString("id-ID") + " m");
   const ukGambar = () => { const P = UK.pts, F = P.map((c, i) => ({ type: "Feature", properties: { i }, geometry: { type: "Point", coordinates: c } }));
-    if (P.length > 1) F.push({ type: "Feature", properties: { warna: UK.mode === "trek" ? "#ff00d4" : "#ffd400" }, geometry: { type: "LineString", coordinates: UK.mode === "luas" && P.length > 2 ? [...P, P[0]] : P } });
+    const PR = UK.mode === "penampang" && UK.pen?.kunci === penKunci() ? UK.pen.R : null;
+    if (PR && !PR.kosong) { for (let i = 0; i < PR.xy.length - 1;) { const k = kelasGrade(PR.gr[i]); let j = i; while (j < PR.xy.length - 1 && kelasGrade(PR.gr[j]) === k) j++;
+        F.push({ type: "Feature", properties: { warna: KELAS_LERENG[k][1] }, geometry: { type: "LineString", coordinates: PR.xy.slice(i, j + 1) } }); i = j; } }
+    else if (P.length > 1) F.push({ type: "Feature", properties: { warna: UK.mode === "trek" ? "#ff00d4" : UK.mode === "penampang" ? "#ffffff" : "#ffd400" }, geometry: { type: "LineString", coordinates: UK.mode === "luas" && P.length > 2 ? [...P, P[0]] : P } });
     if (UK.mode === "luas" && P.length > 2) F.push({ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[...P, P[0]]] } });
-    map.getSource("ukur")?.setData({ type: "FeatureCollection", features: F }); ukKotak(); };
+    map.getSource("ukur")?.setData({ type: "FeatureCollection", features: F }); ukKotak(); if (UK.mode === "penampang") penJadwal(); else penTutup(); };
   const ukHitung = () => { const P = UK.pts, Z = UK.z; let h = 0, d3 = 0, naik = 0, turun = 0, adaZ = true;
     for (let i = 1; i < P.length; i++) { const s0 = jarak(P[i - 1], P[i]); h += s0;
       if (Z[i - 1] == null || Z[i] == null) { adaZ = false; d3 += s0; continue; } const dz = Z[i] - Z[i - 1]; d3 += Math.hypot(s0, dz); if (dz > 0) naik += dz; else turun -= dz; }
@@ -7410,25 +7485,28 @@ async function petaView(v) {
     const seg = P.length > 1 ? jarak(P[P.length - 2], P[P.length - 1]) : 0, bear = P.length > 1 ? ((Math.atan2(Math.sin((P.at(-1)[0] - P.at(-2)[0]) * Math.PI / 180) * Math.cos(P.at(-1)[1] * Math.PI / 180), Math.cos(P.at(-2)[1] * Math.PI / 180) * Math.sin(P.at(-1)[1] * Math.PI / 180) - Math.sin(P.at(-2)[1] * Math.PI / 180) * Math.cos(P.at(-1)[1] * Math.PI / 180) * Math.cos((P.at(-1)[0] - P.at(-2)[0]) * Math.PI / 180)) * 180) / Math.PI + 360) % 360 : null;
     return { h, d3, naik, turun, adaZ: adaZ && P.length > 1, seg, bear, ha: UK.mode === "luas" ? luasHa(P) : 0 }; };
   const ukKotak = () => { const b = $("#pmUkur"); if (!b) return; if (!UK.mode) { b.style.display = "none"; return; } const H = ukHitung(), P = UK.pts;
-    const judul = { jarak: "📏 Ukur jarak", luas: "⬠ Ukur luas", trek: "✏️ Gambar trek" }[UK.mode];
+    const judul = { jarak: "📏 Ukur jarak", luas: "⬠ Ukur luas", trek: "✏️ Gambar trek", penampang: "📈 Penampang lereng" }[UK.mode];
+    const PR = UK.mode === "penampang" && UK.pen?.kunci === penKunci() ? UK.pen.R : null;
     const isi = P.length < 2 ? `<span class="muted">Ketuk peta untuk menaruh titik${UK.mode === "luas" ? " (minimal 3)" : ""}.</span>`
       : `<b>${fmtM(H.h)}</b> ${UK.mode === "luas" ? "keliling" : "jarak datar"} · ${P.length} titik`
         + (UK.mode === "luas" && P.length > 2 ? ` · luas <b>${H.ha >= 1 ? H.ha.toLocaleString("id-ID", { maximumFractionDigits: 2 }) + " ha" : Math.round(H.ha * 1e4).toLocaleString("id-ID") + " m²"}</b>` : "")
-        + (UK.mode !== "luas" ? `<br>segmen terakhir ${fmtM(H.seg)} · arah ${Math.round(H.bear)}°` + (H.adaZ ? ` · jarak miring ${fmtM(H.d3)} · naik ${Math.round(H.naik)} m / turun ${Math.round(H.turun)} m <span class="muted">(DEMNAS)</span>` : "") : "");
+        + (UK.mode === "penampang" ? (PR?.kosong ? `<br><span style="color:#C8281F">Garis di luar cakupan DEM proyek ini.</span>` : PR ? `<br>naik ${Math.round(PR.naik)} m / turun ${Math.round(PR.turun)} m · grade P90 ${Math.round(PR.p90)} % · maks ${Math.round(PR.gmax)} % <a href="#" id="ukPe">lihat penampang ↓</a>` : `<br><span class="muted">Menghitung penampang…</span>`) : "")
+        + (UK.mode !== "luas" && UK.mode !== "penampang" ? `<br>segmen terakhir ${fmtM(H.seg)} · arah ${Math.round(H.bear)}°` + (H.adaZ ? ` · jarak miring ${fmtM(H.d3)} · naik ${Math.round(H.naik)} m / turun ${Math.round(H.turun)} m <span class="muted">(DEMNAS)</span>` : "") : "");
     b.style.display = ""; b.innerHTML = `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:4px"><b style="flex:1;white-space:nowrap">${judul}</b>
-      <select id="ukM" style="width:auto;padding:3px 6px;font-size:12px">${[["jarak", "Jarak"], ["luas", "Luas"], ["trek", "Gambar trek"]].map(([k, t]) => `<option value="${k}" ${k === UK.mode ? "selected" : ""}>${t}</option>`).join("")}</select>
+      <select id="ukM" style="width:auto;padding:3px 6px;font-size:12px">${[["jarak", "Jarak"], ["luas", "Luas"], ["trek", "Gambar trek"], ["penampang", "Penampang lereng"]].map(([k, t]) => `<option value="${k}" ${k === UK.mode ? "selected" : ""}>${t}</option>`).join("")}</select>
       <button class="sec" id="ukU" style="width:auto;padding:3px 8px" title="Hapus titik terakhir" ${P.length ? "" : "disabled"}>↶</button><button class="sec" id="ukH" style="width:auto;padding:3px 8px" title="Mulai ulang" ${P.length ? "" : "disabled"}>🗑</button>
-      ${UK.mode === "trek" ? `<button id="ukS" style="width:auto;padding:3px 10px" ${P.length > 1 ? "" : "disabled"}>✓ Simpan</button>` : ""}<button class="sec" id="ukX" style="width:auto;padding:3px 8px" title="Tutup alat">✕</button></div><div>${isi}</div>`;
-    b.querySelector("#ukM").onchange = (e) => { UK.mode = e.target.value; ukGambar(); };
+      ${UK.mode === "trek" || UK.mode === "penampang" ? `<button id="ukS" style="width:auto;padding:3px 10px" ${P.length > 1 ? "" : "disabled"}>✓ Simpan</button>` : ""}<button class="sec" id="ukX" style="width:auto;padding:3px 8px" title="Tutup alat">✕</button></div><div>${isi}</div>`;
+    b.querySelector("#ukM").onchange = (e) => ukMode(e.target.value);
     b.querySelector("#ukU").onclick = () => { UK.pts.pop(); UK.z.pop(); ukGambar(); };
     b.querySelector("#ukH").onclick = () => { UK.pts = []; UK.z = []; ukGambar(); };
     b.querySelector("#ukX").onclick = () => ukMode(null);
-    b.querySelector("#ukS")?.addEventListener("click", ukSimpan); };
+    b.querySelector("#ukS")?.addEventListener("click", ukSimpan);
+    b.querySelector("#ukPe")?.addEventListener("click", (e) => { e.preventDefault(); $("#pmPen")?.scrollIntoView({ behavior: "smooth", block: "start" }); }); };
   const ukTambah = async (ll) => { const c = [ll.lng, ll.lat]; UK.pts.push(c); const i = UK.z.push(null) - 1; ukGambar();
     const z = await tinggiDi(c[0], c[1]).catch(() => null); if (UK.pts[i] === c) { UK.z[i] = z; ukKotak(); } };
   const ukMode = (m) => { UK.mode = m; if (!m) { UK.pts = []; UK.z = []; }
     map.getCanvas().style.cursor = m ? "crosshair" : ""; m ? map.doubleClickZoom.disable() : map.doubleClickZoom.enable();
-    $("#pmU").style.background = m ? "#ffd400" : ""; ukGambar(); };
+    $("#pmU").style.background = m && m !== "penampang" ? "#ffd400" : ""; $("#pmPe").style.background = m === "penampang" ? "#ffd400" : ""; ukGambar(); };
   const ukSimpan = async () => { if (UK.pts.length < 2) return; const H = ukHitung(), km = H.h / 1000, t0 = Date.now();
     const nama = prompt(`Nama trek (${fmtM(H.h)}):`, `Trek ${new Date().toLocaleDateString("id-ID")}`); if (nama === null) return;
     const T = JSON.parse(localStorage.getItem("trackList") || "[]"); T.unshift({ nama: nama || "Trek", pts: UK.pts.map((c) => [c[0], c[1], t0, null]), km, digambar: true });
@@ -7442,7 +7520,45 @@ async function petaView(v) {
       else { const ly = { id: data.id, nama: nama || "Trek", warna: "#ff00d4", geojson: fc, project: pj, server: true }; LAY.push(ly); setVis("ly_" + ly.id, true); gambarLapisan(); terapkanVis(); ket += " dan dibagikan sebagai lapisan proyek"; } }
     map.getSource("trkSimpan")?.setData({ type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: UK.pts } }] });
     ukMode(null); panel(); $("#pmInfo").textContent = `Trek “${nama || "Trek"}” ${fmtM(H.h)} ${ket}.`; };
-  $("#pmU").onclick = () => ukMode(UK.mode ? null : "jarak");
+  $("#pmU").onclick = () => ukMode(UK.mode && UK.mode !== "penampang" ? null : "jarak");
+  // ---- v.176: penampang lereng — gambar garis (ketuk peta) → profil elevasi DEM berwarna kelas kemiringan, seperti lembar A3 penampang jalan ----
+  $("#pmPe").onclick = () => { ukMode(UK.mode === "penampang" ? null : "penampang"); if (UK.mode === "penampang") $("#pmInfo").textContent = "Penampang: ketuk peta untuk menaruh titik T1, T2, … sepanjang lintasan. Penampang tampil di bawah peta dan diperbarui tiap titik."; };
+  const penKunci = () => UK.pts.map((c) => c.join(",")).join(";");
+  let penTimer = null, penMk = null;
+  const penTutup = () => { const el = $("#pmPen"); if (el) { el.style.display = "none"; el.innerHTML = ""; } penMk?.remove(); penMk = null; UK.pen = null; };
+  const penJadwal = () => { if (UK.pts.length < 2) { const el = $("#pmPen"); if (el) el.style.display = "none"; penMk?.remove(); penMk = null; UK.pen = null; return; }
+    const k = penKunci(); if (UK.pen?.kunci === k) return; clearTimeout(penTimer);
+    penTimer = setTimeout(async () => { const R = await hitungPenampang(UK.pts.slice()).catch((e) => (console.warn("penampang", e), null));
+      if (penKunci() !== k || UK.mode !== "penampang") return; UK.pen = { kunci: k, R }; ukGambar(); penPanel(); }, 250); };
+  const penPanel = () => { const el = $("#pmPen"), R = UK.pen?.R; if (!el) return; if (!R || R.kosong) { el.style.display = ""; el.innerHTML = `<div class="card" style="background:#FFF4D6;margin:0">Penampang tidak bisa dibuat: ${R?.kosong ? "garis berada di luar cakupan DEM proyek aktif." : "data elevasi belum termuat (perlu sinyal pertama kali)."}</div>`; return; }
+    const PJ = proyekAktif() ?? "", S = svgPenampang(R), n = R.d.length, f = (x, k = 0) => x.toLocaleString("id-ID", { maximumFractionDigits: k, minimumFractionDigits: k });
+    const tb = [["Panjang datar", fmtKm(R.L)], ["Elevasi T1 → T" + R.cum.length, `${Math.round(R.zs[0])} → ${Math.round(R.zs[n - 1])} mdpl`], ["Elevasi min / maks", `${Math.round(R.zs[R.iMin])} / ${Math.round(R.zs[R.iMax])} mdpl`],
+      ["Naik / turun kumulatif", `+${Math.round(R.naik)} / −${Math.round(R.turun)} m`], ["Grade neto", `${R.neto >= 0 ? "+" : ""}${f(R.neto, 1)} %`], ["Grade P90 / maks", `${Math.round(R.p90)} / ${Math.round(R.gmax)} %`]];
+    const segs = R.cum.slice(1).map((s, j) => { const a = Math.round(R.cum[j] / R.ds), b = Math.min(n - 1, Math.round(s / R.ds)); let up = 0, dn = 0, gm = 0;
+      for (let i = a + 1; i <= b; i++) { const dz = R.zs[i] - R.zs[i - 1]; dz > 0 ? (up += dz) : (dn -= dz); } for (let i = a; i <= b; i++) gm = Math.max(gm, Math.abs(R.gr[i]));
+      return `<tr><td>T${j + 1}–T${j + 2}</td><td>${fmtKm(s - R.cum[j])}</td><td>${Math.round(R.zs[a])} → ${Math.round(R.zs[b])}</td><td>+${Math.round(up)} / −${Math.round(dn)}</td><td>${f((100 * (R.zs[b] - R.zs[a])) / Math.max(1, s - R.cum[j]), 1)}</td><td>${Math.round(gm)}</td></tr>`; }).join("");
+    el.style.display = ""; el.innerHTML = `<div class="card" style="margin:0;padding:10px"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px"><b style="flex:1">📈 Penampang lereng · ${R.cum.length} titik · ${fmtKm(R.L)}</b>
+      <button class="sec" id="penPng" style="width:auto;padding:5px 10px">⬇️ PNG</button><button class="sec" id="penCsv" style="width:auto;padding:5px 10px">⬇️ CSV</button><button class="sec" id="penX" style="width:auto;padding:5px 10px" title="Tutup penampang">✕</button></div>
+      <div id="penSvg" style="border:1px solid #e3e8e1;border-radius:8px;overflow:hidden">${S.svg}</div>
+      <div class="row" style="gap:10px;margin-top:8px;align-items:flex-start"><table style="font-size:13px;flex:1;min-width:240px">${tb.map(([a, b]) => `<tr><td style="padding:3px 8px;border:1px solid #dde3dc;background:#f2f4ef">${a}</td><td style="padding:3px 8px;border:1px solid #dde3dc"><b>${b}</b></td></tr>`).join("")}</table>
+      ${R.cum.length > 2 ? `<div class="tw" style="flex:1;min-width:280px"><table style="font-size:12.5px"><tr><th>Ruas</th><th>Panjang</th><th>Elevasi (m)</th><th>Naik/turun (m)</th><th>Grade neto %</th><th>Grade maks %</th></tr>${segs.replace(/<td>/g, '<td style="padding:3px 6px;border:1px solid #dde3dc">')}</table></div>` : ""}</div>
+      <p class="muted" style="margin:6px 0 0;font-size:12px">Ketuk/geser di grafik untuk melihat posisi di peta. Elevasi dari DEM relief proyek (${demMaxZ >= 14 ? "±10" : "±20"} m/piksel; di hutan dapat mengikuti tajuk pohon), dihaluskan median ±35 m + rata-rata ±25 m; grade = beda tinggi per 100 m. Angka untuk membandingkan ruas, bukan desain jalan. Acuan truk bermuatan umumnya ≤8–10 %; ruas >20 % praktis hanya untuk alat crawler atau angkut manual.${R.celah ? ` ${R.celah} titik sampel tanpa data DEM diisi interpolasi.` : ""}</p></div>`;
+    el.querySelector("#penX").onclick = () => ukMode(null);
+    el.querySelector("#penCsv").onclick = () => { const rows = ["jarak_m,lon,lat,elev_dem_m,elev_halus_m,grade_pct,kelas"].concat(R.d.map((s, i) => [s.toFixed(1), R.xy[i][0].toFixed(6), R.xy[i][1].toFixed(6), R.z[i].toFixed(1), R.zs[i].toFixed(1), R.gr[i].toFixed(1), `"${KELAS_LERENG[kelasGrade(R.gr[i])][2]}"`].join(",")));
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([rows.join("\n")], { type: "text/csv" })); a.download = `Penampang_${PJ}_${new Date().toISOString().slice(0, 10)}.csv`; a.click(); };
+    el.querySelector("#penPng").onclick = () => { const T = svgPenampang(R, { judul: `Penampang lereng${PJ ? " · " + PJ : ""} · ${fmtKm(R.L)}`, sub: `T1 ${R.xy[0][1].toFixed(5)}, ${R.xy[0][0].toFixed(5)} → T${R.cum.length} ${R.xy[n - 1][1].toFixed(5)}, ${R.xy[n - 1][0].toFixed(5)} · naik +${Math.round(R.naik)} m / turun −${Math.round(R.turun)} m · grade P90 ${Math.round(R.p90)} %, maks ${Math.round(R.gmax)} % · DEM relief proyek · X-Terra ${new Date().toLocaleDateString("id-ID")}` });
+      const im = new Image(); im.onload = () => { const c = Object.assign(document.createElement("canvas"), { width: T.W * 2, height: T.H * 2 }), g = c.getContext("2d"); g.scale(2, 2); g.drawImage(im, 0, 0, T.W, T.H);
+        c.toBlob((b) => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = `Penampang_${PJ}_${new Date().toISOString().slice(0, 10)}.png`; a.click(); }, "image/png"); };
+      im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(T.svg.replace('width="100%"', `width="${T.W}" height="${T.H}"`)); };
+    const sv = el.querySelector("svg"), hit = sv.querySelector("#penHit"), K = sv.querySelector("#penKursor");
+    const gerak = (ev) => { const pt = sv.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY; const q = pt.matrixTransform(sv.getScreenCTM().inverse());
+      const i = Math.max(0, Math.min(n - 1, Math.round((((q.x - S.l) / S.pw) * R.L) / R.ds))), x = S.X(R.d[i]), y = S.Y(R.zs[i]);
+      K.style.display = ""; K.querySelector("#penKL").setAttribute("x1", x); K.querySelector("#penKL").setAttribute("x2", x); K.querySelector("#penKC").setAttribute("cx", x); K.querySelector("#penKC").setAttribute("cy", y);
+      const tx = `${fmtKm(R.d[i])} · ${Math.round(R.zs[i])} mdpl · grade ${R.gr[i] >= 0 ? "+" : ""}${Math.round(R.gr[i])} %`, tw = tx.length * 6.6 + 12, bx = x + tw + 10 > S.l + S.pw ? x - tw - 8 : x + 8;
+      Object.entries({ x: bx, y: Math.max(26, y - 30), width: tw }).forEach(([a, v]) => K.querySelector("#penKB").setAttribute(a, v)); const T = K.querySelector("#penKT"); T.setAttribute("x", bx + 6); T.setAttribute("y", Math.max(26, y - 30) + 14); T.textContent = tx;
+      if (!penMk) { const d0 = document.createElement("div"); d0.style.cssText = "width:14px;height:14px;border-radius:50%;background:#C8281F;border:2px solid #fff;box-shadow:0 0 4px rgba(0,0,0,.6)"; penMk = new maplibregl.Marker({ element: d0 }); }
+      penMk.setLngLat(R.xy[i]).addTo(map); };
+    hit.addEventListener("pointermove", gerak); hit.addEventListener("pointerdown", gerak); };
   // v.172: tombol cepat di peta — warnai titik menurut tujuan (Twin Hole verifikasi / Infill / Block Test) + legenda di peta
   const tombolTj = () => { const b = $("#pmTj"), lg = $("#pmLgTj"); if (!b) return; const TJS = daftarTujuan(), on = warnaMode() === "tujuan" && TJS.length;
     b.style.display = TJS.length ? "" : "none"; b.style.background = on ? "#ffd400" : ""; b.textContent = on ? "🎯 Warna: tujuan" : "🎯 Twin / Infill";
