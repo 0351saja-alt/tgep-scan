@@ -431,7 +431,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-12.178";
+const APP_VERSION = "2026-12-12.179";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -3103,7 +3103,8 @@ async function ddrView(v) {
     if (!hours.length) peringatan.push("HOURLY DISTRIBUTION belum diisi");
     if (row.hm_start !== null && row.hm_end !== null && row.hm_end < row.hm_start) return ($("#e").textContent = "HM akhir lebih kecil dari HM awal.");
     // Jumlah kosong = tidak dipakai (0). Koma desimal boleh. Teks bukan angka → 0 + teks asli ke catatan (server juga merapikan, v21b).
-    const cons = items.map((it, i) => { const raw = v.querySelector(`[data-q="${i}"]`).value.trim(), note = v.querySelector(`[data-n="${i}"]`).value.trim() || null, q = num(raw);
+    // v.179: jumlah kosong = 0 tanpa catatan (dulu kosong dianggap "bukan angka" → "jumlah tertulis: " menumpuk tiap simpan); sisa penanda kosong lama dibersihkan
+    const cons = items.map((it, i) => { const raw = v.querySelector(`[data-q="${i}"]`).value.trim(), note = v.querySelector(`[data-n="${i}"]`).value.split(" · ").map((x) => x.trim()).filter((x) => x && !/^jumlah tertulis:$/i.test(x)).join(" · ") || null, q = raw === "" ? 0 : num(raw);
       return Number.isFinite(q) ? { ...it, qty: q ?? 0, note } : { ...it, qty: 0, note: [note, `jumlah tertulis: ${raw}`].filter(Boolean).join(" · ") }; });
     row.consumables = [...cons, ...consEkstra];
     const tot = hours.reduce((s, h) => s + (durMin(h.mulai, h.selesai) ?? 0), 0);
@@ -8832,7 +8833,10 @@ async function baView(v) {
     E.querySelector("#eaV").onclick = () => cetakBA(id, { lihat: true, r: { ...r, nomor: E.querySelector("#eaN").value.trim(), isi: kumpul() } });
     E.querySelector("#eaP").onclick = async () => { if (kunci || (await simpan())) cetakBA(id); };
     E.querySelector("#eaW").onclick = () => cetakBA(id, { lihat: true, word: true, r: { ...r, nomor: E.querySelector("#eaN").value.trim(), isi: kumpul() } }); // v.173: Word dari isian di layar
-    E.querySelector("#eaF")?.addEventListener("click", async () => { if (confirm("Tandai FINAL? Setelah final hanya admin yang bisa mengubah.") && (await simpan({ status: "FINAL" }))) edit(id); });
+    E.querySelector("#eaF")?.addEventListener("click", async () => { if (!confirm("Tandai FINAL? Setelah final hanya admin yang bisa mengubah.")) return;
+      // v.179: pasang TTD wellsite terdaftar DULU (server menolak bila BA sudah FINAL) — dulu BA bisa FINAL tanpa TTD wellsite
+      if (r.jenis !== "BASTP") { if (!(await simpan())) return; try { const { data: t } = await sb.rpc("ttd_ba_wellsite", { p_ba: id }); if (t && !t.ok && !confirm(`TTD wellsite belum terpasang: ${t.alasan ?? "-"}.\nTetap tandai FINAL?`)) return edit(id); } catch {} }
+      if (await simpan({ status: "FINAL" })) edit(id); });
     E.querySelector("#eaH")?.addEventListener("click", () => hapusBA(id, `${r.jenis === "BASTP" ? "BASTP" : "BA stop bor"} ${r.nomor ?? ""}`));
     E.querySelector("#eaX").onclick = () => (E.innerHTML = ""); };
   daftar();
