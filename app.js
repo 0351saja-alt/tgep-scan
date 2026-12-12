@@ -441,7 +441,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-12.189";
+const APP_VERSION = "2026-12-12.190";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -5256,15 +5256,18 @@ function statistikData({ dayRows, HR, LB, prof, st, PJ, mCum }) {
   const sH = stat(aktif.map((r) => r[2])), best = aktif.reduce((a, r) => (!a || r[2] > a[2] ? r : a), null);
   const selesai = LB.filter((x) => ["EOH", "STB", "SELESAI"].includes(x.status)), sEOH = stat(selesai.map((x) => x.kedalaman));
   const sRec = stat(HR.map((h) => h.rec)), recOk = HR.filter((h) => h.rec != null && h.rec >= 90).length;
-  const tgtM = +PJ?.target_meter || LB.reduce((s, x) => s + (+x.rencana_kedalaman || 0), 0), sisa = Math.max(0, tgtM - mCum), laju = sH.n ? (sH.sum / kal) : 0;
-  const hariLagi = laju > 0 && sisa > 0 ? Math.ceil(sisa / laju) : null, eta = hariLagi ? new Date(new Date(st.to).getTime() + hariLagi * 864e5).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }) : null;
+  // v.190: bila seluruh titik target sudah EOH/STB, pemboran dinyatakan selesai → sisa 0, tanpa perkiraan "lanjut pemboran"
+  const tl = +PJ?.target_lubang || LB.filter((x) => x.status !== "RENCANA").length || LB.length, selesaiSemua = selesai.length > 0 && selesai.length >= tl && !LB.some((x) => x.status === "PROGRES");
+  const tglSelesai = selesaiSemua ? LB.map((x) => x.selesai_at).filter(Boolean).sort().at(-1) : null;
+  const tgtM = +PJ?.target_meter || LB.reduce((s, x) => s + (+x.rencana_kedalaman || 0), 0), sisa = selesaiSemua ? 0 : Math.max(0, tgtM - mCum), laju = sH.n ? (sH.sum / kal) : 0;
+  const hariLagi = !selesaiSemua && laju > 0 && sisa > 0 ? Math.ceil(sisa / laju) : null, eta = selesaiSemua ? `Selesai${tglSelesai ? " " + new Date(tglSelesai).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }) : ""}` : hariLagi ? new Date(new Date(st.to).getTime() + hariLagi * 864e5).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }) : null;
   // ketebalan per lubang per zona
   const Z = {}; for (const r of prof ?? []) { const z = (Z[r.zona] ??= { nama: r.nama_zona, warna: r.warna, per: {} }); z.per[r.bhid] = (z.per[r.bhid] ?? 0) + +r.tebal_m; }
   const zona = Object.entries(Z).map(([k, z]) => ({ k, ...z, s: stat(Object.values(z.per)) }));
   const bh = [...new Set((prof ?? []).map((r) => r.bhid))], tebalDi = (b, ks) => (prof ?? []).filter((r) => r.bhid === b && ks.includes(r.zona)).reduce((s, r) => s + +r.tebal_m, 0);
   const sOB = stat(bh.map((b) => tebalDi(b, ["TP", "SED"]))), sL = stat(bh.map((b) => tebalDi(b, ["L"])).filter((x) => x > 0)), sS = stat(bh.map((b) => tebalDi(b, ["S"])).filter((x) => x > 0));   // hanya lubang yang menembus zona itu (sama dengan tabel)
   const sBR = stat(bh.map((b) => { const r = (prof ?? []).filter((x) => x.bhid === b && ["BR", "BZ", "BD"].includes(x.zona)); return r.length ? Math.min(...r.map((x) => +x.dari_m)) : null; }).filter((x) => x != null));
-  return { f, aktif, kal, sH, best, selesai, sEOH, sRec, recOk, tgtM, sisa, laju, hariLagi, eta, zona, bh, sOB, sL, sS, sBR };
+  return { f, aktif, kal, sH, best, selesai, sEOH, sRec, recOk, tgtM, sisa, laju, hariLagi, eta, zona, bh, sOB, sL, sS, sBR, tl, selesaiSemua };
 }
 function boxSVG(rows, o = {}) { // rows: [{label, warna, s}]
   const W = o.w ?? 560, rh = 34, H = rows.length * rh + 40, mx = Math.max(1, ...rows.map((r) => r.s.max ?? 0)) * 1.08, X = (v) => 110 + ((W - 130) * v) / mx;
@@ -5562,11 +5565,13 @@ function kesimpulanProspek({ A, T, prof, LB }) {
   if (bh.length < K.nMin) rekom.push(`Selesaikan dan setujui Form Logging minimal ${K.nMin} lubang agar penilaian representatif.`);
   if (kontinu != null && kontinu < K.kontinu[0]) rekom.push("Optimalkan spasi bor dan pertimbangkan bor isian di sekitar lubang dengan zona laterit tebal untuk memperkuat kontinuitas.");
   if (obR != null && obR > K.ob[0]) rekom.push("Perhitungkan rasio pengupasan overburden dalam kajian lanjutan.");
-  if (lerAvg != null && lerAvg > K.lereng[0]) rekom.push("Prioritaskan titik bor berikutnya pada punggungan/morfologi landai yang umumnya memiliki profil laterit lebih tebal.");
+  if (lerAvg != null && lerAvg > K.lereng[0]) rekom.push(T.selesaiSemua ? "Untuk program pemboran lanjutan, prioritaskan punggungan/morfologi landai yang umumnya memiliki profil laterit lebih tebal." : "Prioritaskan titik bor berikutnya pada punggungan/morfologi landai yang umumnya memiliki profil laterit lebih tebal.");
   if (T.sRec.n && T.sRec.min < 90) rekom.push("Pertahankan dan tingkatkan recovery core (target ≥ 90%) melalui pengaturan run pendek dan tekanan/putaran yang sesuai pada zona lunak, agar data ketebalan makin representatif.");
   if (pSed > 10) rekom.push("Lakukan review logging bersama untuk interval saprolit berkomposisi lempung/pasir (tekstur batuan asal, boxwork, fragmen ultramafik) sebagai bagian dari QA/QC rutin, sehingga batas zona makin tajam untuk pemodelan.");
   if (!M.assay) rekom.push("Tahap berikutnya: analisa conto di laboratorium (Ni, Fe, Co, MgO, SiO₂); hasil assay akan melengkapi penilaian kadar dan potensi.");
-  if (vonis.startsWith("PROSPEK") || vonis.startsWith("INDIKASI LATERIT")) rekom.push("Lanjutkan pemboran ke titik rencana berikutnya sesuai program.");
+  // v.190: setelah seluruh titik target selesai, tidak ada lagi rekomendasi "lanjutkan pemboran"
+  if (T.selesaiSemua) rekom.unshift(`Pemboran ${T.selesai.length} dari ${T.tl} titik target telah selesai (EOH/STB); pekerjaan berlanjut ke penyerahan conto dan data, analisa laboratorium dan pemodelan.`);
+  else if (vonis.startsWith("PROSPEK") || vonis.startsWith("INDIKASI LATERIT")) rekom.push("Lanjutkan pemboran ke titik rencana berikutnya sesuai program.");
   if (!rekom.length) rekom.push("Lanjutkan program sesuai rencana.");
   return { vonis, warna, alasan, ringkas: alasan.split(".")[0] + ".", baris, rekom };
 }
@@ -5645,7 +5650,8 @@ async function presentasiHTML(D) {
   S.push(slide("Progres, produktivitas & performa rig", `<div class="padat"><div class="grid8">
     ${card(f(T.sH.mean) + " m", "Rata-rata m / hari aktif", `median ${f(T.sH.med)} · maks ${f(T.sH.max)} m`)}${card(`${T.aktif.length}/${T.kal}`, "Hari aktif / kalender", `${pct(T.aktif.length, T.kal)}% utilisasi`)}
     ${card(T.sEOH.n ? f(T.sEOH.mean) + " m" : "–", "Kedalaman akhir rata-rata", T.sEOH.n ? `${f(T.sEOH.min)}–${f(T.sEOH.max)} m ${kecil(T.sEOH)}` : "belum ada")}${card(T.sRec.n ? f(T.sRec.mean, 0) + "%" : "–", "Recovery core", T.sRec.n ? `${T.recOk}/${T.sRec.n} lubang ≥ 90%` : "", T.sRec.n && T.sRec.min < 90 ? "#D62828" : "#1E9E69")}
-    ${card(f(T.sisa, 0) + " m", "Sisa ke target", `target ${f(T.tgtM, 0)} m`, "#E0A100")}${card(T.eta ?? "–", "Perkiraan selesai", T.hariLagi ? `±${T.hariLagi} hari, laju sekarang` : "", "#12251E")}
+    ${T.selesaiSemua ? `${card(`${T.selesai.length}/${T.tl}`, "Titik target selesai", `EOH/STB · ${f(mCum, 1)} m dibor`, "#1E9E69")}${card(T.eta, "Status pemboran", `${T.recOk}/${T.sRec.n} lubang recovery ≥ 90%`, "#1E9E69")}`
+      : `${card(f(T.sisa, 0) + " m", "Sisa ke target", `target ${f(T.tgtM, 0)} m`, "#E0A100")}${card(T.eta ?? "–", "Perkiraan selesai", T.hariLagi ? `±${T.hariLagi} hari, laju sekarang` : "", "#12251E")}`}
     ${card(f(stb, 1) + " jam", "Standby + perbaikan", sbRows[0] ? esc(String(sbRows[0][0]).slice(0, 34)) : "", stb > 0 ? "#E0A100" : "#1E9E69")}${card(`${hit("PROGRES")} · ${hit("RENCANA")}`, "Sedang dibor · rencana", "")}</div>
     <div style="display:grid;grid-template-columns:1.15fr 1fr;gap:6px 22px;margin-top:6px">
       <div><h3>Meter bor harian per rig</h3>${A.rigs.length ? rigHarianSVG(days, A.rigs, { w: 680, h: 230, maxH: 205 }) : grafik}</div>
@@ -6251,7 +6257,7 @@ async function laporanProgres(st) {
       <tr><td>Hari aktif / kalender</td><td>${T2.aktif.length}/${T2.kal}</td><td>Tebal limonit rata-rata</td><td>${f(T2.sL.mean)} m (median ${f(T2.sL.med)})</td></tr>
       <tr><td>Kedalaman akhir rata-rata</td><td>${f(T2.sEOH.mean)} m (${f(T2.sEOH.min)}–${f(T2.sEOH.max)})</td><td>Tebal saprolit rata-rata</td><td>${f(T2.sS.mean)} m (median ${f(T2.sS.med)})</td></tr>
       <tr><td>Recovery core rata-rata</td><td>${f(T2.sRec.mean, 0)}% (${T2.recOk}/${T2.sRec.n} lubang ≥ 90%)</td><td>Kedalaman ke bluezone/bedrock</td><td>${f(T2.sBR.mean)} m</td></tr>
-      <tr><td>Sisa meter ke target</td><td>${f(T2.sisa, 0)} m dari ${f(T2.tgtM, 0)} m</td><td>Perkiraan selesai (laju sekarang)</td><td>${T2.eta ?? "–"}</td></tr></table>
+      ${T2.selesaiSemua ? `<tr><td>Titik target selesai (EOH/STB)</td><td>${T2.selesai.length} dari ${T2.tl} titik</td><td>Status pemboran</td><td>${T2.eta}</td></tr>` : `<tr><td>Sisa meter ke target</td><td>${f(T2.sisa, 0)} m dari ${f(T2.tgtM, 0)} m</td><td>Perkiraan selesai (laju sekarang)</td><td>${T2.eta ?? "–"}</td></tr>`}</table>
       ${T2.zona.length ? `<div class="fig" data-cap="Sebaran ketebalan tiap layer (box plot)">${boxSVG(T2.zona.map((z) => ({ label: z.nama, warna: z.warna, s: z.s })), { unit: "tebal (m)", w: 760 })}</div>` : ""}${T2.bh.length && T2.bh.length < 5 ? `<p><i>Baru ${T2.bh.length} lubang berdata logging — statistik belum representatif.</i></p>` : ""}`; })()}
     <h2>4.8 Tampilan 3D pemboran</h2>${NR.s48}<div class="fig" data-cap="Tampilan 3D topografi DEMNAS, citra drone dan lubang bor (panjang lubang diperbesar)">${gbr3D}</div>${gbF("gbr_citra3d", "Peta 3D citra drone dan kolom log titik bor, tampak dari barat daya", "Tampilan 3D citra drone dengan kolom log setiap titik bor disajikan pada [[G:citra3d]]. Kolom bor diperbesar agar urutan zona terbaca, sedangkan permukaan menggunakan DEMNAS dengan eksagerasi vertikal 2×.")}
     ${await (async () => { const A = await analisisData(LB, prof, days), f = (x, d = 1) => (x == null || !Number.isFinite(+x) ? "–" : (+x).toFixed(d));
