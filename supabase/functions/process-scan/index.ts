@@ -92,6 +92,7 @@ const SHEET: Field[] = [
   { key: "geozone_id", label: "ZONA", kind: "code", list: "ZONE" },
   { key: "geolithcode_id_1", label: "LITO 1", kind: "code", list: "LITHO" }, { key: "geolithcode_prc_1", label: "% LITO1", kind: "num" },
   { key: "geolithcode_id_2", label: "LITO 2", kind: "code", list: "LITHO" },
+  { key: "geolithcode_prc_2", label: "% LITO2 (kolom ini hanya ada di formulir versi 3; formulir versi 2 tidak punya kolom ini → null)", kind: "num" },
   { key: "colour", label: "WARNA", kind: "code", list: "COLOUR" }, { key: "geohrdns_id", label: "HARD", kind: "code", list: "HARDNESS" },
   { key: "geowthrg_id", label: "WTH", kind: "code", list: "WEATHERING" }, { key: "geosrp_id", label: "SERP", kind: "code", list: "SERP" },
   { key: "total_silica", label: "SIL %", kind: "num" }, { key: "total_garnierit", label: "GAR %", kind: "num" },
@@ -247,7 +248,9 @@ function mergeRows(form: string, A: any, B: any, lk: Lookup) {
       }
     }
     if (form === "SHEET") {
-      if (out.geolithcode_id_2 && typeof out.geolithcode_prc_1 === "number") out.geolithcode_prc_2 = +(100 - out.geolithcode_prc_1).toFixed(1);
+      // v98: % LITO2 dibaca bila ada (formulir v3); hanya yang kosong dihitung dari pasangannya
+      if (out.geolithcode_id_2 && typeof out.geolithcode_prc_1 === "number" && typeof out.geolithcode_prc_2 !== "number") out.geolithcode_prc_2 = +(100 - out.geolithcode_prc_1).toFixed(1);
+      else if (out.geolithcode_id_2 && typeof out.geolithcode_prc_2 === "number" && typeof out.geolithcode_prc_1 !== "number") out.geolithcode_prc_1 = +(100 - out.geolithcode_prc_2).toFixed(1);
       if (typeof out.d_volume_measure_ml === "number") out.d_wtr_volume_ml = 1400;
       if (out.geolithcode_id_1 && !out.geolithcode_id_2 && out.geolithcode_prc_1 == null) out.geolithcode_prc_1 = 100;
     }
@@ -266,7 +269,7 @@ function mergeRows(form: string, A: any, B: any, lk: Lookup) {
 function validate(form: string, header: any, rows: any[], ctx: { prevTo: number | null; prevZone: string | null; params: Record<string, number>; nomDiam: number | null; existingSeq: Set<number> }): Flag[] {
   const P = ctx.params, F: Flag[] = [];
   const add = (row: number | null, field: string, msg: string, saran?: unknown) => F.push({ row, field, type: "ATURAN", msg, ...(saran !== undefined ? { saran } : {}) });
-  const rank: Record<string, number> = { TP: 1, L: 2, S: 3, BD: 4, BR: 4 };
+  const rank: Record<string, number> = { TP: 1, SED: 1, L: 2, S: 3, BD: 4, BR: 4 };
   const gps = () => {
     if (typeof header.xgps === "number" && String(Math.trunc(header.xgps)).length !== 6) add(null, "xgps", "X GPS harus 6 digit (UTM easting)");
     if (typeof header.ygps === "number" && String(Math.trunc(header.ygps)).length !== 7) add(null, "ygps", "Y GPS harus 7 digit (UTM northing)");
@@ -295,7 +298,10 @@ function validate(form: string, header: any, rows: any[], ctx: { prevTo: number 
         const sar = s100 <= run * 1.05 && s100 >= run * 0.3 ? s100 : s10 <= run * 1.05 && s10 >= run * 0.3 ? s10 : undefined;
         add(row, "core_length", `CORE LENGTH ${r.core_length} jauh > run ${run.toFixed(2)} — kemungkinan salah satuan/koma`, sar);
       }
-      const ZL: Record<string, string[]> = { TP: ["TP"], L: ["FC", "LM", "RL", "YL", "NT", "SB", "TR", "MN"], S: ["ST", "ES", "RS", "SR", "NT", "SB", "TR", "MN"], BD: ["DN", "PT", "HZ", "LH", "SP", "UB", "SR", "PC", "CB", "BS", "GB", "AD", "GR"], BR: ["DN", "PT", "HZ", "LH", "SP", "UB", "PC", "CB", "BS", "GB", "AD", "GR"] };
+      // v98: + zona SED dan litologi ultramafik/ofiolit/sedimen tambahan (sama dengan LITO_ZONA di app.js)
+      const UM = ["WH", "PX", "WB", "OW", "OP", "OO", "CP", "OC", "SPT", "CT", "UX", "RO", "TT", "DL", "AM"], SB_ = ["MD", "SS", "CG", "BX", "ML", "LS", "CH"];
+      const ZL: Record<string, string[]> = { TP: ["TP"], SED: ["CL", "SI", "SA", "GV", "AL", "CU", "TL", "LG", "CO", ...SB_, "PC"], L: ["FC", "LM", "RL", "YL", "NT", "SB", "TR", "MN", "TL"], S: ["ST", "ES", "RS", "SR", "NT", "SB", "TR", "MN"],
+        BD: ["DN", "PT", "HZ", "LH", "SP", "UB", "SR", "PC", "CB", "BS", "GB", "AD", "GR", ...UM], BR: ["DN", "PT", "HZ", "LH", "SP", "UB", "PC", "CB", "BS", "GB", "AD", "GR", ...UM, ...SB_] };
       if (r.geozone_id && r.geolithcode_id_1 && ZL[r.geozone_id] && !ZL[r.geozone_id].includes(r.geolithcode_id_1)) add(row, "geolithcode_id_1", `LITO 1 ${r.geolithcode_id_1} tidak cocok dengan ZONA ${r.geozone_id}`);
       if (typeof r.core_length === "number" && run > 0) {
         if (r.core_length > run + 0.001 && r.core_length <= run * 1.5 && !/SW/i.test(r.comment ?? "")) add(row, "core_length", "CORE LENGTH > run tanpa komentar SW");
@@ -304,7 +310,10 @@ function validate(form: string, header: any, rows: any[], ctx: { prevTo: number 
         if (r.core_length / run * 100 < P.REC_MIN) add(row, "core_length", "Recovery < 80%");
       } else if (run > 0) add(row, "core_length", "CORE LENGTH kosong");
       if (typeof r.lose_from === "number" && (r.lose_from < r.depth_from - 0.005 || (r.lose_to ?? 0) > r.depth_to + 0.005)) add(row, "lose_from", "Loss core di luar interval conto");
-      if ((r.geolithcode_prc_1 ?? 0) + (r.geolithcode_prc_2 ?? 0) !== 100) add(row, "geolithcode_prc_1", "% LITO 1 + % LITO 2 ≠ 100", !r.geolithcode_id_2 ? 100 : undefined);
+      { const tot = (r.geolithcode_prc_1 ?? 0) + (r.geolithcode_prc_2 ?? 0);
+        if (tot > 100) add(row, r.geolithcode_prc_2 != null ? "geolithcode_prc_2" : "geolithcode_prc_1", `% LITO 1 + % LITO 2 = ${tot}, lebih dari 100`, r.geolithcode_id_2 && typeof r.geolithcode_prc_1 === "number" ? +(100 - r.geolithcode_prc_1).toFixed(1) : undefined);
+        else if (tot !== 100) add(row, "geolithcode_prc_1", `% LITO 1 + % LITO 2 = ${tot}, kurang dari 100`, !r.geolithcode_id_2 ? 100 : undefined); }
+      if (!r.geolithcode_id_2 && typeof r.geolithcode_prc_2 === "number" && r.geolithcode_prc_2 > 0) add(row, "geolithcode_id_2", "% LITO 2 diisi tetapi LITO 2 kosong");
       if ((r.min_1_prc ?? 0) + (r.min_2_prc ?? 0) + (r.min_3_prc ?? 0) > 100) add(row, "min_1_prc", "Total % mineral > 100");
       if (r.geolithcode_id_2 && r.geolithcode_prc_2 == null) add(row, "geolithcode_prc_2", "LITO 2 tanpa persen");
       if (run > 0 && run < P.MIN_INT && i < rows.length - 1) add(row, "depth_to", "Interval < 0,30 m (bukan baris terakhir)");
