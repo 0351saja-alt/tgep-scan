@@ -122,7 +122,7 @@ function tampilProyekKepala() {
   const P = proyekAktif(), pj = daftarProyek();
   if (!bolehPilihProyek()) { el.innerHTML = P ? `<span title="Proyek penugasan Anda" style="font-size:12px;padding:3px 8px;border-radius:10px;background:#2f4a3f;color:#fff;white-space:nowrap">📁 ${esc(P)}</span>` : ""; return; }
   const gaya = "width:auto;max-width:30vw;flex-shrink:1;min-width:0;padding:4px 6px;font-size:13px;border-radius:8px;border:0;background:#2f4a3f;color:#fff";
-  const adm = me?.role === "admin";
+  const adm = me?.role === "admin" && !me?.batas_proyek; // v.181: peran Database tidak boleh menambah/menghapus proyek
   el.innerHTML = `<select id="pjKepala" title="Pilih proyek" style="${gaya}">${pj.map((p) => `<option value="${esc(p.code)}" ${p.code === P ? "selected" : ""}>${esc(p.code)} · ${esc(p.nama)}</option>`).join("") || `<option value="">(belum ada proyek)</option>`}${adm ? `<option disabled>──────────</option><option value="__baru">＋ Proyek baru…</option>${P && LINGKUP?.induk !== P ? `<option value="__hapus">🗑 Hapus proyek ${esc(P)}…</option>` : ""}` : ""}</select>`;
   el.querySelector("#pjKepala").onchange = (e) => { const v = e.target.value; e.target.value = P || "";
     if (v === "__baru") return proyekBaruModal(); if (v === "__hapus") return hapusProyek(P); gantiProyek(v); };
@@ -139,6 +139,7 @@ async function gantiProyek(code) {
 }
 // Hapus proyek (admin): proyek kosong dihapus permanen; proyek yang sudah punya data lapangan hanya dinonaktifkan (data tetap aman, bisa diaktifkan lagi di Pengguna → Proyek & rig).
 async function hapusProyek(code) {
+  if (me?.batas_proyek && !me?.is_owner) return alert("Akun Database tidak boleh menghapus proyek.");
   if (!code || !navigator.onLine) return alert("Perlu sinyal internet.");
   if (LINGKUP?.induk === code) return alert(`${code} adalah proyek induk (data lama) dan tidak bisa dihapus.`);
   const ketik = prompt(`Hapus proyek ${code}?\n\nProyek tanpa data lapangan dihapus permanen beserta batas IUP, lapisan peta, titik rencana & penugasannya.\nProyek yang sudah punya data lapangan hanya DINONAKTIFKAN (data tidak hilang).\n\nKetik kode proyek (${code}) untuk melanjutkan:`);
@@ -161,6 +162,7 @@ async function hapusProyek(code) {
   alert(pesan); gantiProyek(LINGKUP?.induk || pj?.[0]?.code);
 }
 function proyekBaruModal() {
+  if (me?.batas_proyek && !me?.is_owner) return alert("Akun Database tidak boleh menambah proyek. Minta General admin/Owner.");
   const lain = daftarProyek();
   const m = modal(`<h3>Proyek baru</h3><p class="muted">Proyek baru memakai tampilan dan menu yang sama. Isinya kosong sampai data lapangan proyek ini masuk (DDR, progres bor, Form Logging, foto core, dll.).</p>
     <label>Kode proyek (singkat, huruf besar)</label><input id="nbK" placeholder="mis. DSN" autocapitalize="characters">
@@ -431,7 +433,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-12.180";
+const APP_VERSION = "2026-12-12.181";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -509,14 +511,14 @@ async function syncCore(it) {
 }
 
 // ---------- tampilan ----------
-const LABEL_PERAN = { driller: "Driller", geologist: "Wellsite geologist", verifier: "Verifier", admin: "General admin", client: "Client", admin_lapangan: "Admin lapangan" };
+const LABEL_PERAN = { driller: "Driller", geologist: "Wellsite geologist", verifier: "Verifier", admin: "General admin", database: "Database", client: "Client", admin_lapangan: "Admin lapangan" };
 // nama akun yang sedang masuk, di kiri kepala aplikasi (semua peran)
 function tampilAkun() {
   tampilProyekKepala();
   const el = document.getElementById("akun"); if (!el) return;
   if (!session) { el.style.display = "none"; el.innerHTML = ""; return; }
   const nama = me?.full_name || session.user?.email || "", inisial = nama.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((x) => x[0].toUpperCase()).join("") || "?";
-  const sub = [(me?.is_owner ? "Owner" : null) ?? LABEL_PERAN[me?.role] ?? (me ? me.role : "menunggu persetujuan"), ""].filter(Boolean).join(" · ");
+  const sub = [(me?.is_owner ? "Owner" : null) ?? LABEL_PERAN[me?.role === "admin" && me?.batas_proyek ? "database" : me?.role] ?? (me ? me.role : "menunggu persetujuan"), ""].filter(Boolean).join(" · ");
   el.innerHTML = `<span class="av">${esc(inisial)}</span><span class="nm">${esc(nama)}<small>${esc(sub)}</small></span>`; el.title = `Masuk sebagai ${nama}${session.user?.email && session.user.email !== nama ? ` (${session.user.email})` : ""}`; el.style.display = "";
 }
 async function render() {
@@ -1824,14 +1826,15 @@ async function resetSandiAdmin(uid, nama) {
 async function usersView(v) {
   const { data: rq, error } = await sb.from("registration_request").select("*").order("created_at", { ascending: false });
   if (error) return (v.innerHTML = `<p class="err">${esc(error.message)}</p>`);
-  const [{ data: au }, { data: rs }] = await Promise.all([sb.from("app_user").select("user_id,role,dihapus_at,nonaktif_alasan,wajib_ganti_pw,is_owner"), sb.rpc("admin_daftar_reset")]);
-  const roleOf = Object.fromEntries((au ?? []).map((x) => [x.user_id, x.role])), auOf = Object.fromEntries((au ?? []).map((x) => [x.user_id, x]));
+  const [{ data: au }, { data: rs }] = await Promise.all([sb.from("app_user").select("*"), sb.rpc("admin_daftar_reset")]);
+  // v.181: peran Database = admin + batas_proyek (tidak boleh menambah/menghapus proyek)
+  const roleOf = Object.fromEntries((au ?? []).map((x) => [x.user_id, x.role === "admin" && x.batas_proyek ? "database" : x.role])), auOf = Object.fromEntries((au ?? []).map((x) => [x.user_id, x]));
   const dihapus = rq.filter((r) => auOf[r.user_id]?.dihapus_at);
   const pend = rq.filter((r) => r.status === "PENDING"), rest = rq.filter((r) => r.status !== "PENDING" && !auOf[r.user_id]?.dihapus_at);
   const link = new URL("daftar.html", location.href).href;
   // Hanya Owner yang dapat memberi/mencabut peran General admin dan mengubah akun General admin (dijaga juga oleh server)
-  const owner = !!me?.is_owner, terkunci = (uid) => !owner && uid !== session?.user?.id && (roleOf[uid] === "admin" || auOf[uid]?.is_owner);
-  const opt = (sel) => ["driller", "geologist", "verifier", "admin", "client", "admin_lapangan"].filter((r) => owner || r !== "admin" || sel === "admin").map((r) => `<option value="${r}" ${r === sel ? "selected" : ""}>${LABEL_PERAN[r]}</option>`).join("");
+  const owner = !!me?.is_owner, terkunci = (uid) => !owner && uid !== session?.user?.id && (["admin", "database"].includes(roleOf[uid]) || auOf[uid]?.is_owner);
+  const opt = (sel) => ["driller", "geologist", "verifier", "admin", "database", "client", "admin_lapangan"].filter((r) => owner || !["admin", "database"].includes(r) || sel === r).map((r) => `<option value="${r}" ${r === sel ? "selected" : ""}>${LABEL_PERAN[r]}</option>`).join("");
   const peranTeks = (uid) => auOf[uid]?.is_owner ? "Owner" : LABEL_PERAN[roleOf[uid]] ?? roleOf[uid];
   const row = (r, pending) => `<li style="flex-wrap:wrap"><span style="flex:1;min-width:220px"><b>${esc(r.full_name)}</b> · ${esc(r.email)}<br><span class="muted">${esc(r.position ?? "")} · ${esc(r.company ?? "")} · ${esc(r.phone ?? "")}${r.reason ? " · " + esc(r.reason) : ""}<br>
       ${pending ? `minta: ${esc(r.requested_role)} · daftar ${new Date(r.created_at).toLocaleString("id-ID")}` : `status: ${roleOf[r.user_id] === "nonaktif" ? "<b style='color:#C8281F'>NONAKTIF</b>" : roleOf[r.user_id] ? "AKTIF (" + esc(peranTeks(r.user_id)) + ")" : r.status === "REJECTED" ? "DITOLAK" : r.status}${r.decision_note ? " · " + esc(r.decision_note) : ""}`}</span></span>
@@ -7967,7 +7970,7 @@ async function editSample(no, done) {
 async function loadMe() {
   if (!session) { me = null; return; }
   if (session.offline) { me = JSON.parse(localStorage.getItem("me") || "null"); return; }
-  const { data, error } = await sb.from("app_user").select("full_name,role,wajib_ganti_pw,dihapus_at,is_owner").eq("user_id", session.user.id).maybeSingle();
+  const { data, error } = await sb.from("app_user").select("*").eq("user_id", session.user.id).maybeSingle(); // v.181: * agar batas_proyek (peran Database) ikut terbaca tanpa error sebelum kolomnya ada
   if (error) { me = JSON.parse(localStorage.getItem("me") || "null"); return; }   // gangguan jaringan: pakai identitas terakhir
   if (!data || data.role === "nonaktif") {
     // Tutup akses total HANYA bila server autentikasi memastikan akun dihapus/diblokir, atau peran tertulis "nonaktif".
