@@ -1,0 +1,36 @@
+{
+ "sumber": "Fungsi kawasan hutan per provinsi (KLHK/Kemenhut, dissolve per fungsi; APL = di luar poligon), salinan TopoJSON dari repositori publik meowtret/bphl-xiv-hotspot; disederhanakan ±16 m. Rujukan awal, bukan SK resmi.",
+ "dibuat": "2026-12-12",
+ "provinsi": [
+  {
+   "file": "peta/kawasan_hutan/provinsi/sulteng.geojson",
+   "provinsi": "Sulawesi Tengah",
+   "bbox": [
+    119.483,
+    -3.641,
+    124.023,
+    1.374
+   ]
+  },
+  {
+   "file": "peta/kawasan_hutan/provinsi/sulut.geojson",
+   "provinsi": "Sulawesi Utara",
+   "bbox": [
+    123.176,
+    0.313,
+    126.886,
+    4.5
+   ]
+  },
+  {
+   "file": "peta/kawasan_hutan/provinsi/gorontalo.geojson",
+   "provinsi": "Gorontalo",
+   "bbox": [
+    121.161,
+    0.307,
+    123.552,
+    1.041
+   ]
+  }
+ ]
+}
