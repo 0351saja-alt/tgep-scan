@@ -208,7 +208,7 @@ const HDR = [["bhid","Hole ID"],["area","Area"],["prospect","Prospek"],["grid","
  ["total_depth","EOH"],["total_sample","Total sample"],["water_table","Air tanah"],["core_size","Core size"],["core_barrel_type","Barrel"],["samptype_id","Tipe conto"],
  ["drilprpose_id","Tujuan"],["spacing_id","Spasi"],["morphology_id","Morfologi"],["weather_id","Cuaca"],["vgtation_id","Vegetasi"],["brtype_id","Batuan dasar"],["comment","Komentar"]];
 const SHEET = [["seq","No sample"],["depth_from","From"],["depth_to","To"],["core_length","Core L"],["lose_from","Loss dari"],["lose_to","Loss sampai"],["geozone_id","Zona"],
- ["geolithcode_id_1","Lito1"],["geolithcode_prc_1","%1"],["geolithcode_id_2","Lito2"],["geolithcode_prc_2","%2 (hitung)"],["colour","Warna"],["geohrdns_id","Hard"],["geowthrg_id","Wth"],["geosrp_id","Serp"],
+ ["geolithcode_id_1","Lito1"],["geolithcode_prc_1","%1"],["geolithcode_id_2","Lito2"],["geolithcode_prc_2","%2"],["colour","Warna"],["geohrdns_id","Hard"],["geowthrg_id","Wth"],["geosrp_id","Serp"],
  ["total_silica","Sil%"],["total_garnierit","Gar%"],["geomnrlcode_id_1","Min1"],["min_1_prc","%"],["geomnrlcode_id_2","Min2"],["min_2_prc","%"],
  ["d_length_cm","P cm"],["d_diameter_cm","D cm"],["d_weight_gr","Basah g"],["d_volume_measure_ml","Arch Vol2 ml"],["d_wet_weight","Conto kg"],["comment","Komentar"]];
 const SHDR = [["bhid","Hole ID"],["date","Tanggal"],["page","Hal."],["logger","Logger"],["rigmc_id","Rig"],["xgps","X GPS"],["ygps","Y GPS"],["zgps","Z GPS"],["total_depth","EOH"],["core_size","Core size"]];
@@ -223,7 +223,7 @@ const NUMERIC = new Set(["seq","depth_from","depth_to","core_length","lose_from"
 const KOLOM_KAMUS = { geozone_id: "ZONE", geolithcode_id_1: "LITHO", geolithcode_id_2: "LITHO", geolithcode_gs_1: "GS", geolithcode_gs_2: "GS", colour: "COLOUR", geosrp_id: "SERP",
   geohrdns_id: "HARDNESS", geowthrg_id: "WEATHERING", geofrctr_id: "FRACTURE", geomnrlcode_id_1: "MINERAL", geomnrlcode_id_2: "MINERAL", geomnrlcode_id_3: "MINERAL", core_size: "CORE_SIZE" };
 const KET_KOLOM = { seq: "NO SAMPLE (mulai 1 + kode zona, mis. 1L)", depth_from: "FROM (m)", depth_to: "TO (m)", core_length: "Core length (m)", lose_from: "Loss dari (m)", lose_to: "Loss sampai (m)", geozone_id: "Zona",
-  geolithcode_id_1: "Litologi 1", geolithcode_prc_1: "% Litologi 1", geolithcode_id_2: "Litologi 2", colour: "Warna", geohrdns_id: "Kekerasan", geowthrg_id: "Pelapukan", geosrp_id: "Serpentinisasi",
+  geolithcode_id_1: "Litologi 1", geolithcode_prc_1: "% Litologi 1", geolithcode_id_2: "Litologi 2", geolithcode_prc_2: "% Litologi 2", colour: "Warna", geohrdns_id: "Kekerasan", geowthrg_id: "Pelapukan", geosrp_id: "Serpentinisasi",
   total_silica: "Silika %", total_garnierit: "Garnierit %", geomnrlcode_id_1: "Mineral 1", min_1_prc: "% Mineral 1", geomnrlcode_id_2: "Mineral 2", min_2_prc: "% Mineral 2",
   d_length_cm: "Panjang density (cm)", d_diameter_cm: "Diameter density (cm)", d_weight_gr: "Berat basah (g)", d_volume_measure_ml: "Archimedes Vol 2 (ml)", d_wet_weight: "Berat conto (kg)",
   comment: "Komentar", bhid: "Hole ID", date: "Tanggal", page: "Halaman", logger: "Logger", rigmc_id: "Rig", xgps: "X GPS", ygps: "Y GPS", zgps: "Z GPS", total_depth: "EOH (m)", core_size: "Core size" };
@@ -237,7 +237,16 @@ async function muatKamus() {
 // ubah huruf/angka yang sering tertukar di tulisan tangan (1↔L/I, 0↔O, 5↔S, 8↔B, 2↔Z)
 const miripHuruf = (s) => String(s ?? "").toUpperCase().replace(/[^A-Z0-9×]/g, "").replace(/0/g, "O").replace(/1/g, "L").replace(/5/g, "S").replace(/8/g, "B").replace(/2/g, "Z");
 // litologi yang sah per zona menurut SOP (sama dengan aturan di process-scan)
-const LITO_ZONA = { TP: ["TP"], L: ["FC", "LM", "RL", "YL", "NT", "SB", "TR", "MN"], S: ["ST", "ES", "RS", "SR", "NT", "SB", "TR", "MN"], BD: ["DN", "PT", "HZ", "LH", "SP", "UB", "SR", "PC", "CB", "BS", "GB", "AD", "GR"], BR: ["DN", "PT", "HZ", "LH", "SP", "UB", "PC", "CB", "BS", "GB", "AD", "GR"] };
+// v.204: + zona SED (sedimen/material terangkut) dan litologi ultramafik/ofiolit tambahan (v98). Kode lama tidak diubah.
+const LITO_UM = ["WH", "PX", "WB", "OW", "OP", "OO", "CP", "OC", "SPT", "CT", "UX", "RO", "TT", "DL", "AM"], LITO_SEDBATU = ["MD", "SS", "CG", "BX", "ML", "LS", "CH"];
+const LITO_ZONA = { TP: ["TP"], SED: ["CL", "SI", "SA", "GV", "AL", "CU", "TL", "LG", "CO", ...LITO_SEDBATU, "PC"], L: ["FC", "LM", "RL", "YL", "NT", "SB", "TR", "MN", "TL"], S: ["ST", "ES", "RS", "SR", "NT", "SB", "TR", "MN"],
+  BD: ["DN", "PT", "HZ", "LH", "SP", "UB", "SR", "PC", "CB", "BS", "GB", "AD", "GR", ...LITO_UM], BR: ["DN", "PT", "HZ", "LH", "SP", "UB", "PC", "CB", "BS", "GB", "AD", "GR", ...LITO_UM, ...LITO_SEDBATU] };
+// v.204: % LITO2 diisi geologist. Yang kosong dilengkapi: ada LITO2 → %2 = 100 − %1 (atau %1 = 100 − %2); hanya LITO1 → %1 = 100.
+// Total > 100 ditolak saat simpan; total < 100 tetap tercatat dan di-flag LITO≠100% di cek QC.
+function lengkapiPersenLito(r) { const n = (x) => typeof x === "number" && isFinite(x);
+  if (r.geolithcode_id_2) { if (n(r.geolithcode_prc_1) && !n(r.geolithcode_prc_2)) r.geolithcode_prc_2 = +(100 - r.geolithcode_prc_1).toFixed(1); else if (!n(r.geolithcode_prc_1) && n(r.geolithcode_prc_2)) r.geolithcode_prc_1 = +(100 - r.geolithcode_prc_2).toFixed(1); }
+  else { if (r.geolithcode_id_1 && !n(r.geolithcode_prc_1) && !n(r.geolithcode_prc_2)) r.geolithcode_prc_1 = 100; if (!n(r.geolithcode_prc_2) || r.geolithcode_prc_2 === 0) r.geolithcode_prc_2 = null; }
+  return r; }
 function kandidatKode(list, bacaan, zona) { const L = KAMUS[list] ?? [], skor = new Map();
   for (const t of bacaan.filter(Boolean)) { const u = String(t).toUpperCase().trim(), m = miripHuruf(t);
     for (const c of L) { const C = c.code.toUpperCase(), d = Math.min(levenshtein(u, C), levenshtein(m, miripHuruf(C))); if (d <= 1 || (C.length > 2 && d <= 2)) skor.set(c.code, Math.min(skor.get(c.code) ?? 9, d)); } }
@@ -695,9 +704,9 @@ async function pdfToJpegs(file, onProg) {
 // ---------- Form Logging manual (Excel): templat dan pembacaan ----------
 // Baris kunci tersembunyi (nama kolom database) membuat pembacaan tetap benar walau label diubah.
 const LOG_XL_HDR = [["bhid", "BHID"], ["date", "TANGGAL (dd/mm/yyyy)"], ["page", "HAL. ke- / dari"], ["logger", "LOGGER"], ["rigmc_id", "RIG"], ["xgps", "X GPS (6 digit)"], ["ygps", "Y GPS (7 digit)"], ["zgps", "Z GPS"], ["total_depth", "EOH (m)"], ["core_size", "CORE SIZE (NQ/HQ)"]];
-const LOG_XL_ROW = SHEET.filter(([k]) => k !== "geolithcode_prc_2");
+const LOG_XL_ROW = SHEET; // v.204: % LITO2 kini diisi geologist (templat lama tanpa kolom ini tetap terbaca; kosong = 100 − % LITO1)
 const LOG_XL_LABEL = { seq: "NO SAMPLE", depth_from: "FROM (m)", depth_to: "TO (m)", core_length: "CORE L (m)", lose_from: "LOSS DARI", lose_to: "LOSS SAMPAI", geozone_id: "ZONA", geolithcode_id_1: "LITO 1", geolithcode_prc_1: "% LITO1",
-  geolithcode_id_2: "LITO 2", colour: "WARNA", geohrdns_id: "HARD", geowthrg_id: "WTH", geosrp_id: "SERP", total_silica: "SIL %", total_garnierit: "GAR %", geomnrlcode_id_1: "MIN 1", min_1_prc: "% MIN1",
+  geolithcode_id_2: "LITO 2", geolithcode_prc_2: "% LITO2", colour: "WARNA", geohrdns_id: "HARD", geowthrg_id: "WTH", geosrp_id: "SERP", total_silica: "SIL %", total_garnierit: "GAR %", geomnrlcode_id_1: "MIN 1", min_1_prc: "% MIN1",
   geomnrlcode_id_2: "MIN 2", min_2_prc: "% MIN2", d_length_cm: "DENS. P (cm)", d_diameter_cm: "DENS. D (cm)", d_weight_gr: "BERAT BASAH g", d_volume_measure_ml: "ARCHIMEDES VOL 2 (ml)", d_wet_weight: "BERAT CONTO kg", comment: "KOMENTAR" };
 async function templatLogging(bhid, hal) {
   await muatKamus();
@@ -709,7 +718,7 @@ async function templatLogging(bhid, hal) {
   ws.getRow(3).values = LOG_XL_HDR.map(([, t]) => t); ws.getRow(3).eachCell((c) => { c.fill = hijau; c.font = putih; });
   ws.getRow(4).values = LOG_XL_HDR.map(([k]) => k === "bhid" ? bhid : k === "page" ? `${hal} / ` : "");
   ws.getRow(4).eachCell({ includeEmpty: true }, (c) => { c.numFmt = "@"; c.border = { bottom: { style: "thin" } }; });
-  ws.getCell("A5").value = "Desimal pakai koma (0,40). Satu nilai per sel. Sel yang tidak berlaku dikosongkan. Kode harus dari daftar (pilih di panah sel). % LITO2 dan density dihitung sistem."; ws.getCell("A5").font = { italic: true, size: 9 };
+  ws.getCell("A5").value = "Desimal pakai koma (0,40). Satu nilai per sel. Sel yang tidak berlaku dikosongkan. Kode harus dari daftar (pilih di panah sel). % LITO1 + % LITO2 = 100 (tidak boleh lebih); % LITO2 kosong = dihitung 100 − % LITO1. Density dihitung sistem."; ws.getCell("A5").font = { italic: true, size: 9 };
   ws.getRow(6).values = LOG_XL_ROW.map(([k]) => k); ws.getRow(6).hidden = true;
   ws.getRow(7).values = LOG_XL_ROW.map(([k]) => LOG_XL_LABEL[k] ?? k); ws.getRow(7).eachCell((c) => { c.fill = hijau; c.font = putih; c.alignment = { wrapText: true, vertical: "middle", horizontal: "center" }; }); ws.getRow(7).height = 30;
   const daftar = {}; let kol = 1;
@@ -1060,7 +1069,13 @@ async function reviewDetail(v, id, mode) {
       }
       for (const k of Object.keys(r)) if (NUMERIC.has(k) && r[k] !== null && !isFinite(r[k])) return ($("#e").textContent = `Baris ${r._row}: ${k} bukan angka`);
     }
-    if (j.form_type === "SHEET") for (const r of data.rows ?? []) { r.geolithcode_prc_2 = r.geolithcode_id_2 && typeof r.geolithcode_prc_1 === "number" ? +(100 - r.geolithcode_prc_1).toFixed(1) : null; r.d_wtr_volume_ml = typeof r.d_volume_measure_ml === "number" ? 1400 : null; }
+    if (j.form_type === "SHEET") for (const r of data.rows ?? []) { lengkapiPersenLito(r); r.d_wtr_volume_ml = typeof r.d_volume_measure_ml === "number" ? 1400 : null; }
+    if (j.form_type === "SHEET" || j.form_type === "LOG") { const lebih = (data.rows ?? []).filter((r) => adaIsi(r) && (r.geolithcode_prc_1 ?? 0) + (r.geolithcode_prc_2 ?? 0) > 100.0001);
+      if (lebih.length) return ($("#e").textContent = `Baris ${lebih.map((r) => r._row).join(", ")}: % LITO1 + % LITO2 lebih dari 100 (${lebih.map((r) => `${r.geolithcode_prc_1 ?? 0}+${r.geolithcode_prc_2 ?? 0}`).join(", ")}).`);
+      const neg = (data.rows ?? []).filter((r) => adaIsi(r) && ((r.geolithcode_prc_1 ?? 0) < 0 || (r.geolithcode_prc_2 ?? 0) < 0));
+      if (neg.length) return ($("#e").textContent = `Baris ${neg.map((r) => r._row).join(", ")}: persen litologi tidak boleh negatif.`);
+      const yatim = (data.rows ?? []).filter((r) => adaIsi(r) && !r.geolithcode_id_2 && r.geolithcode_prc_2 != null);
+      if (yatim.length) return ($("#e").textContent = `Baris ${yatim.map((r) => r._row).join(", ")}: % LITO2 diisi tetapi kode LITO2 kosong.`); }
     const ikut = $("#ikutLama")?.checked;
     return { ...data, rows: (data.rows ?? []).filter((r) => adaIsi(r) && (ikut || !r._lama)).map(({ _lama, ...r }) => r) };
   };
@@ -3719,7 +3734,7 @@ const NASKAH = [
   ["tanggungjawab", "1.7 Tanggung jawab para pihak (satu butir per baris)", "PT Terra Grapindo Eco Prima (kontraktor): menyediakan peralatan, personel, bahan pemboran dan kebutuhan operasional; menjaga mutu dan keselamatan kerja; melaksanakan pemboran sesuai titik dan kedalaman yang disetujui; menyampaikan data dan laporan sesuai jadwal.\nPemberi kerja: menyediakan data koordinat dan peta rencana pemboran; memberikan persetujuan lokasi dan kedalaman target; melakukan pengawasan dan persetujuan hasil pekerjaan; menentukan interval sampling dan kebutuhan analisa laboratorium."],
   ["pelaporan", "1.8 Sistem pelaporan (satu butir per baris)", "Laporan harian (DDR) kepada Site Representative pemberi kerja, ditandatangani melalui aplikasi X-Terra.\nRekapitulasi meter pemboran harian pada dashboard aplikasi.\nLaporan berkala kemajuan dan kendala.\nLaporan akhir paling lambat 5 hari kalender setelah pekerjaan lapangan selesai."],
   ["geoReg", "2.1 Geologi regional", "Daerah penyelidikan terletak di Lengan Timur Sulawesi dan termasuk dalam Peta Geologi Lembar Batui, Sulawesi skala 1:250.000 (Surono dkk., 1993). Secara tektonik daerah ini merupakan bagian dari Lajur Ofiolit Sulawesi Timur, yaitu kepingan kerak samudera dan mantel atas yang tersesarnaikkan ke atas tepi benua pada Kapur–Tersier.\nSatuan batuan yang menjadi batuan induk nikel laterit adalah Kompleks Ultramafik (Ku), tersusun oleh harzburgit, lherzolit, dunit dan serpentinit yang terkekarkan dan terserpentinkan pada tingkat beragam. Di atasnya secara tidak selaras dijumpai batuan sedimen Tersier dan endapan aluvium Kuarter. Struktur utama berupa sesar naik dan sesar geser serta kekar-kekar yang mempercepat pelapukan. [sesuaikan nama dan batas satuan batuan dengan Gambar 2.1]"],
-  ["profil", "2.2 Profil laterit dan kode zona", "Endapan nikel laterit terbentuk dari pelapukan kimia batuan ultramafik di iklim tropis basah. Mineral olivin dan piroksen terurai; Mg dan Si terlarut dan terbawa air, sedangkan Fe tertinggal sebagai oksida besi di bagian atas, dan Ni sebagian besar diendapkan kembali di zona saprolit. Profil dari atas ke bawah: tanah penutup (TP), limonit (L) kaya oksida besi dengan Ni rendah–sedang, saprolit (S) yang masih memperlihatkan tekstur batuan asal dengan Ni relatif tinggi, boulder (BD) batuan segar di dalam saprolit, dan batuan dasar (BR). Ketebalan profil dikendalikan oleh batuan induk, tingkat serpentinisasi, morfologi, struktur dan muka air tanah."],
+  ["profil", "2.2 Profil laterit dan kode zona", "Endapan nikel laterit terbentuk dari pelapukan kimia batuan ultramafik di iklim tropis basah. Mineral olivin dan piroksen terurai; Mg dan Si terlarut dan terbawa air, sedangkan Fe tertinggal sebagai oksida besi di bagian atas, dan Ni sebagian besar diendapkan kembali di zona saprolit. Profil dari atas ke bawah: tanah penutup (TP), limonit (L) kaya oksida besi dengan Ni rendah–sedang, saprolit (S) yang masih memperlihatkan tekstur batuan asal dengan Ni relatif tinggi, boulder (BD) batuan segar di dalam saprolit, dan batuan dasar (BR). Material terangkut atau batuan sedimen yang ditembus pemboran (aluvium, koluvium, laterit terangkut, lempung, pasir, lignit, batugamping dan sejenisnya) dicatat sebagai zona sedimen (SED). Ketebalan profil dikendalikan oleh batuan induk, tingkat serpentinisasi, morfologi, struktur dan muka air tanah."],
   ["kondisi", "2.3 Kondisi umum lokasi", "Tutupan lahan di sekitar titik bor berupa kebun dan semak belukar dengan sebagian hutan sekunder. Status kawasan hutan di titik bor mengacu pada data SIGAP Kementerian Kehutanan ([[G:hutan]]). Cuaca harian dan catatan air pemboran ditambahkan otomatis dari DDR."],
   ["mBor", "3.1 Metode pemboran", "Pemboran inti (core drilling) dengan sistem conventional coring single tube. Setiap run diukur panjang bor dan panjang core yang terambil untuk menghitung recovery, dicatat di DDR yang ditandatangani driller, geologist T-Grap dan Site Representative pemberi kerja. Core disusun berurutan di core box berkapasitas 5 m dengan penanda kedalaman. Pemboran dihentikan setelah menembus batuan dasar (EOH) atau karena kondisi lubang/teknis (STB)."],
   ["mLog", "3.2 Metode logging", "Logging dilakukan geologist di lokasi pemboran menggunakan Form Logging per interval (umumnya 1 m dan dipotong pada batas zona). Parameter yang dicatat: kedalaman, panjang core dan loss, zona laterit, litologi beserta persentasenya, warna, kekerasan, tingkat pelapukan, serpentinisasi, silika/garnierit, mineral dominan dan catatan. Data logging diperiksa verifier sebelum masuk database."],
@@ -4336,7 +4351,7 @@ const SINGKATAN = [["APD", "Alat pelindung diri"], ["BA", "Berita acara"], ["BAS
   ["DEMNAS", "Digital Elevation Model Nasional (Badan Informasi Geospasial)"], ["DGN95", "Datum Geodesi Nasional 1995"], ["EOH", "End of Hole, akhir lubang bor setelah menembus batuan dasar"], ["GPS", "Global Positioning System"], ["HQ", "Ukuran core bor, diameter core ±6,1 cm"],
   ["IUP", "Izin Usaha Pertambangan"], ["K3", "Keselamatan dan kesehatan kerja"], ["L", "Limonit, zona laterit kaya oksida besi"], ["Loss", "Panjang core yang tidak terambil dalam satu run"], ["MD", "Jenis unit bor yang digunakan"], ["P2H", "Pemeriksaan harian sebelum operasi rig"],
   ["QA/QC", "Quality assurance / quality control, pengendalian mutu data"], ["Recovery", "Perbandingan panjang core terambil terhadap panjang pemboran (%)"], ["Redrill", "Lubang bor ulang di lokasi yang sama (akhiran R)"], ["Run", "Satu kali penurunan dan pengangkatan core barrel"],
-  ["S", "Saprolit, batuan lapuk yang masih memperlihatkan tekstur batuan asal"], ["SIGAP", "Sistem informasi geospasial kawasan hutan Kementerian Kehutanan"], ["SOW", "Scope of Work, lingkup pekerjaan"], ["STB", "Stop bor sebelum EOH karena kondisi lubang atau teknis"],
+  ["S", "Saprolit, batuan lapuk yang masih memperlihatkan tekstur batuan asal"], ["SED", "Sedimen, material terangkut (aluvium, koluvium, laterit terangkut) atau batuan sedimen yang ditembus pemboran"], ["SIGAP", "Sistem informasi geospasial kawasan hutan Kementerian Kehutanan"], ["SOW", "Scope of Work, lingkup pekerjaan"], ["STB", "Stop bor sebelum EOH karena kondisi lubang atau teknis"],
   ["SW", "Swelling, core mengembang sehingga recovery > 100 %"], ["TP", "Top soil, tanah penutup"], ["UTM", "Universal Transverse Mercator"], ["WIB", "Waktu Indonesia Barat"], ["WITA", "Waktu Indonesia Tengah"], ["WIT", "Waktu Indonesia Timur"], ["WIUP", "Wilayah Izin Usaha Pertambangan"], ["X-Terra", "Aplikasi pencatatan data lapangan pemboran T-Grap"]];
 const tanpaLengkapi = (t) => String(t ?? "").replace(/\s*\[(lengkapi|sesuaikan)[^\]]*\]/gi, "").trim();
 const kalimat = (t, n = 2) => (tanpaLengkapi(t).match(/[^.!?]+[.!?]+/g) ?? [tanpaLengkapi(t)]).slice(0, n).join(" ").trim();
@@ -8570,6 +8585,8 @@ async function editSample(no, done) {
       if (String(old ?? "") !== String(val ?? "") && !(num && old !== null && val !== null && Number(old) === val)) ch[k] = val;
     });
     if (!Object.keys(ch).length) return ($("#ee").textContent = "Tidak ada perubahan.");
+    { const p1 = "geolithcode_prc_1" in ch ? ch.geolithcode_prc_1 : s?.geolithcode_prc_1, p2 = "geolithcode_prc_2" in ch ? ch.geolithcode_prc_2 : s?.geolithcode_prc_2; // v.204
+      if (+(p1 ?? 0) + +(p2 ?? 0) > 100.0001) return ($("#ee").textContent = `% LITO1 + % LITO2 = ${+(p1 ?? 0) + +(p2 ?? 0)} — tidak boleh lebih dari 100.`); }
     const { data: r, error } = await sb.rpc("correct_sample", { p_sample_no: no, p_changes: ch, p_reason: $("#rs").value });
     if (error) return ($("#ee").textContent = error.message);
     ed.innerHTML = `<p class="muted">${r.fields_changed} kolom dikoreksi. Hasil cek dihitung ulang.</p>`; done();
