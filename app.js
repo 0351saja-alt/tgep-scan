@@ -450,7 +450,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-12.206";
+const APP_VERSION = "2026-12-12.207";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -4816,7 +4816,7 @@ async function daftarLapisan() {
 const fiturGeo = (gj) => (gj?.type === "FeatureCollection" ? gj.features : gj?.type === "Feature" ? [gj] : gj?.type ? [{ geometry: gj }] : []).filter((f) => f?.geometry);
 // gambar lapisan (titik/garis/poligon) di kanvas; X/Y = lon/lat → piksel
 function kanvasLapisan(g, LAY, X, Y, lebar = 2) {
-  for (const ly of LAY) for (const f of fiturGeo(ly.geojson)) { const T = f.geometry.type, C = f.geometry.coordinates, w = ly.warna || "#00b7ff";
+  for (const ly of LAY) for (const f of fiturGeo(ly.geojson)) { const T = f.geometry.type, C = f.geometry.coordinates, w = f.properties?.warna || ly.warna || "#00b7ff";
     const ring = (r) => r.forEach((p, i) => (i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))));
     g.strokeStyle = w; g.fillStyle = w; g.lineWidth = lebar; g.lineJoin = "round";
     if (T === "Polygon" || T === "MultiPolygon") { g.beginPath(); (T === "Polygon" ? [C] : C).forEach((pl) => pl.forEach((r) => { ring(r); g.closePath(); })); g.globalAlpha = 0.12; g.fill("evenodd"); g.globalAlpha = 1; g.stroke(); }
@@ -4826,7 +4826,7 @@ function kanvasLapisan(g, LAY, X, Y, lebar = 2) {
 // lapisan sebagai SVG (untuk peta statis); P = [lon,lat] → "x,y"
 function svgLapisan(LAY, P, R = 4) {
   let g = "";
-  for (const ly of LAY) for (const f of fiturGeo(ly.geojson)) { const T = f.geometry.type, C = f.geometry.coordinates, w = esc(ly.warna || "#00b7ff"), rg = (r) => r.map(P).join(" ");
+  for (const ly of LAY) for (const f of fiturGeo(ly.geojson)) { const T = f.geometry.type, C = f.geometry.coordinates, w = esc(f.properties?.warna || ly.warna || "#00b7ff"), rg = (r) => r.map(P).join(" ");
     if (T === "Polygon" || T === "MultiPolygon") g += `<path d="${(T === "Polygon" ? [C] : C).map((pl) => pl.map((r) => "M" + rg(r).replace(/ /g, " L") + " Z").join(" ")).join(" ")}" fill="${w}" fill-opacity=".12" fill-rule="evenodd" stroke="${w}" stroke-width="2"/>`;
     else if (T === "LineString" || T === "MultiLineString") (T === "LineString" ? [C] : C).forEach((l) => (g += `<polyline points="${rg(l)}" fill="none" stroke="${w}" stroke-width="2"/>`));
     else if (T === "Point" || T === "MultiPoint") (T === "Point" ? [C] : C).forEach((q) => { const [x, y] = P(q).split(","); g += `<circle cx="${x}" cy="${y}" r="${R}" fill="${w}" stroke="#111"/>`; }); }
@@ -7964,7 +7964,7 @@ async function petaView(v) {
     { const P = proyekAktif(), cl = me?.role === "client"; srv = srv.filter((x) => (!x.project || !P || x.project === P) && !(cl && x.internal)); }
     // v.149: lapisan statis per proyek (peta/lapisan/index.json), ikut tersimpan offline lewat cache peta
     let stat = []; try { const P = proyekAktif(); const idx = (await (await fetch("peta/lapisan/index.json")).json()).filter((x) => !x.project || !P || x.project === P);
-      stat = (await Promise.all(idx.map(async (x) => { try { return { id: x.id, nama: x.nama, warna: x.warna, catatan: x.catatan, dokumen: x.dokumen, label: x.label, geojson: await (await fetch(x.file)).json(), statis: true }; } catch { return null; } }))).filter(Boolean); } catch {}
+      stat = (await Promise.all(idx.map(async (x) => { try { return { id: x.id, nama: x.nama, warna: x.warna, catatan: x.catatan, dokumen: x.dokumen, label: x.label, labelPoligon: x.labelPoligon, popup: x.popup, op: x.op, isi: x.isi, legenda: x.legenda, geojson: await (await fetch(x.file)).json(), statis: true }; } catch { return null; } }))).filter(Boolean); } catch {}
     // v.158: gambar peta & penampang per proyek (peta/dokumen/index.json)
     try { const P = proyekAktif(); DOKP = (await (await fetch("peta/dokumen/index.json")).json()).filter((x) => !x.project || !P || x.project === P); } catch { DOKP = []; }
     for (const f of [lapisanMapping, lapisanStasiun]) { const ly = await f().catch(() => null); if (ly) stat.push(ly); } // v.185
@@ -7973,12 +7973,18 @@ async function petaView(v) {
   const gambarLapisan = () => {
     for (const ly of LAY) { const id = "ly_" + ly.id; if (map.getSource(id)) continue;
       map.addSource(id, { type: "geojson", data: ly.geojson }); const on = tampil(id) ? "visible" : "none", c = ly.warna || "#00b7ff";
-      map.addLayer({ id: id + "_f", type: "fill", source: id, filter: ["==", "$type", "Polygon"], layout: { visibility: on }, paint: { "fill-color": c, "fill-opacity": 0.15 } }, "trk");
-      map.addLayer({ id: id + "_l", type: "line", source: id, filter: ["in", "$type", "Polygon", "LineString"], layout: { visibility: on }, paint: { "line-color": c, "line-width": 2 } }, "trk");
+      // v.207: poligon boleh berwarna per fitur (properties.warna, mis. satuan geologi) + garis batas (properties.garis)
+      map.addLayer({ id: id + "_f", type: "fill", source: id, filter: ["==", "$type", "Polygon"], layout: { visibility: on }, paint: { "fill-color": ["coalesce", ["get", "warna"], c], "fill-opacity": 0.15 } }, "trk");
+      map.addLayer({ id: id + "_l", type: "line", source: id, filter: ["in", "$type", "Polygon", "LineString"], layout: { visibility: on }, paint: { "line-color": ["coalesce", ["get", "garis"], ["get", "warna"], c], "line-width": ly.labelPoligon ? 1 : 2 } }, "trk");
       map.addLayer({ id: id + "_p", type: "circle", source: id, filter: ["==", "$type", "Point"], layout: { visibility: on }, paint: { "circle-radius": 4.5, "circle-color": ["coalesce", ["get", "warna"], c], "circle-stroke-color": "#111", "circle-stroke-width": 1 } }, "trk");
       // v.174: lapisan titik ber-"label" (mis. camp) → nama tampil di peta (field label di peta/lapisan/index.json: teks awalan/ikon)
       const lb = ly.label ?? ly.geojson?.label; // v.206: lapisan server boleh menyimpan label di geojson.label
-      if (lb) LBL[id] = (ly.geojson.features ?? []).filter((f) => f.geometry?.type === "Point" && f.properties?.nama).map((f) => label(f.geometry.coordinates, `${lb === true ? "" : lb + " "}${f.properties.nama}`, `background:${c};font-size:12px;border:1px solid #111`)); }
+      if (lb) LBL[id] = (ly.geojson.features ?? []).filter((f) => f.geometry?.type === "Point" && f.properties?.nama).map((f) => label(f.geometry.coordinates, `${lb === true ? "" : lb + " "}${f.properties.nama}`, `background:${c};font-size:12px;border:1px solid #111`));
+      // v.207: label kode di tengah poligon (field labelPoligon = nama properti, mis. "kode"; titik label = properties.lbl [lon,lat] bila ada)
+      if (ly.labelPoligon) LBL[id] = (ly.geojson.features ?? []).filter((f) => /Polygon/.test(f.geometry?.type ?? "") && f.properties?.[ly.labelPoligon] && Array.isArray(f.properties.lbl)).map((f) => {
+        const el = document.createElement("div"); el.textContent = f.properties[ly.labelPoligon];
+        el.style.cssText = `font:700 12px system-ui;color:#111;background:${f.properties.warna ?? "#fff"};border:1px solid #333;padding:0 4px;border-radius:3px;pointer-events:none;white-space:nowrap`;
+        return new maplibregl.Marker({ element: el, anchor: "center", opacityWhenCovered: "1" }).setLngLat(f.properties.lbl); }); }
   };
   // Zoom ke lapisan: kumpulkan semua koordinat lalu fitBounds (titik tunggal → zoom 16)
   const zoomKe = (coords, pesan) => { const bb = new maplibregl.LngLatBounds(); const tiap = (c) => (typeof c[0] === "number" ? (Number.isFinite(c[0]) && bb.extend([c[0], c[1]])) : c.forEach(tiap)); tiap(coords);
@@ -8013,7 +8019,7 @@ async function petaView(v) {
     const sp = (id, pr, v) => map.getLayer(id) && map.setPaintProperty(id, pr, v);
     const s0 = opLy("sgp", 0.65); sp("sgpr", "raster-opacity", s0); sp("sgp-isi", "fill-opacity", s0 * 0.6);
     sp("iup-isi", "fill-opacity", 0.12 * opLy("iup", 0.5)); sp("iup-garis", "line-opacity", Math.max(0.15, opLy("iup", 1)));
-    for (const ly of LAY) { const o = opLy("ly_" + ly.id, 0.6); sp("ly_" + ly.id + "_f", "fill-opacity", 0.4 * o); sp("ly_" + ly.id + "_l", "line-opacity", Math.max(0.15, o)); sp("ly_" + ly.id + "_p", "circle-opacity", Math.max(0.15, o)); }
+    for (const ly of LAY) { const o = opLy("ly_" + ly.id, ly.op ?? 0.6); sp("ly_" + ly.id + "_f", "fill-opacity", (ly.isi ?? 0.4) * o); sp("ly_" + ly.id + "_l", "line-opacity", Math.max(0.15, o)); sp("ly_" + ly.id + "_p", "circle-opacity", Math.max(0.15, o)); }
   };
   let sgpLegenda = null;
   const muatLegendaSigap = async () => { if (sgpLegenda || !online()) return;
@@ -8040,6 +8046,10 @@ async function petaView(v) {
           ${o.ket ? `<div class="muted" style="font-size:11px">${o.ket}</div>` : ""}${o.aksi ?? ""}</div>` : ""}</div>`; };
     const grup = (g, judul, isi, jml) => isi ? `<div style="margin-bottom:6px"><a href="#" data-bk="${g}" style="display:flex;gap:6px;align-items:center;text-decoration:none;color:#12251E;font-weight:700;padding:6px 2px;border-bottom:2px solid #12251E">${buka.has(g) ? "▾" : "▸"} ${judul}${jml != null ? ` <span class="muted" style="font-weight:400">(${jml})</span>` : ""}</a>${buka.has(g) ? isi : ""}</div>` : "";
     const kotak = (c, garis) => `<span style="display:inline-block;width:12px;height:12px;background:${esc(c)};${garis ? `border:2px solid ${esc(c)};background:transparent;` : "border:1px solid #555;"}border-radius:2px"></span>`;
+    // v.207: legenda per fitur berwarna (mis. satuan geologi: kotak warna + kode + nama + umur), urut menurut properties.urut
+    const legendaFitur = (ly) => { if (!ly.legenda) return ""; const m = new Map();
+      for (const f of ly.geojson?.features ?? []) { const p2 = f.properties ?? {}, k = p2[ly.labelPoligon || "kode"] ?? p2.nama; if (p2.warna && k && !m.has(k)) m.set(k, p2); }
+      return [...m.entries()].sort((a, b) => (a[1].urut ?? 0) - (b[1].urut ?? 0)).map(([k, p2]) => `<div style="display:flex;gap:6px;align-items:flex-start;margin:2px 0"><span style="flex:none;min-width:34px;text-align:center;font-weight:700;font-size:11px;background:${esc(p2.warna)};border:1px solid #333;border-radius:2px">${esc(k)}</span><span><b>${esc(p2.formasi ?? p2.nama ?? "")}</b>${p2.umur ? ` <i class="muted">${esc(p2.umur)}</i>` : ""}${p2.litologi ? `<br><span class="muted" style="font-size:11px">${esc(p2.litologi)}</span>` : ""}</span></div>`).join(""); };
     // Kawasan hutan SIGAP
     const legS = sgpLegenda?.length ? sgpLegenda.map((x) => `<div style="display:flex;gap:6px;align-items:center">${x.img ? `<img src="${x.img}" style="width:18px;height:14px">` : ""}<span>${esc(x.label)}</span></div>`).join("")
       : SGP ? [...new Map(SGP.fc.features.map((f) => [f.properties.kelas, f.properties])).values()].map((p2) => `<div>${kotak(p2.warna)} <b>${esc(p2.kelas)}</b> ${p2.nama !== p2.kelas ? esc(p2.nama) : ""}</div>`).join("") : `<div class="muted">Legenda dimuat dari SIGAP saat dicentang.</div>`;
@@ -8050,7 +8060,7 @@ async function petaView(v) {
       aksi: `<div style="margin-top:3px"><a href="#" id="pmSgpR">↻ ambil terbaru dari SIGAP</a> · <a href="${esc(linkGambarSigap(bbSigap(), SIGAP_LAYANAN[sgprIdx]))}" target="_blank" rel="noopener">gambar area IUP</a> · <a href="${SIGAP_INTERAKTIF}" target="_blank" rel="noopener">buka SIGAP Interaktif</a></div>` });
     // Lapisan impor (file) milik proyek aktif
     const gImp = LAY.map((ly) => baris("ly_" + ly.id, `${esc(ly.nama)} <span class="muted" style="font-size:11px">${ly.statis ? "data proyek" : ly.server ? "server" : "HP ini"}${ly.internal ? " · 🔒 internal TERRA" : ""}</span>`,
-      { ikon: kotak(ly.warna || "#00b7ff"), op: opLy("ly_" + ly.id, 0.6), ket: (ly.catatan ? esc(ly.catatan) + "<br>" : "") + (ly.geojson?.features ? `${ly.geojson.features.length} fitur` : ""),
+      { ikon: kotak(ly.warna || "#00b7ff"), op: opLy("ly_" + ly.id, ly.op ?? 0.6), legenda: legendaFitur(ly), ket: (ly.catatan ? esc(ly.catatan) + "<br>" : "") + (ly.geojson?.features ? `${ly.geojson.features.length} fitur` : ""),
         aksi: (ly.dokumen?.length ? `<div>${ly.dokumen.map((d) => `📄 <a href="${esc(d.file)}" target="_blank" rel="noopener">${esc(d.nama)}</a>`).join(" · ")}</div>` : "") + (!ly.statis && (ly.server ? bisaTulis : true) ? `<div><a href="#" data-del="${ly.id}" data-srv="${ly.server ? 1 : 0}" style="color:#c00">hapus lapisan</a></div>` : "") })).join("")
       || `<div class="muted" style="padding:6px 2px">Belum ada lapisan untuk proyek ${esc(P)}. Pakai “Impor file” (SHP zip, KML/KMZ, GeoJSON, CSV) — langsung muncul di sini.</div>`;
     // Titik bor
@@ -8392,7 +8402,12 @@ async function petaView(v) {
     const fs = map.queryRenderedFeatures(e.point).filter((f) => /^ly_/.test(f.layer.id)).filter((f, i, a) => a.findIndex((g) => g.layer.id.replace(/_[flp]$/, "") === f.layer.id.replace(/_[flp]$/, "")) === i).slice(0, 3);
     if (fs.length) $("#pmInfo").textContent += " · " + fs.map((f) => { const ly = LAY.find((x) => "ly_" + x.id === f.layer.id.replace(/_[flp]$/, ""));
       const pr = Object.entries(f.properties ?? {}).filter(([, v]) => v !== null && v !== "" && typeof v !== "object").slice(0, 6).map(([k, v]) => `${k}: ${v}`).join(", ");
-      return `${ly?.nama ?? "lapisan"}${pr ? ` (${pr})` : ""}`; }).join(" · "); });
+      return `${ly?.nama ?? "lapisan"}${pr ? ` (${pr})` : ""}`; }).join(" · ");
+    // v.207: lapisan ber-"popup" (index.json) → kotak info di titik ketuk (mis. kode, formasi, litologi, umur satuan geologi)
+    const fp = fs.map((f) => ({ f, ly: LAY.find((x) => "ly_" + x.id === f.layer.id.replace(/_[flp]$/, "")) })).find((x) => x.ly?.popup);
+    if (fp) { const p2 = fp.f.properties ?? {}, J = fp.ly.popup === true ? null : fp.ly.popup;
+      const rows = (J ? Object.entries(J) : Object.keys(p2).filter((k) => !["warna", "garis", "lbl", "urut"].includes(k)).map((k) => [k, k])).filter(([k]) => p2[k] != null && p2[k] !== "" && typeof p2[k] !== "object");
+      new maplibregl.Popup({ maxWidth: "300px" }).setLngLat(e.lngLat).setHTML(`<div style="font:13px system-ui">${p2.warna ? `<div style="height:6px;background:${esc(p2.warna)};border:1px solid #333;margin:-4px 0 6px"></div>` : ""}<div class="muted" style="font-size:11px">${esc(fp.ly.nama)}</div>${rows.map(([k, l]) => `<div><b>${esc(l)}:</b> ${esc(String(p2[k]))}</div>`).join("")}</div>`).addTo(map); } });
   geo.on("geolocate", (p) => { if (watch === null) info({ lng: p.coords.longitude, lat: p.coords.latitude }); });
   $("#pmB").onchange = (e) => { ["sat", "osm"].forEach((k) => map.setLayoutProperty(k, "visibility", e.target.value === k ? "visible" : "none")); };
   $("#pm3").onclick = () => { const p = map.getPitch() > 5 ? 0 : 65, cs = L.filter((f) => +f.properties.kd > 0 || PRF.some((r) => r.bhid === f.properties.bhid)).map((f) => f.geometry.coordinates);
