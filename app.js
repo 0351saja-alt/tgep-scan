@@ -31,6 +31,7 @@ const sbAsli = { from: sb.from.bind(sb) }; // tanpa pembatasan proyek (daftar pr
 const bolehPilihProyek = () => ["admin", "verifier"].includes(me?.role);
 const tugasPj = () => { try { return myTugas?.project ?? null; } catch { try { return JSON.parse(localStorage.getItem("myTugas") || "null")?.project ?? null; } catch { return null; } } };
 // v.183: proyek yang boleh dibuka pengguna non-admin = proyek utama + proyek tambahan (diatur General admin di menu Pengguna)
+var tugasDimuatPada = 0; // v.184
 const tugasSemua = () => { let t = null; try { t = myTugas; } catch { try { t = JSON.parse(localStorage.getItem("myTugas") || "null"); } catch {} } return t?.project ? [t.project, ...(t.tambahan ?? []).filter((x) => x && x !== t.project)] : []; };
 const daftarProyek = () => { try { return JSON.parse(localStorage.getItem("projects") || "[]"); } catch { return []; } };
 function proyekAktif() {
@@ -438,7 +439,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-12.183";
+const APP_VERSION = "2026-12-12.184";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -538,9 +539,11 @@ async function render() {
     });
     return;
   }
-  if (online() && !sessionStorage.getItem("tugasLoaded")) { sessionStorage.setItem("tugasLoaded", "1"); await loadTugas(); tampilAkun(); loadLanjutan(); }
+  if (online() && !sessionStorage.getItem("tugasLoaded")) { sessionStorage.setItem("tugasLoaded", "1"); await loadTugas(); tugasDimuatPada = Date.now(); tampilAkun(); loadLanjutan(); }
+  else if (online() && me?.role === "admin_lapangan" && !myTugas?.project) { await loadTugas().catch(() => {}); tugasDimuatPada = Date.now(); } // v.184: penugasan baru langsung terbaca
   setTimeout(() => cekZonaBaru(), 1500);
-  if (me?.role === "admin_lapangan" && !myTugas?.project) { app.innerHTML = `<div class="card"><h2>Belum ada proyek</h2><p>Akun admin lapangan ini belum ditetapkan ke proyek. Minta admin menetapkan proyek di menu Pengguna, lalu buka ulang aplikasi.</p><button class="sec" id="out">Keluar</button></div>`;
+  if (me?.role === "admin_lapangan" && !myTugas?.project) { app.innerHTML = `<div class="card"><h2>Belum ada proyek</h2><p>Akun admin lapangan ini belum ditetapkan ke proyek. Minta admin menetapkan proyek di menu Pengguna, lalu tekan Muat ulang penugasan.</p><button id="mtg">🔄 Muat ulang penugasan</button> <button class="sec" id="out">Keluar</button></div>`;
+    $("#mtg").onclick = async () => { $("#mtg").disabled = true; $("#mtg").textContent = "Memuat…"; await loadTugas().catch(() => {}); tugasDimuatPada = Date.now(); tampilAkun(); render(); };
     $("#out").onclick = () => { localStorage.setItem("manualLogout", "1"); localStorage.removeItem("lastUser"); sb.auth.signOut(); }; return; }
   if (!["client", "admin", "verifier", "admin_lapangan"].includes(me?.role) && (!myTugas || myTugas.pilih_rig) && !sessionStorage.getItem("proyekOk")) return pilihProyekView(false);
   if (proyekAktif()) sessionStorage.setItem("filterProyek", proyekAktif());
@@ -1853,7 +1856,8 @@ async function usersView(v) {
       ${r.user_id === session?.user?.id || auOf[r.user_id]?.is_owner ? "" : `<button class="danger" data-del="${r.user_id}" data-nm="${esc(r.full_name)}" style="flex:0" title="Hapus akun. Bila sudah pernah mengirim data, datanya tetap tersimpan">Hapus akun</button>`}`}
       ${!pending && roleOf[r.user_id] && !["nonaktif", "admin", "database"].includes(roleOf[r.user_id]) && !terkunci(r.user_id) ? `<div style="width:100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:#F3F7F5;border-radius:8px;padding:6px 8px;margin-top:4px">
         <span style="flex:0;white-space:nowrap">📁 Proyek utama</span><select data-pju="${r.user_id}" style="flex:0;width:auto"><option value="">(belum ditetapkan)</option>${PJL.map((p) => `<option value="${esc(p.code)}" ${PN[r.user_id]?.project === p.code ? "selected" : ""}>${esc(p.code)} · ${esc(p.nama)}</option>`).join("")}</select>
-        ${adaTambahan ? `<span style="flex:0;white-space:nowrap">+ tambahan:</span>${PJL.map((p) => `<label style="flex:0;white-space:nowrap"><input type="checkbox" data-pjt="${r.user_id}" value="${esc(p.code)}" ${(PN[r.user_id]?.proyek_tambahan ?? []).includes(p.code) ? "checked" : ""} style="width:auto"> ${esc(p.code)}</label>`).join("")}` : `<span class="muted" style="flex:0">(proyek tambahan aktif setelah SQL v90 dijalankan)</span>`}
+        ${adaTambahan ? `<details class="ddTb" style="flex:0;position:relative"><summary style="list-style:none;cursor:pointer;border:1px solid #BFBFBF;border-radius:6px;padding:5px 10px;background:#fff;white-space:nowrap">+ Proyek tambahan (<span data-pjn="${r.user_id}">${(PN[r.user_id]?.proyek_tambahan ?? []).length}</span>) ▾</summary>
+          <div style="position:absolute;z-index:20;background:#fff;border:1px solid #BFBFBF;border-radius:6px;padding:6px 10px;margin-top:2px;min-width:200px;box-shadow:0 4px 12px rgba(0,0,0,.15)">${PJL.map((p) => `<label style="display:block;white-space:nowrap;padding:3px 0"><input type="checkbox" data-pjt="${r.user_id}" value="${esc(p.code)}" ${(PN[r.user_id]?.proyek_tambahan ?? []).includes(p.code) ? "checked" : ""} style="width:auto"> ${esc(p.code)} · ${esc(p.nama)}</label>`).join("")}</div></details>` : `<span class="muted" style="flex:0">(proyek tambahan aktif setelah SQL v90 dijalankan)</span>`}
         <button class="sec" data-pjs="${r.user_id}" style="flex:0;padding:4px 10px">Simpan proyek</button></div>` : ""}
       ${auOf[r.user_id]?.wajib_ganti_pw ? `<span class="muted" style="width:100%">memakai kata sandi sementara, belum diganti</span>` : ""}</li>`;
   v.innerHTML = `<div class="card"><h2>Pengguna</h2>
@@ -1873,6 +1877,8 @@ async function usersView(v) {
     if (error) alert(error.message); else usersView(v);
   };
   v.querySelectorAll("[data-ok]").forEach((b) => (b.onclick = () => act(b.dataset.ok, v.querySelector(`[data-role="${b.dataset.ok}"]`).value)));
+  v.querySelectorAll("[data-pjt]").forEach((c) => (c.onchange = () => { const n = v.querySelector(`[data-pjn="${c.dataset.pjt}"]`); if (n) n.textContent = v.querySelectorAll(`[data-pjt="${c.dataset.pjt}"]:checked`).length; }));
+  v.querySelectorAll("details.ddTb").forEach((d) => d.addEventListener("toggle", () => { if (d.open) v.querySelectorAll("details.ddTb[open]").forEach((o) => o !== d && (o.open = false)); }));
   // v.183: General admin menetapkan proyek utama + proyek tambahan pengguna (rig diatur di Penugasan proyek & rig)
   v.querySelectorAll("[data-pjs]").forEach((b) => (b.onclick = async () => { const uid = b.dataset.pjs, utama = v.querySelector(`[data-pju="${uid}"]`).value || null;
     const tb = [...v.querySelectorAll(`[data-pjt="${uid}"]:checked`)].map((x) => x.value).filter((c) => c !== utama);
@@ -6303,6 +6309,13 @@ function pasangPilihBH(inp) {
   };
 }
 new MutationObserver(() => document.querySelectorAll("input[data-bhid]:not([data-bh-ok])").forEach(pasangPilihBH)).observe(document.body, { childList: true, subtree: true });
+// v.184: penugasan (proyek utama/tambahan) disegarkan saat aplikasi kembali ke layar, paling sering tiap 2 menit
+document.addEventListener("visibilitychange", async () => {
+  if (document.visibilityState !== "visible" || !session || !online() || Date.now() - tugasDimuatPada < 120000) return;
+  tugasDimuatPada = Date.now(); const lama = JSON.stringify(tugasSemua());
+  try { await loadTugas(); } catch { return; }
+  if (JSON.stringify(tugasSemua()) !== lama) { tampilAkun(); render(); }
+});
 async function loadTugas() {
   if (!online()) return myTugas;
   const [{ data: a, error }, { data: pj }] = await Promise.all([sb.rpc("my_assignment"), sbAsli.from("project").select("*").eq("aktif", true).order("nama")]);
@@ -8095,7 +8108,7 @@ const KEU_JENIS = { NOTA: "Nota / kuitansi", TRANSFER: "Bukti transfer", PEMBAYA
 const KEU_STATUS = { DIAJUKAN: ["Diajukan", "#dfe7f5", "#1d3a7a"], DISETUJUI: ["Disetujui", "#DCEFE4", "#0F4F35"], PERLU_PERBAIKAN: ["Perlu perbaikan", "#F6C9C3", "#8A1C12"] };
 const fmtRp = (n) => "Rp " + Math.round(+n || 0).toLocaleString("id-ID");
 const isKeu = () => ["admin", "admin_lapangan"].includes(me?.role);
-const proyekKeu = () => (me?.role === "admin" ? proyekAktif() || sessionStorage.getItem("keuProyek") || myTugas?.project || JSON.parse(localStorage.getItem("projects") || "[]")[0]?.code || "" : myTugas?.project || "");
+const proyekKeu = () => (me?.role === "admin" ? proyekAktif() || sessionStorage.getItem("keuProyek") || myTugas?.project || JSON.parse(localStorage.getItem("projects") || "[]")[0]?.code || "" : tugasSemua().includes(proyekAktif()) ? proyekAktif() : myTugas?.project || "");
 const pilihProyekKeu = (id = "kp") => { if (me?.role !== "admin") return ""; const cur = proyekKeu(), pj = daftarProyek().find((p) => p.code === cur);
   return `<div><label>Proyek <span class="muted">(ganti di kepala aplikasi)</span></label><select id="${id}" disabled><option value="${esc(cur)}" selected>${esc(pj?.nama ?? cur)}</option></select></div>`; };
 const awalBulan = () => todayWIB().slice(0, 8) + "01";
