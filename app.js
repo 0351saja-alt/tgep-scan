@@ -441,7 +441,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-12.191";
+const APP_VERSION = "2026-12-12.192";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -4018,10 +4018,14 @@ async function laporanView(v) {
   const awalProyek = async () => { try { sessionStorage.setItem("filterProyek", code()); const pf = await proyekFilter(); let q = sb.from("ddr").select("report_date").order("report_date").limit(1); if (pf?.rigs?.length) q = q.in("rig", pf.rigs); const { data } = await q; return data?.[0]?.report_date ?? todayWIB(); } catch { return todayWIB(); } };
   const ambil = async () => { const s = { from: $("#lf").value, to: $("#lt").value || todayWIB(), rig: $("#lr").value.trim().toUpperCase(), proj: code() };
     sessionStorage.setItem("lapor", JSON.stringify({ from: s.from, to: s.to, rig: s.rig })); sessionStorage.setItem("filterProyek", s.proj); if (!s.from) s.from = await awalProyek(); return s; };
-  $("#lBuka").onclick = async () => laporanProgres({ ...(await ambil()), simpan: true });
+  // v.192: sebelum laporan dibuat, tanyakan dulu kegiatan yang fotonya lebih banyak dari kotak dan belum dikonfirmasi
+  const tanyaFoto = async (s) => { const D = _dokCek; if (!staf || !D?.belum?.length || D.proj !== s.proj || D.from !== s.from || D.to !== s.to) return false;
+    if (!confirm(`Foto dokumentasi belum dikonfirmasi untuk ${D.belum.length} kegiatan (foto lebih banyak dari 4 kotak):\n${D.belum.map((g) => `• ${g.judul}: ${g.n} foto`).join("\n")}\n\nOK = pilih/konfirmasi foto dulu.\nBatal = lanjut membuat laporan dengan pilihan otomatis.`)) return false;
+    pilihFotoDok(s, D.LB, s.proj, () => cek().catch(() => {})); return true; };
+  $("#lBuka").onclick = async () => { const s = await ambil(); if (await tanyaFoto(s)) return; laporanProgres({ ...s, simpan: true }); };
   $("#lPres").onclick = async () => laporanProgres({ ...(await ambil()), slide: true });
   $("#lWord").onclick = async () => { const b = $("#lWord"), t0 = b.textContent; b.disabled = true; let info = $("#lWInfo"); if (!info) { info = document.createElement("p"); info.id = "lWInfo"; info.className = "muted"; info.style.cssText = "margin:8px 0 0;font-size:13px"; b.parentNode.after(info); }
-    try { await laporanWord({ ...(await ambil()), simpan: true }, (t) => { info.textContent = t; }); } catch (e) { info.textContent = "Gagal membuat Word: " + e.message; console.error(e); } finally { b.disabled = false; b.textContent = t0; } };
+    try { const s = await ambil(); if (await tanyaFoto(s)) return; await laporanWord({ ...s, simpan: true }, (t) => { info.textContent = t; }); } catch (e) { info.textContent = "Gagal membuat Word: " + e.message; console.error(e); } finally { b.disabled = false; b.textContent = t0; } };
   if ($("#lNas")) $("#lNas").onclick = () => (code() ? naskahLaporan(code()).then(() => {}) : alert("Pilih proyek dulu."));
   $("#lTut").onclick = () => { $("#lPraC").style.display = "none"; $("#lFr").src = "about:blank"; };
   $("#lCetak").onclick = () => { try { $("#lFr").contentWindow.print(); } catch {} };
@@ -4049,6 +4053,10 @@ async function laporanView(v) {
     const ok = (b) => `<span style="display:inline-block;min-width:22px;font-weight:700;color:${b === true ? "#1E7A4F" : b === false ? "#B45309" : "#6b7a72"}">${b === true ? "✓" : b === false ? "!" : "•"}</span>`;
     const baris = (b, judul, ket, tombol = "") => `<div style="display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #eef2ef">${ok(b)}<div style="flex:1"><b>${judul}</b><div class="muted" style="font-size:12.5px">${ket}</div></div>${tombol}</div>`;
     const tb = (id, t) => (staf ? `<button class="sec" data-ke="${id}" style="width:auto;flex:0 0 auto;padding:5px 10px;font-size:12px">${t}</button>` : "");
+    // v.192: kegiatan yang fotonya lebih banyak dari kotak laporan dan belum dikonfirmasi pilihannya
+    const dokN = KEG_DOK.map((K) => ({ ...K, n: K.jenis.reduce((a, j) => a + (nE[j] ?? 0), 0) })), FDk = L.foto_dok ?? {};
+    const dokBelum = dokN.filter((g) => g.n > g.max && !(FDk[g.k] ?? []).length), dokMan = dokN.filter((g) => (FDk[g.k] ?? []).length);
+    _dokCek = { proj: cd, from: s.from, to: s.to, LB, belum: dokBelum };
     const keg = [["MASUK", "Mobilisasi kru"], ["P2H", "P2H"], ["PINDAH_TITIK", "Pindah titik"], ["FOTO_PATOK", "Patok titik"], ["MULAI_BOR", "Mulai bor"], ["TAMBAH_STANG", "Tambah stang"], ["RUN", "Core run"], ["PERBAIKAN", "Perbaikan"], ["SELESAI_BOR", "Selesai bor"], ["FOTO_DRILL_PAD", "Drill pad"]];
     box.classList.remove("muted");
     const _x = 0; box.innerHTML = `<p class="muted" style="margin:0 0 4px;font-size:12.5px">Periode ${esc(s.from)} s/d ${esc(s.to)} · ${esc(PJ.nama ?? cd)}. Laporan selalu bisa dibuat; butir bertanda <b style="color:#B45309">!</b> tampil sebagai catatan kuning atau bagian kosong di laporan.</p>`
@@ -4057,11 +4065,14 @@ async function laporanView(v) {
       + baris(!gbrK.length, "Peta dan gambar", gbrK.length ? `Belum diunggah: ${esc(gbrK.join(", "))}${gbrO.length ? ` · otomatis: ${esc(gbrO.join(", "))}` : ""}` : `${GBR.length} peta/gambar tersedia${gbrO.length ? ` (dibuat otomatis format A3: ${esc(gbrO.join(", "))})` : ""}`, tb("nas", "Unggah"))
       + baris((L.lampiran_iup ?? []).length > 0, "Lampiran SK IUP", (L.lampiran_iup ?? []).length ? `${L.lampiran_iup.length} halaman` : "Belum diunggah (Lampiran A)", tb("nas", "Unggah"))
       + baris((L.foto_kegiatan ?? []).length > 0 ? true : null, "Foto penerapan K3 (APD)", (L.foto_kegiatan ?? []).length ? `${L.foto_kegiatan.length} foto dipilih` : "Belum dipilih, laporan memakai foto otomatis", tb("nas", "Pilih foto"))
-      + baris(keg.every(([k]) => nE[k]), "Dokumentasi per kegiatan (4.15)", keg.map(([k, t]) => `<span style="display:inline-block;margin:2px 4px 0 0;padding:1px 7px;border-radius:10px;background:${nE[k] ? "#E3EFE8" : "#FFF1C2"}">${t} ${nE[k] ?? 0}</span>`).join(""))
+      + baris(keg.every(([k]) => nE[k]) && !dokBelum.length, "Dokumentasi per kegiatan (4.15)", keg.map(([k, t]) => `<span style="display:inline-block;margin:2px 4px 0 0;padding:1px 7px;border-radius:10px;background:${nE[k] ? "#E3EFE8" : "#FFF1C2"}">${t} ${nE[k] ?? 0}</span>`).join("")
+        + (dokBelum.length ? `<div style="margin-top:5px;color:#9A6700"><b>Perlu konfirmasi foto</b> (foto lebih banyak dari 4 kotak): ${esc(dokBelum.map((g) => `${g.judul} (${g.n} foto)`).join("; "))}</div>` : "")
+        + (dokMan.length ? `<div style="margin-top:3px">Dipilih manual: ${esc(dokMan.map((g) => g.judul).join("; "))}</div>` : ""), tb("fdok", "🖼️ Pilih foto"))
       + baris(DD.length > 0 && ddrS === DD.length, "DDR (Lampiran)", `${DD.length} DDR pada periode · ${ddrS} lengkap TTD${DD.length - ddrS ? ` · ${DD.length - ddrS} belum lengkap TTD` : ""}`, staf ? `<button class="sec" data-tab="ddr" style="width:auto;flex:0 0 auto;padding:5px 10px;font-size:12px">Buka DDR</button>` : "")
       + baris(sel.length > 0 && baF >= sel.length, "BA stop bor (Lampiran)", `${baF} final dari ${sel.length} titik selesai${baOk.length - baF ? ` · ${baOk.length - baF} masih draf` : ""}${sel.filter((x) => !baOk.some((b) => (b.bhid ?? b.isi?.bhid) === x.bhid)).length ? ` · belum dibuat: ${esc(sel.filter((x) => !baOk.some((b) => (b.bhid ?? b.isi?.bhid) === x.bhid)).map((x) => x.bhid).join(", "))}` : ""}`, `<button class="sec" data-tab="ba" style="width:auto;flex:0 0 auto;padding:5px 10px;font-size:12px">BA & BASTP</button>`)
       + baris(bastp.some((b) => b.status === "FINAL") ? true : sel.length >= tl ? false : null, "BASTP (Lampiran)", bastp.length ? bastp.map((b) => `${esc(b.dari ?? "")} s/d ${esc(b.sampai ?? "")} (${esc(b.status)})`).join("; ") : "Belum dibuat; diterbitkan setelah seluruh titik selesai dan diterima");
     box.querySelectorAll("[data-ke=nas]").forEach((b) => (b.onclick = () => naskahLaporan(cd).then(() => {})));
+    box.querySelectorAll("[data-ke=fdok]").forEach((b) => (b.onclick = () => pilihFotoDok(s, LB, cd, () => cek().catch(() => {}))));
     box.querySelectorAll("[data-nk-ke]").forEach((b) => (b.onclick = () => naskahLaporan(cd, b.dataset.nkKe).then(() => {})));
     box.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => { tab = b.dataset.tab; localStorage.setItem("tab", tab); render(); }));
   };
@@ -4086,6 +4097,7 @@ async function laporanView(v) {
   if (staf) muatSimpan().catch((e) => { const b = $("#lSimpan"); if (b) b.textContent = e.message; });
 }
 // v.135: dokumentasi per kegiatan — setiap jenis kegiatan lapangan dengan panel foto (a)–(d) dan uraian
+let _dokCek = null;
 const KEG_DOK = [
   { k: "mob", ganti: ["LAINNYA", "P2H", "MULAI_BOR"], judul: "Mobilisasi harian kru ke lokasi pemboran", jenis: ["MASUK", "KELUAR"], max: 4,
     teks: (n, D) => `Saat tiba di lokasi pemboran, kru mengambil foto masuk (absen lokasi) dengan APD lengkap, dan pada akhir shift mengambil foto keluar sebelum meninggalkan lokasi. Selama periode laporan tercatat ${n.MASUK ?? 0} foto masuk dan ${n.KELUAR ?? 0} foto keluar ${D}.` },
@@ -4105,12 +4117,14 @@ const KEG_DOK = [
     teks: (n, D) => `Kegiatan pendukung lain di lokasi didokumentasikan sebagai kegiatan lainnya; tercatat ${n.LAINNYA ?? 0} foto ${D}.` },
 ];
 // v.186: foto hanya dari proyek laporan dan hanya dari jenis kegiatan itu sendiri (tanpa foto pengganti kegiatan lain), keterangan memuat alasan/catatan yang diisi di lapangan
-async function fotoDokumentasi(st, LB, PJ) {
-  const bh = new Set(LB.map((x) => x.bhid)), sel = "id,rig,bhid,event_type,photo_path,lat,lon,gps_accuracy_m,captured_at,reason", pj = st.proj || PJ?.code, N = naskahIsi(PJ);
+// v.192: kandidat foto dokumentasi per kegiatan — dipakai laporan (4.15) dan pemilih foto manual.
+// Pilihan manual tersimpan di project.laporan.foto_dok = { <kegiatan>: ["e:<id drill_event>" | "p:<id p2h>", …] }; tanpa pilihan → dipilih otomatis.
+async function kandidatFotoDok(st, LB, PJ) {
+  const bh = new Set(LB.map((x) => x.bhid)), sel = "id,rig,bhid,event_type,photo_path,lat,lon,gps_accuracy_m,captured_at,reason", pj = st.proj || PJ?.code;
   const fp = (q) => (pj ? q.eq("project", pj) : q);
   const [a, b] = await Promise.all([fp(sb.from("drill_event").select(sel)).not("photo_path", "is", null).gte("captured_at", st.from).lte("captured_at", st.to + "T23:59:59").order("captured_at").limit(2000),
     fp(sb.from("p2h_check").select("id,rig,photo_path,lat,lon,gps_accuracy_m,captured_at")).not("photo_path", "is", null).gte("captured_at", st.from).lte("captured_at", st.to + "T23:59:59").order("captured_at").limit(500)]);
-  const all = [...(a.data ?? []).filter((e) => !e.bhid || bh.has(e.bhid)), ...(b.data ?? []).map((p) => ({ ...p, event_type: "P2H" }))];
+  const all = [...(a.data ?? []).filter((e) => !e.bhid || bh.has(e.bhid)).map((e) => ({ ...e, kunci: "e:" + e.id })), ...(b.data ?? []).map((p) => ({ ...p, event_type: "P2H", kunci: "p:" + p.id }))];
   const pilih = (xs, max) => { // sebar: beda lubang/rig & waktu, utamakan GPS akurat
     const skor = (x) => (x.gps_accuracy_m == null ? 60 : Math.min(+x.gps_accuracy_m, 999)); const out = [], pakai = new Set();
     const jenisU = [...new Set(xs.map((x) => x.event_type))];
@@ -4118,8 +4132,14 @@ async function fotoDokumentasi(st, LB, PJ) {
       const c = xs.filter((x) => x.event_type === j && !out.includes(x)).sort((p, q) => (pakai.has(p.bhid ?? p.rig) - pakai.has(q.bhid ?? q.rig)) || skor(p) - skor(q))[0];
       if (c) { out.push(c); pakai.add(c.bhid ?? c.rig); } }
     return out.sort((p, q) => String(p.captured_at).localeCompare(String(q.captured_at))); };
+  const M = PJ?.laporan?.foto_dok ?? {};
   // maks. 4 foto per kegiatan, semuanya dari jenis kegiatan itu (v.145 dulu mengisi kekurangan dengan foto kegiatan lain → judul tidak sesuai foto)
-  const grup = KEG_DOK.map((K) => { const xs = all.filter((x) => K.jenis.includes(x.event_type)); return { ...K, xs, foto: pilih(xs, K.max) }; });
+  return KEG_DOK.map((K) => { const xs = all.filter((x) => K.jenis.includes(x.event_type)), man = [].concat(M[K.k] ?? []).map((k) => xs.find((x) => x.kunci === k)).filter(Boolean);
+    return { ...K, xs, manual: man.length > 0, perluKonfirmasi: xs.length > K.max && !man.length, otomatis: pilih(xs, K.max),
+      foto: man.length ? man.slice(0, K.max).sort((p, q) => String(p.captured_at).localeCompare(String(q.captured_at))) : pilih(xs, K.max) }; });
+}
+async function fotoDokumentasi(st, LB, PJ) {
+  const N = naskahIsi(PJ), grup = await kandidatFotoDok(st, LB, PJ);
   const grup2 = grup.filter((g) => g.foto.length);
   const alasan = (x) => String(x.reason ?? "").trim().replace(/^\d+\.\s*/, "").replace(/\s+/g, " ").replace(/[.\s]+$/, "");
   const U = await signedUrls("progress-photos", grup2.flatMap((g) => g.foto.map((x) => x.photo_path)));
@@ -4132,7 +4152,50 @@ async function fotoDokumentasi(st, LB, PJ) {
     const catL = Object.values(cat).sort((p, q) => q[1] - p[1]).slice(0, 5), catT = catL.length && ["perbaikan", "pindah", "lain"].includes(g.k) ? ` Catatan lapangan yang tercatat: ${catL.map(([r, c]) => `${r}${c > 1 ? ` (${c}×)` : ""}`).join("; ")}.` : "";
     const foto = g.foto.filter((x) => U[x.photo_path]).map((x) => ({ url: U[x.photo_path], stempel: true, l1: `${x.bhid ?? x.rig ?? ""} · ${tglJam(x.captured_at)}`, lat: x.lat, lon: x.lon, acc: x.gps_accuracy_m,
       cap: `${(JENIS_FOTO[x.event_type] ?? x.event_type).replace(/^./, (c) => c.toUpperCase())}${alasan(x) && !/^\d+\.\s*$/.test(alasan(x)) && ["LAINNYA", "PERBAIKAN", "PINDAH_TITIK"].includes(x.event_type) ? ` (${alasan(x)})` : ""}${x.bhid ? `, ${x.bhid}` : ""}${x.rig ? ` (${x.rig})` : ""}, ${tglJam(x.captured_at)}` }));
-    return { ...g, n, teks: g.teks(n, D, { N }) + catT + (g.foto.length < 4 ? ` Foto yang tersedia untuk kegiatan ini ${g.foto.length} buah.` : ""), foto }; });
+    return { ...g, n, teks: g.teks(n, D, { N }) + catT + (g.xs.length < g.max ? ` Foto yang tersedia untuk kegiatan ini ${g.xs.length} buah.` : ""), foto }; });
+}
+// v.192: pilih foto dokumentasi per kegiatan secara manual. Kegiatan yang fotonya lebih banyak dari kotak (maks. 4) perlu dikonfirmasi,
+// tidak dipilih diam-diam: foto pilihan otomatis ditampilkan berbingkai hijau, pengguna mengonfirmasi atau menggantinya.
+async function pilihFotoDok(st, LB, code, selesai) {
+  const { data: PJ, error } = await sb.from("project").select("code,nama,laporan").eq("code", code).single(); if (error) return alert(error.message);
+  const m = modal(`<h3 style="margin-top:0">🖼️ Foto dokumentasi per kegiatan · ${esc(PJ.nama)}</h3><p class="muted" style="margin-top:0">Periode ${esc(st.from)} s/d ${esc(st.to)}. Tiap kegiatan di laporan (4.15) punya maksimal 4 kotak foto. Foto berbingkai hijau = yang masuk laporan. Ketuk foto untuk mengganti. Kegiatan berlatar kuning punya foto lebih banyak dari kotaknya: periksa pilihan otomatisnya, lalu tekan <b>Konfirmasi</b> atau ganti fotonya.</p>
+    <div id="fdIsi" class="muted">Memuat foto…</div>
+    <div class="row" style="margin-top:10px"><button id="fdOk">Simpan pilihan foto</button><button class="sec" id="fdX" style="flex:0">Tutup</button></div><div id="fdE" class="err"></div>`);
+  const box = m.querySelector("#fdIsi"); m.querySelector("#fdX").onclick = () => m.remove();
+  let G; try { G = (await kandidatFotoDok(st, LB, PJ)).filter((g) => g.xs.length); } catch (e) { box.textContent = e.message; return; }
+  if (!G.length) { box.textContent = "Belum ada foto kegiatan pada periode ini."; return; }
+  const S = Object.fromEntries(G.map((g) => [g.k, new Set(g.foto.map((x) => x.kunci))])), oke = new Set(G.filter((g) => g.manual).map((g) => g.k)), keOto = new Set(), buka = new Set(), U = {}, BATAS = 24;
+  const alasan = (x) => String(x.reason ?? "").trim().replace(/^\d+\.\s*/, "").replace(/\s+/g, " ").replace(/[.\s]+$/, "");
+  const urut = (g) => [...g.xs.filter((x) => S[g.k].has(x.kunci)), ...g.xs.filter((x) => !S[g.k].has(x.kunci))];
+  const tampil = (g) => (buka.has(g.k) ? urut(g) : urut(g).slice(0, BATAS));
+  const gambar = async () => {
+    const perlu = G.flatMap(tampil).filter((x) => !U[x.photo_path]).map((x) => x.photo_path); if (perlu.length) Object.assign(U, await signedUrls("progress-photos", perlu));
+    box.className = ""; box.innerHTML = G.map((g) => { const banyak = g.xs.length > g.max, kuning = banyak && !oke.has(g.k), xs = tampil(g);
+      const status = keOto.has(g.k) ? "Kembali ke pilihan otomatis (disimpan saat Anda menekan Simpan)" : oke.has(g.k) ? `✓ Dikonfirmasi · ${S[g.k].size} dari ${g.max} kotak terisi` : banyak ? `Perlu konfirmasi: ${g.xs.length} foto tersedia untuk ${g.max} kotak. Yang berbingkai hijau dipilih otomatis.` : `${g.xs.length} foto, semuanya masuk laporan`;
+      return `<div style="border:1px solid ${kuning ? "#E0A800" : "#CFE3D8"};background:${kuning ? "#FFF8E1" : "#fff"};border-radius:8px;padding:6px 8px;margin:8px 0">
+        <b>${esc(g.judul)}</b><div class="muted" style="font-size:12px;margin:2px 0 4px">${status}</div>
+        <div style="display:flex;flex-wrap:wrap;gap:4px">${xs.map((x) => { const on = S[g.k].has(x.kunci), r = alasan(x);
+          return `<label style="width:31%;font-size:10.5px;line-height:1.25;border:3px solid ${on ? "#1E9E69" : "#ddd"};border-radius:6px;padding:2px;margin:0;opacity:${on ? 1 : 0.8}"><input type="checkbox" data-fd="${g.k}" value="${esc(x.kunci)}" ${on ? "checked" : ""} style="width:auto"> ${esc((JENIS_FOTO[x.event_type] ?? x.event_type).split(" (")[0])} ${esc(x.bhid ?? x.rig ?? "")}<br>${esc(tglJam(x.captured_at))}${r ? `<br><i>${esc(r.slice(0, 50))}</i>` : ""}<img src="${esc(U[x.photo_path] ?? "")}" loading="lazy" style="width:100%;height:84px;object-fit:cover;display:block;margin-top:2px"></label>`; }).join("")}</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${banyak && !oke.has(g.k) ? `<button data-fdok="${g.k}" style="width:auto;padding:4px 10px;font-size:12px;min-height:0">✓ Konfirmasi pilihan ini</button>` : ""}
+          ${g.xs.length > BATAS && !buka.has(g.k) ? `<button class="sec" data-fdall="${g.k}" style="width:auto;padding:4px 10px;font-size:12px;min-height:0">Tampilkan semua ${g.xs.length} foto</button>` : ""}
+          ${oke.has(g.k) || keOto.has(g.k) || g.manual ? `<button class="sec" data-fdoto="${g.k}" style="width:auto;padding:4px 10px;font-size:12px;min-height:0">↺ Pilih otomatis lagi</button>` : ""}</div></div>`; }).join("");
+    box.querySelectorAll("[data-fd]").forEach((cb) => (cb.onchange = () => { const k = cb.dataset.fd, g = G.find((x) => x.k === k);
+      if (cb.checked && S[k].size >= g.max) { cb.checked = false; return alert(`Maksimal ${g.max} foto untuk kegiatan ini. Hapus centang salah satu foto dulu, lalu pilih penggantinya.`); }
+      cb.checked ? S[k].add(cb.value) : S[k].delete(cb.value); oke.add(k); keOto.delete(k); cb.parentNode.style.borderColor = cb.checked ? "#1E9E69" : "#ddd"; cb.parentNode.style.opacity = cb.checked ? 1 : 0.8;
+      const st0 = cb.closest("div[style*=border-radius]")?.querySelector(".muted"); if (st0) st0.textContent = `✓ Dikonfirmasi · ${S[k].size} dari ${g.max} kotak terisi`; }));
+    box.querySelectorAll("[data-fdok]").forEach((b) => (b.onclick = () => { oke.add(b.dataset.fdok); gambar(); }));
+    box.querySelectorAll("[data-fdall]").forEach((b) => (b.onclick = () => { buka.add(b.dataset.fdall); b.textContent = "Memuat…"; gambar(); }));
+    box.querySelectorAll("[data-fdoto]").forEach((b) => (b.onclick = () => { const g = G.find((x) => x.k === b.dataset.fdoto); S[g.k] = new Set(g.otomatis.map((x) => x.kunci)); oke.delete(g.k); keOto.add(g.k); gambar(); })); };
+  await gambar().catch((e) => (box.textContent = e.message));
+  m.querySelector("#fdOk").onclick = async () => {
+    const kosong = G.filter((g) => oke.has(g.k) && !S[g.k].size); if (kosong.length) return (m.querySelector("#fdE").textContent = `Pilih minimal 1 foto untuk: ${kosong.map((g) => g.judul).join(", ")}`);
+    const belum = G.filter((g) => g.xs.length > g.max && !oke.has(g.k) && !keOto.has(g.k));
+    if (belum.length && !confirm(`${belum.length} kegiatan belum dikonfirmasi:\n${belum.map((g) => `• ${g.judul} (${g.xs.length} foto, ${g.max} kotak)`).join("\n")}\n\nKegiatan itu tetap memakai pilihan otomatis dan akan ditanyakan lagi saat laporan dibuat. Simpan sekarang?`)) return;
+    const { data: P2, error: e0 } = await sb.from("project").select("laporan").eq("code", code).single(); if (e0) return (m.querySelector("#fdE").textContent = e0.message);
+    const L = { ...(P2.laporan ?? {}) }, FD = { ...(L.foto_dok ?? {}) };
+    for (const g of G) { if (keOto.has(g.k)) delete FD[g.k]; else if (oke.has(g.k)) FD[g.k] = [...S[g.k]]; }
+    L.foto_dok = FD; const { error: e } = await sb.rpc("simpan_naskah_laporan", { p_code: code, p_laporan: L }); if (e) return (m.querySelector("#fdE").textContent = e.message);
+    toast("✓ Pilihan foto dokumentasi disimpan"); m.remove(); if (selesai) selesai(); };
 }
 // foto kegiatan: pilihan di Naskah laporan (e:<id drill_event> / p:<id p2h>) atau otomatis satu per jenis
 async function fotoKegiatanLaporan(PJ, st) {
