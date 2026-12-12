@@ -62,6 +62,9 @@ const KOSONG = "__tidak_ada__";
 const RELIEF_PROYEK = { DSN: "peta/proyek/DSN/" };
 const dasarRelief = () => { const P = proyekAktif(); return RELIEF_PROYEK[P] ?? (!P || P === "TGEP" || LINGKUP?.induk === P ? "peta/" : `peta/proyek/${P}/`); };
 const RLK = () => dasarRelief() + "kontur/", RLD = () => dasarRelief() + "dem/";
+// v.207: kontur detail pilihan interval (5/10/20/25 m) bila kontur/index.json punya kontur_pilihan; "" = kontur bawaan seluruh area
+const konturIvKunci = () => "konturIv_" + (proyekAktif() ?? "");
+const konturPilih = (RK) => { const iv = localStorage.getItem(konturIvKunci()) ?? ""; const f = RK?.kontur_pilihan?.file?.[iv]; return f ? { iv: Number(iv), indeks: f[1], url: RLK() + f[0] } : { iv: RK?.kontur_interval, indeks: RK?.kontur_indeks, url: RLK() + "kontur.geojson", bawaan: true }; };
 let demMaxZ = 14; // zoom ubin DEM tertinggi proyek aktif (TGEP 14, DSN 13)
 const batasWaktu = (p, ms) => Promise.race([p, new Promise((ok) => setTimeout(() => ok(null), ms))]);
 const qv = (v) => `"${String(v).replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
@@ -4861,6 +4864,9 @@ async function kanvasCitra(bb, Wp, Hp, o = {}) {
 }
 // ---------- Peta pemboran statis (SVG) untuk laporan/PDF ----------
 let _konturCache = null, _elevCache = null;
+// v.207: kontur untuk peta cetak mengikuti interval pilihan di menu Peta (konturPilih)
+async function muatKontur() { let RKi = null; try { RKi = await (await fetch(RLK() + "index.json")).json(); } catch {} const kp = konturPilih(RKi);
+  if (_konturCache?.url !== kp.url) _konturCache = { ...(await (await fetch(kp.url)).json()), url: kp.url, kp }; return _konturCache; }
 // Mosaik ubin peta web (citra satelit / OSM) untuk kotak lon/lat — dipakai ekspor PDF agar sama dengan latar peta di layar
 async function mosaikUbin(tpl, bb, lebarPx = 2400, maksUbin = 140) {
   const txf = (lon, z) => ((lon + 180) / 360) * 2 ** z, tyf = (lat, z) => ((1 - Math.log(Math.tan((lat * Math.PI) / 180) + 1 / Math.cos((lat * Math.PI) / 180)) / Math.PI) / 2) * 2 ** z;
@@ -5194,12 +5200,12 @@ async function petaA3HTML(L, O) {
     else if (V.elev) { g += taruh(_elevCache, bb, T.opRel ?? 0.65); adaElev = true; }
     else if (V.lereng) { try { const lb = await (await fetch(RLK() + "lereng.png")).blob(), lu = await new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(lb); }); g += taruh(lu, I.lereng?.bbox ?? bb, T.opRel ?? 0.65); adaLereng = true; } catch {} }
     const pakaiKontur = !V || V.kontur;
-    if (pakaiKontur && !_konturCache) _konturCache = await (await fetch(RLK() + "kontur.geojson")).json();
+    if (pakaiKontur) await muatKontur();
     const inBox = (c) => c[0] > bbLL[0] && c[0] < bbLL[2] && c[1] > bbLL[1] && c[1] < bbLL[3];
     for (const f of pakaiKontur ? _konturCache.features : []) { const c = f.geometry.coordinates; if (!c.some(inBox)) continue; const idx = f.properties.i === 1; adaKontur = true;
       gK += `<polyline points="${c.map((q) => PL(q[0], q[1])).join(" ")}" fill="none" stroke="${idx ? "#7a4a25" : "#a87a52"}" stroke-width="${idx ? 0.28 : 0.13}"/>`;
       if (idx) { const md = c[Math.floor(c.length / 2)]; if (inBox(md)) { const [x, y] = PL(md[0], md[1]).split(","); gK += `<text x="${x}" y="${y}" font-size="1.9" fill="#8a5a33" stroke="#fff" stroke-width=".5" paint-order="stroke">${esc(String(f.properties.z))}</text>`; } } }
-    if (adaKontur || adaElev || adaLereng || !V || V.hs) catSumber.push(`Topografi: DEMNAS (Badan Informasi Geospasial)${adaKontur ? ", kontur 25 m (indeks 100 m)" : ""}${adaLereng ? ", kelas lereng Van Zuidam (1985)" : ""}`);
+    if (adaKontur || adaElev || adaLereng || !V || V.hs) catSumber.push(`Topografi: DEMNAS (Badan Informasi Geospasial)${adaKontur ? `, kontur ${_konturCache.kp.iv} m (indeks ${_konturCache.kp.indeks} m)` : ""}${adaLereng ? ", kelas lereng Van Zuidam (1985)" : ""}`);
   } catch {}
   try { // citra drone & lapisan peta yang diunggah di aplikasi
     const kc = await kanvasCitra(bbLL, 2200, 2200 * (bbLL[3] - bbLL[1]) / (bbLL[2] - bbLL[0]) / Math.cos((((bbLL[1] + bbLL[3]) / 2) * Math.PI) / 180), { maksTile: 260, ...(T ? { hanya: new Set(T.citra ?? []), citra: (T.citra ?? []).length ? undefined : false } : {}) });
@@ -5293,7 +5299,7 @@ async function petaA3HTML(L, O) {
       ${latar === "sat" ? leg(`<span style="display:inline-block;width:6mm;height:3mm;background:linear-gradient(90deg,#4b5b3a,#8a8f6a,#5d6b4a)"></span>`, "Citra satelit") : latar === "osm" ? leg(`<span style="display:inline-block;width:6mm;height:3mm;background:#f2efe9;border:.2mm solid #bbb"></span>`, "Peta dasar OpenStreetMap") : ""}
       ${adaElev ? leg(`<span style="display:inline-block;width:6mm;height:3mm;background:linear-gradient(90deg,#26734d,#e9d48a,#b5651d,#f5f5f5)"></span>`, "Warna elevasi (DEMNAS)") : ""}${adaLereng ? leg(`<span style="display:inline-block;width:6mm;height:3mm;background:linear-gradient(90deg,#2e8b57,#d4e157,#ff9800,#c62828)"></span>`, "Kemiringan lereng (datar → sangat curam)") : ""}
       ${pts.some((p) => p.di_dalam_iup === false) ? leg(`<svg viewBox="0 0 4 4" style="width:3.2mm;height:3.2mm"><circle cx="2" cy="2" r="1.6" fill="#fff" stroke="#e00" stroke-width=".6"/></svg>`, "Titik di luar batas IUP") : ""}
-      ${adaKontur ? leg(garis("#8a5a33", 0.5), "Kontur indeks 100 m") + leg(garis("#b98a62", 0.25), "Kontur 25 m") : ""}
+      ${adaKontur ? leg(garis("#8a5a33", 0.5), `Kontur indeks ${_konturCache.kp.indeks} m`) + leg(garis("#b98a62", 0.25), `Kontur ${_konturCache.kp.iv} m`) : ""}
       ${LAY.map((l) => leg(garis(esc(l.warna || "#00b7ff"), 0.6), esc(l.nama))).join("")}
       ${khKelas.length ? "" : leg(garis("#8cc8ee", 0.4), "Grid geografis")}${khKelas.length ? "" : leg(`<svg viewBox="0 0 4 4" style="width:3mm;height:3mm"><path d="M0,2H4M2,0V4" stroke="#111" stroke-width=".4"/></svg>`, "Grid UTM")}
       ${adaCitra ? leg(`<span style="display:inline-block;width:6mm;height:3mm;background:linear-gradient(90deg,#6b7f4a,#9aa77a)"></span>`, "Citra drone") : ""}${adaHS ? leg(`<span style="display:inline-block;width:6mm;height:3mm;background:linear-gradient(135deg,#fff,#9a9a9a 55%,#444)"></span>`, "Bayangan relief (hillshade)") : ""}</div>
@@ -5321,7 +5327,7 @@ async function petaSVG(L, o = {}) {
     const I = await (await fetch(RLK() + "index.json")).json(), bb = I.elevasi.bbox;
     if (!_elevCache) { const b = await (await fetch(RLK() + "elevasi.png")).blob(); _elevCache = await new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); }); }
     g += `<image href="${_elevCache}" x="${X(bb[0])}" y="${Y(bb[3])}" width="${X(bb[2]) - X(bb[0])}" height="${Y(bb[1]) - Y(bb[3])}" preserveAspectRatio="none" opacity=".55"/>`;
-    if (!_konturCache) _konturCache = await (await fetch(RLK() + "kontur.geojson")).json();
+    await muatKontur();
     const inBox = (c) => c[0] > x0 && c[0] < x1 && c[1] > y0 && c[1] < y1;
     for (const f of _konturCache.features) { const c = f.geometry.coordinates; if (!c.some(inBox)) continue; const idx = f.properties.i === 1;
       g += `<polyline points="${c.map(P).join(" ")}" fill="none" stroke="${idx ? "#6b4a2b" : "#9a7b5c"}" stroke-width="${idx ? 0.9 : 0.4}" opacity=".7"/>`;
@@ -5385,7 +5391,7 @@ async function petaSVG(L, o = {}) {
   const leg = [["RENCANA", "Rencana"], ["PROGRES", "Progres"], ["EOH", "EOH / STB (selesai)"]].map(([k, t], i) => `<circle cx="${W - 150}" cy="${H - 64 + i * 15}" r="5" fill="${WARNA_STATUS[k]}" stroke="#111"/><text x="${W - 140}" y="${H - 61 + i * 15}" font-size="10">${t}</text>`).join("");
   g += `<rect x="${W - 160}" y="${H - 78}" width="152" height="70" fill="#fff" opacity=".9" stroke="#999"/>${leg}<line x1="${W - 156}" y1="${H - 16}" x2="${W - 142}" y2="${H - 16}" stroke="#d00" stroke-width="2" stroke-dasharray="5 3"/><text x="${W - 140}" y="${H - 13}" font-size="10">Batas IUP</text>`;
   return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="border:1px solid #333;background:#f4f1ea;max-width:100%;height:auto;font-family:Arial,sans-serif"><defs><clipPath id="cp"><rect width="${W}" height="${H}"/></clipPath></defs><g clip-path="url(#cp)">${g}</g></svg>
-    <div style="font-size:10px;color:#555">Grid UTM zona 51S (WGS84) · latar elevasi DEMNAS, kontur 25 m (tebal tiap 100 m)${catCitra} · posisi titik: collar/GPS Mulai bor/rencana</div>`;
+    <div style="font-size:10px;color:#555">Grid UTM zona 51S (WGS84) · latar elevasi DEMNAS, kontur ${_konturCache?.kp?.iv ?? 25} m (tebal tiap ${_konturCache?.kp?.indeks ?? 100} m)${catCitra} · posisi titik: collar/GPS Mulai bor/rencana</div>`;
 }
 const fmtTgl = (d) => (d ? new Date(d + "T00:00:00").toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }) : "");
 // ---------- Statistik pemboran & geologi (untuk presentasi dan laporan) ----------
@@ -8078,7 +8084,8 @@ async function petaView(v) {
     const eMx = RK ? RK.elev_stops.at(-1)[0] : 1100, legElev = RK ? `<div style="height:9px;width:150px;border-radius:3px;background:linear-gradient(90deg,${RK.elev_stops.map((x) => `rgb(${x[1].join(",")}) ${(x[0] / eMx) * 100}%`).join(",")})"></div><div style="display:flex;justify-content:space-between;width:150px"><span>0</span><span>${Math.round(eMx / 3)}</span><span>${Math.round((2 * eMx) / 3)}</span><span>${eMx.toLocaleString("id-ID")} m</span></div>` : "";
     const KL = ["0–2 % datar", "2–7 % landai", "7–15 % agak miring", "15–30 % miring", "30–70 % agak curam", "70–140 % curam", "> 140 % sangat curam"];
     const legLer = RK ? RK.lereng_kelas.map((x, i) => `<div>${kotak(`rgb(${x[1].join(",")})`)} ${KL[i]}</div>`).join("") + `<div class="muted">Kelas Van Zuidam (1985)</div>` : "";
-    const gRel = reliefOK() ? baris("hs", "Bayangan relief", { zoom: false }) + baris("kontur", `Kontur (${RK.kontur_interval} m, tebal tiap ${RK.kontur_indeks} m)`, { def: false, zoom: false })
+    const gRel = reliefOK() ? baris("hs", "Bayangan relief", { zoom: false }) + (() => { const kp = konturPilih(RK), KP = RK.kontur_pilihan;
+        return baris("kontur", `Kontur (${kp.iv} m, tebal tiap ${kp.indeks} m)`, { def: false, zoom: false, aksi: KP ? `<label style="display:flex;align-items:center;gap:6px;margin:4px 0;font-size:12px">Interval <select id="pmKiv" style="width:auto;padding:2px 6px;font-size:12px"><option value="">${RK.kontur_interval} m (seluruh area)</option>${Object.keys(KP.file).sort((a, b) => a - b).map((k) => `<option value="${k}" ${String(kp.iv) === k && !kp.bawaan ? "selected" : ""}>${k} m (tebal tiap ${KP.file[k][1]} m)</option>`).join("")}</select></label><div class="muted" style="font-size:11px">Interval 5–25 m hanya mencakup sekitar WIUP & lintasan akses (${KP.bbox.map((x) => String(x).replace(".", ",")).join(" / ")}). ${esc(KP.sumber ?? "")}</div>` : "" }); })()
       + baris("elev", "Warna elevasi", { def: false, zoom: false, legenda: legElev, op: opRel(), opKey: "relief" }) + baris("lereng", "Kemiringan lereng", { def: false, zoom: false, legenda: legLer, op: opRel(), opKey: "relief" })
       + (RK.morfologi ? baris("morf", "Geomorfologi (Van Zuidam)", { def: false, zoom: false, op: opRel(), opKey: "relief",
         legenda: RK.morfologi.kelas.map((x, i) => `<div>${kotak(`rgb(${x[2].join(",")})`)} ${esc(x[0])} <span class="muted">(beda tinggi ${i ? RK.morfologi.kelas[i - 1][1] : 0}${x[1] ? "–" + x[1] : "+"} m${RK.morfologi.luas_ha?.[i] ? ` · ${Math.round(RK.morfologi.luas_ha[i]).toLocaleString("id-ID")} ha` : ""})</span></div>`).join("") + `<div class="muted">Beda tinggi lokal ±500 m (Van Zuidam, 1983)</div>` }) : "") : "";
@@ -8090,6 +8097,7 @@ async function petaView(v) {
       ${grup("g_ct", "Citra / peta drone", gCt, CT.length)}${grup("g_rel", "Relief DEMNAS (hillshade, kontur, lereng, morfologi)", gRel)}${grup("g_trk", "Jejak tersimpan", gTrk, TL.length)}${grup("g_dok", "Peta & penampang (gambar)", DOKP.map((d) => `<div style="padding:5px 2px 5px 22px;font-size:13px;border-bottom:1px solid #e3e8e1">📄 <a href="${esc(d.file)}" target="_blank" rel="noopener">${esc(d.nama)}</a></div>`).join(""), DOKP.length)}`;
     const pn = $("#pmPanel");
     pn.querySelector("#pmLx").onclick = () => (pn.style.display = "none");
+    pn.querySelector("#pmKiv")?.addEventListener("change", (e) => { localStorage.setItem(konturIvKunci(), e.target.value); const kp = konturPilih(RK); map.getSource("kontur")?.setData(kp.url); setVis("kontur", true); terapkanVis(); panel(); $("#pmInfo").textContent = `Kontur ${kp.iv} m${kp.bawaan ? "" : " (sekitar WIUP)"}`; });
     pn.querySelector("#pmWm")?.addEventListener("change", (e) => { localStorage.setItem("petaWarnaLb", e.target.value); gambarLubang(); panel(); tombolTj(); });
     pn.querySelectorAll("[data-bk]").forEach((a) => (a.onclick = (e) => { e.preventDefault(); const k = a.dataset.bk; buka.has(k) ? buka.delete(k) : buka.add(k); simpanBuka(); panel(); }));
     pn.querySelectorAll("[data-op]").forEach((r) => (r.oninput = () => { const v = Number(r.value); setOpLy(r.dataset.op, v); pn.querySelectorAll(`[data-opv="${r.dataset.op}"]`).forEach((b) => (b.textContent = Math.round(v * 100) + "%")); }));
@@ -8346,7 +8354,7 @@ async function petaView(v) {
       map.addLayer({ id: "lereng", type: "raster", source: "lereng", layout: { visibility: "none" }, paint: { "raster-opacity": opRel(), "raster-fade-duration": 0 } });
       if (RK.morfologi) { map.addSource("morf", { type: "image", url: RLK() + "morfologi.png", coordinates: kor(RK.morfologi.bbox) });
         map.addLayer({ id: "morf", type: "raster", source: "morf", layout: { visibility: "none" }, paint: { "raster-opacity": opRel(), "raster-fade-duration": 0 } }); }
-      map.addSource("kontur", { type: "geojson", data: RLK() + "kontur.geojson" });
+      map.addSource("kontur", { type: "geojson", data: konturPilih(RK).url });
       map.addLayer({ id: "kontur", type: "line", source: "kontur", layout: { visibility: "none", "line-join": "round" },
         paint: { "line-color": ["case", ["==", ["get", "i"], 1], "#5a2d0c", "#8a5a2b"], "line-width": ["case", ["==", ["get", "i"], 1], 1.6, 0.7], "line-opacity": 0.85 } });
     } catch (er) { console.warn("relief DEMNAS tidak dimuat", er); }
@@ -8461,7 +8469,7 @@ async function petaView(v) {
     if (!online()) return alert("Perlu sinyal untuk menyimpan.");
     try { const idx = await (await fetch(RLD() + "index.json", { cache: "no-cache" })).json(), c = await caches.open("tgep-peta"),
         ci = await (await fetch("peta/citra/index.json", { cache: "no-cache" })).json().catch(() => []),
-        U = ["vendor/maplibre-gl.js", "vendor/maplibre-gl.css", "vendor/three.module.min.js", "vendor/OrbitControls.js", "vendor/shp.min.js", "vendor/togeojson.umd.js", "vendor/jszip.min.js", RLD() + "index.json", RLK() + "index.json", RLK() + "kontur.geojson", RLK() + "elevasi.png", RLK() + "lereng.png", "peta/citra/index.json", ...ci.filter((x) => x.file).map((x) => x.file), ...idx.tiles];
+        U = ["vendor/maplibre-gl.js", "vendor/maplibre-gl.css", "vendor/three.module.min.js", "vendor/OrbitControls.js", "vendor/shp.min.js", "vendor/togeojson.umd.js", "vendor/jszip.min.js", RLD() + "index.json", RLK() + "index.json", RLK() + "kontur.geojson", ...(konturPilih(RK).bawaan ? [] : [konturPilih(RK).url]), RLK() + "elevasi.png", RLK() + "lereng.png", "peta/citra/index.json", ...ci.filter((x) => x.file).map((x) => x.file), ...idx.tiles];
       for (const x of ci.filter((x) => x.daftar)) { U.push(x.daftar); try { U.push(...(await (await fetch(x.daftar, { cache: "no-cache" })).json())); } catch {} }
       let i = 0; for (const u of U) { await c.add(u); if (++i % 10 === 0) $("#pmInfo").textContent = `Menyimpan peta offline… ${i}/${U.length}`; }
       $("#pmInfo").textContent = `Peta offline tersimpan (${U.length} file). Relief, citra drone, GPS, batas IUP, lubang & lapisan tetap bisa dibuka tanpa sinyal; citra satelit tersimpan otomatis untuk area yang pernah ditampilkan.`;
