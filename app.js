@@ -431,7 +431,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-12.182";
+const APP_VERSION = "2026-12-12.183";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -3678,17 +3678,33 @@ const NASKAH = [
   ["penutup", "BAB VI Penutup", "Demikian laporan kegiatan pemboran eksplorasi ini disusun berdasarkan data yang tercatat di database sampai tanggal laporan. Hasil analisis kadar dari laboratorium akan dilaporkan terpisah dan menjadi dasar penilaian prospek serta pemodelan sumber daya. Atas perhatian dan kerja sama semua pihak kami sampaikan terima kasih."],
 ];
 const naskahIsi = (PJ) => Object.fromEntries(NASKAH.map(([k, , d]) => [k, (PJ?.laporan ?? {})[k] ?? d]));
-async function naskahLaporan(code) {
+// v.183: daftar bagian naskah yang masih bertanda [lengkapi …]/[sesuaikan …] beserta petunjuk isinya → tombol "isi di sini" per bagian
+const RX_LENGKAPI = /\[(?:lengkapi|sesuaikan)[^\]]*\]/gi;
+const naskahKurang = (N) => NASKAH.map(([k, l]) => ({ k, l: l.split("(")[0].trim(), tanda: String(N[k] ?? "").match(RX_LENGKAPI) ?? [] })).filter((x) => x.tanda.length);
+async function naskahLaporan(code, fokus) {
   if (!code) return alert("Pilih proyek dulu di filter Proyek, lalu buka lagi.");
   const { data: PJ, error } = await sb.from("project").select("code,nama,laporan").eq("code", code).single(); if (error) return alert(error.message);
   const I = naskahIsi(PJ), LP = { ...(PJ.laporan ?? {}) };
   const m = modal(`<h3 style="margin-top:0">✍️ Naskah laporan · ${esc(PJ.nama)}</h3><p class="muted" style="margin-top:0">Teks tetap laporan (BAB I–III, penutup). Angka, tabel, grafik, peta, foto dan status terisi otomatis dari database setiap laporan dibuat. Bagian bertanda <mark>[lengkapi …]</mark> tampil kuning sampai diganti.</p>
-    ${NASKAH.map(([k, l, , satu]) => `<label>${esc(l)}</label>${satu ? `<input data-nk="${k}" value="${esc(I[k])}">` : `<textarea data-nk="${k}" rows="${Math.min(10, Math.max(3, Math.ceil(String(I[k]).length / 110) + String(I[k]).split("\n").length))}">${esc(I[k])}</textarea>`}`).join("")}
+    <div id="nkKurang"></div>
+    ${NASKAH.map(([k, l, , satu]) => `<label data-nkl="${k}">${esc(l)}</label>${satu ? `<input data-nk="${k}" value="${esc(I[k])}">` : `<textarea data-nk="${k}" rows="${Math.min(10, Math.max(3, Math.ceil(String(I[k]).length / 110) + String(I[k]).split("\n").length))}">${esc(I[k])}</textarea>`}`).join("")}
     <h3>Gambar dan lampiran</h3><div id="nkG" class="muted">Memuat…</div>
     <h3>Foto dokumentasi (opsional)</h3><p class="muted" style="margin-top:0">Pilih foto kegiatan yang memperlihatkan APD (maks. 4) dan foto core (maks. 3). Bila tidak dipilih, laporan memilih otomatis satu foto per jenis kegiatan.</p><div id="nkF" class="muted">Memuat foto…</div>
     <div class="row" style="margin-top:10px"><button id="nkOk">Simpan naskah</button><button class="sec" id="nkDef" style="flex:0;white-space:nowrap">Kembalikan bawaan</button><button class="sec" id="nkX" style="flex:0">Tutup</button></div><div id="nkE" class="err"></div>`);
   m.querySelector("#nkX").onclick = () => m.remove();
-  m.querySelector("#nkDef").onclick = () => { if (!confirm("Kembalikan semua teks ke bawaan? Isian Anda di layar ini akan diganti.")) return; for (const [k, , d] of NASKAH) m.querySelector(`[data-nk="${k}"]`).value = d; };
+  // v.183: kotak "masih perlu diisi" di atas form — tiap butir melompat ke kolomnya; kolom yang masih bertanda diberi bingkai kuning
+  const keKolom = (k) => { const el = m.querySelector(`[data-nk="${k}"]`); if (!el) return; (m.querySelector(`[data-nkl="${k}"]`) ?? el).scrollIntoView({ behavior: "smooth", block: "start" });
+    const t = el.value.search(/\[(lengkapi|sesuaikan)/i); setTimeout(() => { el.focus({ preventScroll: true }); if (t >= 0 && el.setSelectionRange) { const e = el.value.indexOf("]", t); el.setSelectionRange(t, e >= 0 ? e + 1 : t); } }, 350); };
+  const tandai = () => { const N = Object.fromEntries(NASKAH.map(([k]) => [k, m.querySelector(`[data-nk="${k}"]`).value])), K = naskahKurang(N);
+    for (const [k] of NASKAH) { const el = m.querySelector(`[data-nk="${k}"]`), ada = RX_LENGKAPI.test(el.value); RX_LENGKAPI.lastIndex = 0; el.style.border = ada ? "2px solid #E0A800" : ""; el.style.background = ada ? "#FFF8E1" : ""; }
+    const box = m.querySelector("#nkKurang");
+    box.innerHTML = K.length ? `<div style="background:#FFF8E1;border:1px solid #E0A800;border-radius:8px;padding:8px 10px;margin:0 0 8px"><b>Masih perlu diisi (${K.length} bagian)</b> — ketuk untuk langsung ke kolomnya, lalu ganti teks <mark>[lengkapi …]</mark> dengan isian Anda:
+      ${K.map((x) => `<div style="margin-top:6px"><button class="sec" data-lompat="${x.k}" style="width:auto;padding:4px 10px;font-size:12px;min-height:0">${esc(x.l)}</button> <span class="muted" style="font-size:12px">${esc(x.tanda.map((t) => t.replace(/^\[(lengkapi|sesuaikan)\s*:?\s*/i, "").replace(/\]$/, "") || "isi bagian ini").join("; "))}</span></div>`).join("")}</div>`
+      : `<div style="background:#E3EFE8;border-radius:8px;padding:6px 10px;margin:0 0 8px;font-size:13px">✓ Semua bagian naskah sudah terisi.</div>`;
+    box.querySelectorAll("[data-lompat]").forEach((b) => (b.onclick = () => keKolom(b.dataset.lompat))); };
+  let _tw; m.querySelectorAll("[data-nk]").forEach((el) => el.addEventListener("input", () => { clearTimeout(_tw); _tw = setTimeout(tandai, 400); }));
+  tandai(); if (fokus) setTimeout(() => keKolom(fokus), 150);
+  m.querySelector("#nkDef").onclick = () => { if (!confirm("Kembalikan semua teks ke bawaan? Isian Anda di layar ini akan diganti.")) return; for (const [k, , d] of NASKAH) m.querySelector(`[data-nk="${k}"]`).value = d; tandai(); };
   // gambar BAB II & lampiran SK: diunggah ke bucket dokumen, path disimpan di project.laporan
   const unggah = async (f) => { const p = `laporan/${code}/${Date.now()}_${f.name.replace(/[^A-Za-z0-9._-]+/g, "_")}`; const { error: e } = await sb.storage.from("dokumen").upload(p, f, { contentType: f.type || "image/jpeg" }); if (e) throw e; return p; };
   const gambarUI = async () => { const box = m.querySelector("#nkG"), sl = [...GBR.map(([k, j]) => [k, j, false]), ["lampiran_iup", "Lampiran · halaman SK IUP (urut)", true]];
@@ -3934,7 +3950,7 @@ async function laporanView(v) {
     if (basi()) return;
     const PJ = pjR[0] ?? {}, L = PJ.laporan ?? {}, N = naskahIsi(PJ), LB = LB0.filter((x) => !pf || pf.bhids.includes(x.bhid) || x.status === "RENCANA");
     const sel = LB.filter((x) => ["EOH", "STB", "SELESAI"].includes(x.status)), tl = PJ.target_lubang || LB.length, selB = new Set(sel.map((x) => x.bhid));
-    const lengkapi = NASKAH.filter(([k]) => /\[(lengkapi|sesuaikan)/i.test(String(N[k] ?? ""))).map(([, l]) => l.split(":")[0].split("(")[0].trim()).filter((x, i, a) => a.indexOf(x) === i);
+    const lengkapi = naskahKurang(N);
     // v.182: peta kawasan hutan yang belum diunggah dibuat otomatis dari data kawasan hutan proyek → tidak dihitung kurang
     const khAuto = !L.gbr_hutan && !!(await khStatis(cd));
     const gbrK = GBR.filter(([k]) => !L[k] && !(k === "gbr_hutan" && khAuto)).map(([, j]) => j), baOk = BA.filter((b) => b.jenis === "BA_STOP" && selB.has(b.bhid ?? b.isi?.bhid)), baF = baOk.filter((b) => b.status === "FINAL").length, bastp = BA.filter((b) => b.jenis === "BASTP");
@@ -3946,7 +3962,7 @@ async function laporanView(v) {
     box.classList.remove("muted");
     const _x = 0; box.innerHTML = `<p class="muted" style="margin:0 0 4px;font-size:12.5px">Periode ${esc(s.from)} s/d ${esc(s.to)} · ${esc(PJ.nama ?? cd)}. Laporan selalu bisa dibuat; butir bertanda <b style="color:#B45309">!</b> tampil sebagai catatan kuning atau bagian kosong di laporan.</p>`
       + baris(sel.length >= tl, "Titik bor selesai", `${sel.length} dari ${tl} titik (EOH/STB)${sel.length < tl ? " · pekerjaan dinyatakan selesai bila seluruh titik dan datanya lengkap" : ""}`)
-      + (staf ? baris(!lengkapi.length, "Naskah laporan (teks tetap)", lengkapi.length ? `Masih perlu dilengkapi: ${esc(lengkapi.join(", "))}` : "Semua bagian naskah sudah terisi", tb("nas", "✍️ Isi naskah")) : "")
+      + (staf ? baris(!lengkapi.length, "Naskah laporan (teks tetap)", lengkapi.length ? `Masih perlu diisi — ketuk bagian untuk langsung ke kolomnya:${lengkapi.map((x) => `<div style="margin-top:5px"><button class="sec" data-nk-ke="${x.k}" style="width:auto;padding:3px 9px;font-size:12px;min-height:0">✍️ ${esc(x.l)}</button> <span style="font-size:12px">${esc(x.tanda.map((t) => t.replace(/^\[(lengkapi|sesuaikan)\s*:?\s*/i, "").replace(/\]$/, "") || "isi bagian ini").join("; "))}</span></div>`).join("")}` : "Semua bagian naskah sudah terisi", tb("nas", "✍️ Isi naskah")) : "")
       + baris(!gbrK.length, "Peta dan gambar", gbrK.length ? `Belum diunggah: ${esc(gbrK.join(", "))}` : `${GBR.length} peta/gambar tersedia${khAuto ? " (peta kawasan hutan dibuat otomatis)" : ""}`, tb("nas", "Unggah"))
       + baris((L.lampiran_iup ?? []).length > 0, "Lampiran SK IUP", (L.lampiran_iup ?? []).length ? `${L.lampiran_iup.length} halaman` : "Belum diunggah (Lampiran A)", tb("nas", "Unggah"))
       + baris((L.foto_kegiatan ?? []).length > 0 ? true : null, "Foto penerapan K3 (APD)", (L.foto_kegiatan ?? []).length ? `${L.foto_kegiatan.length} foto dipilih` : "Belum dipilih, laporan memakai foto otomatis", tb("nas", "Pilih foto"))
@@ -3955,6 +3971,7 @@ async function laporanView(v) {
       + baris(sel.length > 0 && baF >= sel.length, "BA stop bor (Lampiran)", `${baF} final dari ${sel.length} titik selesai${baOk.length - baF ? ` · ${baOk.length - baF} masih draf` : ""}${sel.filter((x) => !baOk.some((b) => (b.bhid ?? b.isi?.bhid) === x.bhid)).length ? ` · belum dibuat: ${esc(sel.filter((x) => !baOk.some((b) => (b.bhid ?? b.isi?.bhid) === x.bhid)).map((x) => x.bhid).join(", "))}` : ""}`, `<button class="sec" data-tab="ba" style="width:auto;flex:0 0 auto;padding:5px 10px;font-size:12px">BA & BASTP</button>`)
       + baris(bastp.some((b) => b.status === "FINAL") ? true : sel.length >= tl ? false : null, "BASTP (Lampiran)", bastp.length ? bastp.map((b) => `${esc(b.dari ?? "")} s/d ${esc(b.sampai ?? "")} (${esc(b.status)})`).join("; ") : "Belum dibuat; diterbitkan setelah seluruh titik selesai dan diterima");
     box.querySelectorAll("[data-ke=nas]").forEach((b) => (b.onclick = () => naskahLaporan(cd).then(() => {})));
+    box.querySelectorAll("[data-nk-ke]").forEach((b) => (b.onclick = () => naskahLaporan(cd, b.dataset.nkKe).then(() => {})));
     box.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => { tab = b.dataset.tab; localStorage.setItem("tab", tab); render(); }));
   };
   cek().catch((e) => { const b = $("#lCek"); if (b) b.textContent = "Gagal memeriksa: " + e.message; });
