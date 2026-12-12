@@ -441,7 +441,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-12.192";
+const APP_VERSION = "2026-12-12.193";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -3403,7 +3403,7 @@ function kisiFoto(xs, o) {
   if (!xs.length) return "";
   const idx = new Map(xs.map((x, i) => [x, i])), cap = o.cap ?? 2.5, op = { penuh: true, min: o.min ?? 0.56, maks: o.maks ?? 1.6 };
   const kisi = barisFoto(xs, o.ras, cap, "fr", op)((x, r) => { const asli = o.ras(x);
-    const gaya = o.utuh ? `aspect-ratio:${(asli ?? r).toFixed(4)};object-fit:contain;background:#f2f2f2` : `aspect-ratio:${r.toFixed(4)};object-fit:cover;object-position:50% 50%`;
+    const gaya = o.utuh ? `aspect-ratio:${(asli ?? r).toFixed(4)};object-fit:contain;background:#f2f2f2` : `aspect-ratio:${r.toFixed(4)};object-fit:contain;background:#f2f2f2`;
     return `<figure class="fk"><img src="${o.url(x) ?? ""}" alt="" style="${gaya}"><span class="fkl">(${hurufFoto(idx.get(x))})</span></figure>`; });
   const kg = `<p class="fkg"><i>Gambar ${o.no ?? ""}</i>&nbsp; ${o.judul}: ${xs.map((x, i) => `(${hurufFoto(i)}) ${o.ket(x)}`).join("; ")}.</p>`;
   // v.166: baris foto TERAKHIR + keterangan dibungkus satu blok (tidak boleh terpisah halaman) — keterangan tidak lagi menyeberang
@@ -3784,7 +3784,7 @@ const CSS_LAPAKHIR = `.cv{position:relative;height:262mm;overflow:hidden;backgro
  .cv .pp{margin-top:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:10px 12px}.cv .pp .g{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:6px}
  .cv .pp .k{border:1px solid rgba(255,255,255,.18);border-radius:8px;padding:6px 8px;background:rgba(255,255,255,.06)}.cv .pp .k i{font-style:normal;font-size:10px;color:#cfe3d9;display:block}.cv .pp .k b{font-size:20px}
  .cv .pb{height:8px;border-radius:5px;background:rgba(255,255,255,.15);overflow:hidden;display:flex;margin-top:8px}.cv .ft{margin-top:auto;display:flex;justify-content:space-between;font-size:11px;color:#cfe3d9;padding-top:8px}
- .pnl{display:flex;gap:4px;margin:6px 0 2px;break-inside:avoid}.pf{position:relative;overflow:hidden;background:#222;-webkit-print-color-adjust:exact;print-color-adjust:exact}.pf img{width:100%;object-fit:cover;object-position:50% 0;display:block}
+ .pnl{display:flex;gap:4px;margin:6px 0 2px;break-inside:avoid}.pf{position:relative;overflow:hidden;background:#f2f2f2;-webkit-print-color-adjust:exact;print-color-adjust:exact}.pf img{width:100%;object-fit:cover;object-position:50% 0;display:block}
  .pf .pl{position:absolute;left:5px;top:5px;background:#fff;color:#000;font-weight:700;padding:1px 6px;font-size:12px;border-radius:2px}.pf .pg{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.62);color:#fff;font-size:8.5px;line-height:1.35;padding:3px 6px}
  .pf .pp2{position:absolute;right:5px;top:5px;background:#fff;border-radius:2px;width:18px;height:18px;display:flex;align-items:center;justify-content:center}
  .cv>*{position:relative;z-index:1}.cv>.bgm{position:absolute;z-index:0;left:-4%;top:-4%;width:108%;height:108%;object-fit:cover;filter:blur(4px) saturate(1.2) brightness(.92) contrast(1.05)}
@@ -3796,10 +3796,10 @@ const CSS_LAPAKHIR = `.cv{position:relative;height:262mm;overflow:hidden;backgro
  .cvm .pp{margin-top:0;background:rgba(10,26,20,.55)}.cvm .ft{margin-top:8px}
  .kg{font-style:italic;font-size:10.5px;margin:2px 0 10px;text-align:justify} .ok{color:#1E7A4F;font-weight:700} .blm{color:#9A6700;font-weight:700}`;
 const PIN_SVG = `<svg width="11" height="14" viewBox="0 0 11 14"><path d="M5.5 0C2.5 0 0 2.4 0 5.4 0 9.3 5.5 14 5.5 14S11 9.3 11 5.4C11 2.4 8.5 0 5.5 0z" fill="#1E78E6"/><circle cx="5.5" cy="5.3" r="2" fill="#fff"/></svg>`;
-// panel foto (a)(b)(c)… sejajar dengan strip geotag; stempel bawaan foto aplikasi dipotong (stempel:true)
+// panel foto (a)(b)(c)… sejajar dengan strip geotag. v.193: foto selalu tampil utuh (tidak dipotong); lebar kotak mengikuti rasio foto (it.lebar)
 function panelFoto(items, tinggi = 210, mulai = 0) {
   if (!items.length) return "";
-  return `<div class="pnl">${items.map((it, i) => `<div class="pf" style="height:${tinggi}px;flex:${it.lebar ?? 1}"><img src="${esc(it.url)}" style="${it.utuh ? "height:calc(100% - 34px);object-fit:contain;object-position:50% 50%" : `height:${it.stempel ? 118 : 100}%`}"><span class="pl">(${String.fromCharCode(97 + mulai + i)})</span>${it.lat != null ? `<span class="pp2">${PIN_SVG}</span>` : ""}
+  return `<div class="pnl">${items.map((it, i) => `<div class="pf" style="height:${tinggi}px;flex:${it.lebar ?? 1} 1 0;min-width:0"><img src="${esc(it.url)}" style="height:calc(100% - 34px);object-fit:contain;object-position:50% 50%"><span class="pl">(${String.fromCharCode(97 + mulai + i)})</span>${it.lat != null ? `<span class="pp2">${PIN_SVG}</span>` : ""}
     <div class="pg"><b>${esc(it.l1)}</b>${it.lat != null ? `<br>${esc(dmsTxt(it.lat, "LU", "LS"))}&nbsp; ${esc(dmsTxt(it.lon, "BT", "BB"))}${it.acc != null ? ` ±${Math.round(it.acc)} m` : ""}${it.ket ? ` · ${esc(it.ket)}` : ""}` : ""}</div></div>`).join("")}</div>`;
 }
 const JENIS_FOTO = { P2H: "pemeriksaan harian rig (P2H) sebelum operasi", MULAI_BOR: "pemboran dimulai", PERBAIKAN: "perbaikan alat di lokasi", TAMBAH_STANG: "penambahan stang bor", SELESAI_BOR: "pemboran selesai (EOH)", FOTO_DRILL_PAD: "lokasi setelah selesai, lubang diamankan dan diberi patok", FOTO_PATOK: "patok titik bor", RUN: "core hasil run", LAINNYA: "kegiatan di lokasi", MASUK: "kru tiba di lokasi", KELUAR: "kru meninggalkan lokasi (akhir shift)", PINDAH_TITIK: "pindah titik (rig dibongkar dan dipindahkan)" };
@@ -4142,7 +4142,8 @@ async function fotoDokumentasi(st, LB, PJ) {
   const N = naskahIsi(PJ), grup = await kandidatFotoDok(st, LB, PJ);
   const grup2 = grup.filter((g) => g.foto.length);
   const alasan = (x) => String(x.reason ?? "").trim().replace(/^\d+\.\s*/, "").replace(/\s+/g, " ").replace(/[.\s]+$/, "");
-  const U = await signedUrls("progress-photos", grup2.flatMap((g) => g.foto.map((x) => x.photo_path)));
+  const U = await signedUrls("progress-photos", grup2.flatMap((g) => g.foto.map((x) => x.photo_path))), RF = await rasioFoto(Object.values(U), 20000);
+  const lebarF = (u) => Math.min(1.8, Math.max(0.55, RF[u] ?? 4 / 3));
   const tglP = (t) => new Date(t).toLocaleDateString("id-ID", { day: "numeric", month: "long", timeZone: TZ });
   return grup2.map((g) => { const n = {}; for (const x of g.xs) n[x.event_type] = (n[x.event_type] ?? 0) + 1;
     const lub = [...new Set(g.xs.map((x) => x.bhid).filter(Boolean))].sort(), rig = [...new Set(g.xs.map((x) => x.rig).filter(Boolean))].sort();
@@ -4150,7 +4151,7 @@ async function fotoDokumentasi(st, LB, PJ) {
     // catatan yang diisi kru/WSG saat memotret (mis. "kunci pipa rusak", "Setting rig") dirangkum per kegiatan
     const cat = {}; for (const x of g.xs) { const r = alasan(x); if (r && !/^\d+\.\s*$/.test(r)) { const k = r.toLowerCase(); cat[k] = cat[k] ?? [r, 0]; cat[k][1]++; } }
     const catL = Object.values(cat).sort((p, q) => q[1] - p[1]).slice(0, 5), catT = catL.length && ["perbaikan", "pindah", "lain"].includes(g.k) ? ` Catatan lapangan yang tercatat: ${catL.map(([r, c]) => `${r}${c > 1 ? ` (${c}×)` : ""}`).join("; ")}.` : "";
-    const foto = g.foto.filter((x) => U[x.photo_path]).map((x) => ({ url: U[x.photo_path], stempel: true, l1: `${x.bhid ?? x.rig ?? ""} · ${tglJam(x.captured_at)}`, lat: x.lat, lon: x.lon, acc: x.gps_accuracy_m,
+    const foto = g.foto.filter((x) => U[x.photo_path]).map((x) => ({ url: U[x.photo_path], stempel: true, lebar: lebarF(U[x.photo_path]), l1: `${x.bhid ?? x.rig ?? ""} · ${tglJam(x.captured_at)}`, lat: x.lat, lon: x.lon, acc: x.gps_accuracy_m,
       cap: `${(JENIS_FOTO[x.event_type] ?? x.event_type).replace(/^./, (c) => c.toUpperCase())}${alasan(x) && !/^\d+\.\s*$/.test(alasan(x)) && ["LAINNYA", "PERBAIKAN", "PINDAH_TITIK"].includes(x.event_type) ? ` (${alasan(x)})` : ""}${x.bhid ? `, ${x.bhid}` : ""}${x.rig ? ` (${x.rig})` : ""}, ${tglJam(x.captured_at)}` }));
     return { ...g, n, teks: g.teks(n, D, { N }) + catT + (g.xs.length < g.max ? ` Foto yang tersedia untuk kegiatan ini ${g.xs.length} buah.` : ""), foto }; });
 }
@@ -4208,7 +4209,8 @@ async function fotoKegiatanLaporan(PJ, st) {
   const all = [...P.map((p) => ({ ...p, event_type: "P2H", kunci: "p:" + p.id })), ...E.map((e) => ({ ...e, kunci: "e:" + e.id }))];
   const urut = pil.length ? pil.map((k) => all.find((x) => x.kunci === k)).filter(Boolean) : all;
   const U = await signedUrls("progress-photos", urut.map((x) => x.photo_path));
-  return urut.filter((x) => U[x.photo_path]).map((x) => ({ url: U[x.photo_path], stempel: true, l1: `${x.bhid ?? x.rig ?? ""} · ${tglJam(x.captured_at)}`, lat: x.lat, lon: x.lon, acc: x.gps_accuracy_m, cap: `${JENIS_FOTO[x.event_type] ?? x.event_type}${x.bhid ? ` ${x.bhid}` : ""}${x.rig ? ` (${x.rig})` : ""}` }));
+  const RF = await rasioFoto(Object.values(U), 20000);
+  return urut.filter((x) => U[x.photo_path]).map((x) => ({ url: U[x.photo_path], stempel: true, lebar: Math.min(1.8, Math.max(0.55, RF[U[x.photo_path]] ?? 4 / 3)), l1: `${x.bhid ?? x.rig ?? ""} · ${tglJam(x.captured_at)}`, lat: x.lat, lon: x.lon, acc: x.gps_accuracy_m, cap: `${JENIS_FOTO[x.event_type] ?? x.event_type}${x.bhid ? ` ${x.bhid}` : ""}${x.rig ? ` (${x.rig})` : ""}` }));
 }
 // foto core: pilihan (id core_photo) atau otomatis kotak 1 foto utuh dari tiap lubang selesai (maks. 3)
 async function fotoCoreLaporan(PJ, LB) {
@@ -10037,11 +10039,13 @@ async function dokWord(html, nama, kabar = () => {}) {
   const gambarAsli = async (url) => { const g = await ambil(url); if (!g) return null;
     const t = /png/.test(g.bl.type) ? "png" : /gif/.test(g.bl.type) ? "gif" : /bmp/.test(g.bl.type) ? "bmp" : "jpg";
     return { data: new Uint8Array(await g.bl.arrayBuffer()), type: t, w: g.bm.width, h: g.bm.height }; };
-  // foto lampiran: dipotong sesuai rasio tampilan (object-fit:cover), diperkecil, label (a)(b)… digambar di pojok kiri atas
+  // foto lampiran: utuh di dalam kotak sesuai rasio tampilan (object-fit:contain), diperkecil, label (a)(b)… digambar di pojok kiri atas
   const gambarFoto = async (url, rasio, label, lebarTampil = 300) => { const g = await ambil(url); if (!g) return null; const bm = g.bm;
-    let sw = bm.width, sh = bm.height, sx = 0, sy = 0; if (rasio > 0) { if (sw / sh > rasio) { const nw = sh * rasio; sx = (sw - nw) / 2; sw = nw; } else { const nh = sw / rasio; sy = (sh - nh) / 2; sh = nh; } }
-    const k = Math.min(1, 1400 / sw), c = document.createElement("canvas"); c.width = Math.max(1, Math.round(sw * k)); c.height = Math.max(1, Math.round(sh * k));
-    const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(bm, sx, sy, sw, sh, 0, 0, c.width, c.height);
+    // v.193: foto tidak lagi dipotong — bila rasio kotak berbeda, foto utuh diletakkan di tengah kotak berlatar abu-abu muda
+    let cw = bm.width, chh = bm.height; if (rasio > 0) { if (cw / chh > rasio) chh = cw / rasio; else cw = chh * rasio; }
+    const k = Math.min(1, 1400 / cw), c = document.createElement("canvas"); c.width = Math.max(1, Math.round(cw * k)); c.height = Math.max(1, Math.round(chh * k));
+    const x = c.getContext("2d"); x.fillStyle = rasio > 0 && Math.abs(bm.width / bm.height - rasio) > 0.01 ? "#f2f2f2" : "#fff"; x.fillRect(0, 0, c.width, c.height);
+    const dw = bm.width * k, dh = bm.height * k; x.drawImage(bm, 0, 0, bm.width, bm.height, (c.width - dw) / 2, (c.height - dh) / 2, dw, dh);
     if (label) { const f = Math.max(10, Math.round((11 * c.width) / lebarTampil)); x.font = `bold ${f}px Arial, sans-serif`; const tw = x.measureText(label).width, p = Math.round(f * 0.3);
       x.fillStyle = "#fff"; x.fillRect(p, p, tw + 2 * p, f + p); x.strokeStyle = "#888"; x.lineWidth = Math.max(1, f / 14); x.strokeRect(p, p, tw + 2 * p, f + p);
       x.fillStyle = "#000"; x.textBaseline = "middle"; x.fillText(label, 2 * p, p + (f + p) / 2); }
