@@ -441,7 +441,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-12.194";
+const APP_VERSION = "2026-12-12.195";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -9493,25 +9493,51 @@ async function karyawanHR(box, proj, calonNama = []) {
   if (error) return (box.innerHTML = `<h3>Data karyawan (HR)</h3>${/karyawan_hr|does not exist|schema cache/i.test(error.message) ? `<p class="err">Tabel data karyawan belum dipasang. Jalankan <b>supabase/v96_data_karyawan_hr.sql</b> di Supabase SQL Editor.</p>` : `<p class="err">${esc(error.message)}</p>`}`);
   const L = data ?? [], ada = new Set(L.map((k) => kunciNama(k.nama))), belum = [...new Map(calonNama.filter((c) => c.nama && !ada.has(kunciNama(c.nama))).map((c) => [kunciNama(c.nama), c])).values()];
   const isi = (k) => KAR_F.filter(([f]) => k[f] != null && k[f] !== "").length;
-  box.innerHTML = `<h3>Data karyawan (HR) — ${esc(pj?.nama ?? proj)}</h3><p class="muted">Data pribadi untuk HR. <b>Rahasia</b>: hanya admin kantor dan admin lapangan proyek ini yang bisa membuka; client dan kru tidak bisa. NIK dan nomor rekening disamarkan di layar, lengkap di Excel.</p>
+  box.innerHTML = `<h3>Data karyawan (HR) — ${esc(pj?.nama ?? proj)}</h3><p class="muted">Data pribadi untuk HR. <b>Rahasia</b>: hanya admin kantor dan admin lapangan proyek ini yang bisa membuka; client dan kru tidak bisa. NIK dan nomor rekening disamarkan di layar, lengkap di Excel. Klik baris untuk mengubah atau menambah foto KTP/identitas.</p>
     <div class="row" style="flex-wrap:wrap"><button id="hBaru" style="flex:0;white-space:nowrap">+ Karyawan</button><button class="sec" id="hImp" style="flex:0;white-space:nowrap">⬆ Impor Excel</button><button class="sec" id="hTpl" style="flex:0;white-space:nowrap">Template Excel</button><button class="sec" id="hXl" style="flex:0;white-space:nowrap">⬇ Excel data karyawan</button></div>
     ${belum.length ? `<p style="color:#B26B00;margin:8px 0 4px">${belum.length} nama di absensi/personil belum punya data karyawan:</p><div style="display:flex;flex-wrap:wrap;gap:4px">${belum.map((c, i) => `<button class="sec" data-isi="${i}" style="width:auto;padding:3px 8px">+ ${esc(c.nama)}</button>`).join("")}</div>` : ""}
     <div id="hF"></div><div id="hE" class="err"></div>
-    <div class="tw" style="margin-top:8px"><table><tr><th>No</th><th>ID</th><th>Nama</th><th>Jabatan</th><th>Status</th><th>POH</th><th>Join</th><th>NIK</th><th>No HP</th><th>Rekening</th><th>Lengkap</th></tr>
+    <div class="tw" style="margin-top:8px"><table><tr><th>No</th><th>ID</th><th>Nama</th><th>Jabatan</th><th>Status</th><th>POH</th><th>Join</th><th>NIK</th><th>No HP</th><th>Rekening</th><th>Foto ID</th><th>Lengkap</th></tr>
     ${L.map((k, i) => `<tr data-k="${k.id}" style="cursor:pointer${k.aktif ? "" : ";opacity:.5"}"><td style="${td}">${i + 1}</td><td style="${td}">${esc(k.id_karyawan ?? "")}</td><td style="${td};white-space:nowrap"><b>${esc(k.nama)}</b></td><td style="${td}">${esc(k.jabatan ?? "")}</td><td style="${td}">${esc(k.status_karyawan ?? "")}</td><td style="${td}">${esc(k.poh ?? "")}</td><td style="${td}">${tglId(k.join_date)}</td>
-      <td style="${td}">${samar(k.nik)}</td><td style="${td}">${esc(k.no_hp ?? "")}</td><td style="${td}">${esc(k.bank_nama ?? "")} ${samar(k.bank_norek)}</td><td style="${td};${isi(k) < KAR_F.length ? "color:#B26B00" : "color:#0F4F35"}">${isi(k)}/${KAR_F.length}</td></tr>`).join("") || `<tr><td colspan="11" class="muted" style="${td}">Belum ada data karyawan.</td></tr>`}</table></div>`;
+      <td style="${td}">${samar(k.nik)}</td><td style="${td}">${esc(k.no_hp ?? "")}</td><td style="${td}">${esc(k.bank_nama ?? "")} ${samar(k.bank_norek)}</td><td style="${td};text-align:center">${(k.dokumen ?? []).length ? `📎 ${(k.dokumen ?? []).length}` : `<span style="color:#B26B00">—</span>`}</td><td style="${td};${isi(k) < KAR_F.length ? "color:#B26B00" : "color:#0F4F35"}">${isi(k)}/${KAR_F.length}</td></tr>`).join("") || `<tr><td colspan="12" class="muted" style="${td}">Belum ada data karyawan.</td></tr>`}</table></div>`;
   const form = (k = {}) => { $("#hF").innerHTML = `<div style="border:1px solid #dde3dc;border-radius:10px;padding:10px;margin-top:8px"><b>${k.id ? "Ubah" : "Tambah"} data karyawan</b>
+      <div style="background:#EEF5F0;border-radius:10px;padding:8px;margin-top:6px"><b>Foto KTP / identitas</b> <span class="muted">— sekali foto atau pilih dari galeri. Data dibaca otomatis dan mengisi kolom yang masih kosong; periksa sebelum Simpan.</span>
+        <div class="row" style="flex-wrap:wrap;align-items:flex-end;margin-top:6px"><div><label>Jenis</label><select id="hDj">${["KTP", "SIM", "KK", "BUKU TABUNGAN", "LAINNYA"].map((j) => `<option>${j}</option>`).join("")}</select></div>
+          <button id="hDf" style="flex:0;white-space:nowrap">📷 Foto</button><button class="sec" id="hDg" style="flex:0;white-space:nowrap">🖼 Galeri</button></div>
+        <div id="hDs" class="muted" style="margin-top:4px"></div><div id="hDl" style="margin-top:4px"></div></div>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px 10px;margin-top:6px">${KAR_F.map(([f, lab, ty]) => `<div><label>${lab}</label>${ty === "sel" ? `<select data-h="${f}"><option value="">—</option>${["KONTRAK", "HARIAN"].map((s) => `<option ${k[f] === s ? "selected" : ""}>${s}</option>`).join("")}</select>`
         : f === "jabatan" ? `<input data-h="${f}" list="hJb" value="${esc(k[f] ?? "")}"><datalist id="hJb">${JABATAN.map((j) => `<option>${j}</option>`).join("")}</datalist>` : f === "alamat" ? `<textarea data-h="${f}" rows="2">${esc(k[f] ?? "")}</textarea>`
         : `<input data-h="${f}" type="${ty === "date" ? "date" : f === "email" ? "email" : f === "nik" || f === "bank_norek" || f === "no_hp" ? "tel" : "text"}" value="${esc(k[f] ?? "")}">`}</div>`).join("")}
         <div><label>Aktif</label><input type="checkbox" data-h="aktif" ${k.aktif !== false ? "checked" : ""} style="width:auto"></div></div>
       <div class="row" style="margin-top:8px"><button id="hS">Simpan</button>${k.id ? `<button class="sec" id="hD" style="flex:0">Hapus</button>` : ""}<button class="sec" id="hB" style="flex:0">Batal</button></div></div>`;
-    $("#hB").onclick = () => ($("#hF").innerHTML = "");
-    $("#hS").onclick = async () => { const r = { project: proj }; $("#hF").querySelectorAll("[data-h]").forEach((x) => (r[x.dataset.h] = x.type === "checkbox" ? x.checked : x.value.trim() || null));
+    const kid = k.id ?? crypto.randomUUID(), baru = !k.id; let dok = [...(k.dokumen ?? [])];
+    const daftarDok = async () => { const el = $("#hDl"); if (!el) return; if (!dok.length) return (el.innerHTML = `<span class="muted">Belum ada foto identitas.</span>`);
+      const { data: U } = await sb.storage.from("karyawan").createSignedUrls(dok.map((d) => d.path), 600), url = Object.fromEntries((U ?? []).map((x) => [x.path, x.signedUrl]));
+      el.innerHTML = dok.map((d, i) => `<div style="display:inline-block;margin:4px;text-align:center;vertical-align:top"><a href="${esc(url[d.path] ?? "#")}" target="_blank"><img src="${esc(url[d.path] ?? "")}" style="height:90px;border-radius:6px;border:1px solid #ccd"></a><br><small>${esc(d.jenis)} · ${fmtT(d.at).slice(0, 10)}</small> <a href="#" data-hd="${i}" style="font-size:12px">hapus</a></div>`).join("");
+      el.querySelectorAll("[data-hd]").forEach((a) => (a.onclick = async (e) => { e.preventDefault(); if (!confirm("Hapus foto identitas ini?")) return; const d = dok[+a.dataset.hd];
+        await sb.storage.from("karyawan").remove([d.path]); dok = dok.filter((x) => x !== d); if (!baru) await sb.from("karyawan_hr").update({ dokumen: dok }).eq("id", kid); daftarDok(); })); };
+    const unggahDok = async (kamera) => { const f = await pilihFile(kamera); if (!f) return; const st = $("#hDs"), jenis = $("#hDj").value;
+      try { if (!online()) throw new Error("Perlu sinyal internet untuk menyimpan foto identitas.");
+        st.textContent = "Menyiapkan foto…"; const blob = await kanvasBlob(kecilkan(await keKanvas(f, 2400), 2000), 0.85), at = new Date().toISOString();
+        const path = `${proj}/${kid}/${jenis.replace(/\s+/g, "_")}_${at.replace(/[:.]/g, "")}.jpg`;
+        st.textContent = "Mengunggah…"; const up = await sb.storage.from("karyawan").upload(path, blob, { contentType: "image/jpeg", upsert: false }); if (up.error) throw new Error(up.error.message);
+        dok.push({ jenis, path, at }); if (!baru) { const { error: e } = await sb.from("karyawan_hr").update({ dokumen: dok }).eq("id", kid); if (e) throw new Error(e.message); } daftarDok();
+        st.textContent = "Membaca data dari foto…";
+        const { data: h, error: e } = await sb.functions.invoke("baca-ktp", { body: { image_b64: await blobB64(blob), mime: "image/jpeg" } });
+        if (e || !h?.ok) { let m = e?.message ?? h?.error ?? "gagal membaca"; try { m = (await e?.context?.json())?.error ?? m; } catch {} return (st.innerHTML = `Foto tersimpan. <span style="color:#B26B00">Tidak terbaca otomatis: ${esc(m)}</span> Isi manual.`); }
+        const o = h.hasil, terisi = [], beda = [];
+        for (const f of ["nik", "nama", "tempat_lahir", "tanggal_lahir", "alamat", "bank_nama", "bank_norek", "bank_pemilik"]) { const v = String(o[f] ?? "").trim(), el = $("#hF").querySelector(`[data-h="${f}"]`); if (!v || !el) continue;
+          if (!el.value.trim()) { el.value = v; el.style.background = "#FFF6D6"; terisi.push(KAR_F.find((x) => x[0] === f)?.[1] ?? f); } else if (kunciNama(el.value) !== kunciNama(v)) beda.push([f, v]); }
+        st.innerHTML = `Terbaca dari ${esc(o.jenis_dokumen ?? jenis)}. ${terisi.length ? `Diisi (latar kuning, periksa): ${terisi.map(esc).join(", ")}.` : "Tidak ada kolom kosong yang diisi."}${beda.length ? `<br><span style="color:#B26B00">Berbeda dengan isian sekarang:</span> ${beda.map(([f, v], i) => `${esc(KAR_F.find((x) => x[0] === f)?.[1] ?? f)} di foto “${esc(v)}” <a href="#" data-pakai="${i}">pakai</a>`).join(" · ")}` : ""}${(h.peringatan ?? []).length || o.catatan ? `<br><span style="color:#B26B00">${esc([...(h.peringatan ?? []), o.catatan].filter(Boolean).join(" "))}</span>` : ""}`;
+        st.querySelectorAll("[data-pakai]").forEach((a) => (a.onclick = (ev) => { ev.preventDefault(); const [f, v] = beda[+a.dataset.pakai], el = $("#hF").querySelector(`[data-h="${f}"]`); el.value = v; el.style.background = "#FFF6D6"; a.replaceWith("✓"); }));
+      } catch (err) { st.innerHTML = `<span class="err">${esc(err.message)}</span>`; } };
+    $("#hDf").onclick = () => unggahDok(true); $("#hDg").onclick = () => unggahDok(false); daftarDok();
+    $("#hB").onclick = async () => { if (baru && dok.length) await sb.storage.from("karyawan").remove(dok.map((d) => d.path)); $("#hF").innerHTML = ""; };
+    $("#hS").onclick = async () => { const r = { project: proj, dokumen: dok }; $("#hF").querySelectorAll("[data-h]").forEach((x) => (r[x.dataset.h] = x.type === "checkbox" ? x.checked : x.value.trim() || null));
       if (!r.nama) return ($("#hE").textContent = "Nama wajib diisi."); if (r.nik) r.nik = r.nik.replace(/\D/g, ""); if (r.nik && r.nik.length !== 16) return ($("#hE").textContent = "NIK harus 16 angka.");
-      const q = k.id ? sb.from("karyawan_hr").update(r).eq("id", k.id) : sb.from("karyawan_hr").insert(r), { error: e } = await q;
+      const q = k.id ? sb.from("karyawan_hr").update(r).eq("id", k.id) : sb.from("karyawan_hr").insert({ ...r, id: kid }), { error: e } = await q;
       if (e) return ($("#hE").textContent = /karyawan_hr_nama|duplicate/i.test(e.message) ? "Nama atau ID karyawan ini sudah ada di proyek ini." : e.message); toast("Data karyawan tersimpan"); karyawanHR(box, proj, calonNama); };
-    if (k.id) $("#hD").onclick = async () => { if (!confirm(`Hapus data karyawan ${k.nama}?`)) return; const { error: e } = await sb.from("karyawan_hr").delete().eq("id", k.id); if (e) return alert(e.message); karyawanHR(box, proj, calonNama); };
+    if (k.id) $("#hD").onclick = async () => { if (!confirm(`Hapus data karyawan ${k.nama}?`)) return; const { error: e } = await sb.from("karyawan_hr").delete().eq("id", k.id); if (e) return alert(e.message); if (dok.length) await sb.storage.from("karyawan").remove(dok.map((d) => d.path)); karyawanHR(box, proj, calonNama); };
     $("#hF").scrollIntoView({ block: "center" }); };
   $("#hBaru").onclick = () => form();
   box.querySelectorAll("[data-isi]").forEach((b) => (b.onclick = () => { const c = belum[+b.dataset.isi]; form({ nama: c.nama, jabatan: c.jabatan || null }); }));
@@ -9539,7 +9565,7 @@ async function karyawanHR(box, proj, calonNama = []) {
         for (const k of Object.keys(o)) if (typeof o[k] !== "string" && o[k] != null) o[k] = String(o[k]); for (const k of Object.keys(o)) if (typeof o[k] === "string") o[k] = o[k].trim() || null;
         if (o.status_karyawan) o.status_karyawan = /harian|daily|phl/i.test(o.status_karyawan) ? "HARIAN" : /kontrak|pkwt|contract/i.test(o.status_karyawan) ? "KONTRAK" : null;
         if (o.nik) { o.nik = o.nik.replace(/\D/g, ""); if (o.nik.length !== 16) { salah.push(`baris ${i + 2} ${o.nama}: NIK bukan 16 angka (tidak diimpor)`); delete o.nik; } }
-        const ex = lama.get(kunciNama(o.nama)); out.push({ ...(ex ?? {}), ...o, nama: ex?.nama ?? o.nama, id: ex?.id ?? crypto.randomUUID(), project: proj, aktif: ex?.aktif ?? true }); });
+        const ex = lama.get(kunciNama(o.nama)); out.push({ ...(ex ?? {}), ...o, nama: ex?.nama ?? o.nama, dokumen: ex?.dokumen ?? [], id: ex?.id ?? crypto.randomUUID(), project: proj, aktif: ex?.aktif ?? true }); });
       if (!out.length) return alert("Tidak ada baris bernama di file ini. Pakai tombol Template Excel untuk contoh kolom.");
       if (!confirm(`Impor ${out.length} karyawan (${out.filter((o) => lama.has(kunciNama(o.nama))).length} memperbarui data lama)?${salah.length ? "\n\n" + salah.join("\n") : ""}`)) return;
       for (const o of out) { delete o.created_at; delete o.updated_at; delete o.created_by; delete o.updated_by; }

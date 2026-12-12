@@ -3,6 +3,7 @@
 --  NIK (KTP), alamat, no HP, email, rekening bank (nama bank, no rek, pemilik rek).
 --  DATA SENSITIF: tabel terpisah dari "personil" (personil dibaca semua staf). Baca/tulis HANYA admin (semua proyek)
 --  dan admin_lapangan untuk proyek utama/tambahannya (private.keu_boleh). Client, driller, geologist, verifier tidak bisa membaca.
+--  Foto KTP/identitas di bucket privat "karyawan" dengan hak yang sama; dibaca otomatis oleh Edge Function baca-ktp.
 --  Jalankan SETELAH v95. Aman dijalankan ulang. Rollback di bawah.
 
 create table if not exists public.karyawan_hr (
@@ -44,6 +45,22 @@ begin new.updated_at := now(); new.updated_by := (select auth.uid()); return new
 drop trigger if exists karyawan_hr_stempel on public.karyawan_hr;
 create trigger karyawan_hr_stempel before update on public.karyawan_hr for each row execute function private.karyawan_hr_stempel();
 
+-- Foto KTP / identitas / buku tabungan per karyawan: bucket PRIVAT "karyawan", path <proyek>/<id karyawan>/<jenis>_<waktu>.jpg.
+-- Hak sama dengan tabel: keu_boleh(proyek) dari folder pertama path. Daftar file di kolom dokumen [{jenis, path, at}].
+alter table public.karyawan_hr add column if not exists dokumen jsonb not null default '[]'::jsonb;
+insert into storage.buckets (id, name, public) values ('karyawan', 'karyawan', false) on conflict (id) do update set public = false;
+drop policy if exists "karyawan: keu baca" on storage.objects;
+create policy "karyawan: keu baca" on storage.objects for select to authenticated
+  using (bucket_id = 'karyawan' and (select private.keu_boleh((storage.foldername(name))[1])));
+drop policy if exists "karyawan: keu unggah" on storage.objects;
+create policy "karyawan: keu unggah" on storage.objects for insert to authenticated
+  with check (bucket_id = 'karyawan' and (select private.keu_boleh((storage.foldername(name))[1])));
+drop policy if exists "karyawan: keu hapus" on storage.objects;
+create policy "karyawan: keu hapus" on storage.objects for delete to authenticated
+  using (bucket_id = 'karyawan' and (select private.keu_boleh((storage.foldername(name))[1])));
+
 -- Cek (harus 0 baris untuk akun client/driller):  select count(*) from public.karyawan_hr;
 -- ROLLBACK:
+-- drop policy if exists "karyawan: keu baca" on storage.objects; drop policy if exists "karyawan: keu unggah" on storage.objects; drop policy if exists "karyawan: keu hapus" on storage.objects;
+-- (hapus isi bucket karyawan di Storage dulu bila perlu)
 -- drop table if exists public.karyawan_hr; drop function if exists private.karyawan_hr_stempel();
