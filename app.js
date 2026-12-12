@@ -441,7 +441,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-12.190";
+const APP_VERSION = "2026-12-12.191";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -5575,7 +5575,7 @@ function kesimpulanProspek({ A, T, prof, LB }) {
   if (!rekom.length) rekom.push("Lanjutkan program sesuai rencana.");
   return { vonis, warna, alasan, ringkas: alasan.split(".")[0] + ".", baris, rekom };
 }
-// ---------- v.190: Sintesis geologi & kesimpulan (otomatis dari Form Logging, DEMNAS dan naskah geologi regional) ----------
+// ---------- v.191: Sintesis geologi & kesimpulan (otomatis dari Form Logging, DEMNAS dan naskah geologi regional) ----------
 // Setiap kalimat diberi label (observasi = fakta dari data; interpretasi = penafsiran yang didukung data; dugaan = kemungkinan yang perlu diuji).
 // Berlaku untuk semua proyek: unit batuan, kode zona dan nama mineral diambil dari data, bukan ditulis tetap.
 async function tpiTitik(lon, lat, r) { // Topographic Position Index (Weiss, 2001): elevasi titik dikurangi rata-rata elevasi cincin berjari-jari r meter
@@ -6417,7 +6417,7 @@ async function laporanProgres(st) {
     ${BA.iv}
     ${await (async () => { const A = await analisisData(LB, prof, days), T2 = statistikData({ dayRows, HR, LB, prof, st, PJ, mCum });
       const KS = kesimpulanProspek({ A, T: T2, prof: prof ?? [], LB });
-      // v.190: setelah seluruh titik target selesai, Bab V menjadi kesimpulan akhir (bukan sementara) + sintesis geologi otomatis
+      // v.191: setelah seluruh titik target selesai, Bab V menjadi kesimpulan akhir (bukan sementara) + sintesis geologi otomatis
       const SG = await sintesisGeologi({ LB, prof, A, PJ, selesai: selesaiSemua }).catch((e) => ({ html: `<p>Sintesis geologi gagal disusun: ${esc(e.message)}</p>`, poin: [] }));
       window._sintesisGeologi = SG;
       return `<h2 class="bab halbaru">BAB V PEMBAHASAN DAN KESIMPULAN${selesaiSemua ? "" : " SEMENTARA"}</h2><h2>5.1 Catatan logging (komposisi material, swelling)</h2>${await catatanLoggingHTML((prof ?? []).length ? [...new Set(prof.map((r) => r.bhid))] : LB.map((x) => x.bhid))}
