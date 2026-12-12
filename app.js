@@ -431,7 +431,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-12.181";
+const APP_VERSION = "2026-12-12.182";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -3691,11 +3691,15 @@ async function naskahLaporan(code) {
   m.querySelector("#nkDef").onclick = () => { if (!confirm("Kembalikan semua teks ke bawaan? Isian Anda di layar ini akan diganti.")) return; for (const [k, , d] of NASKAH) m.querySelector(`[data-nk="${k}"]`).value = d; };
   // gambar BAB II & lampiran SK: diunggah ke bucket dokumen, path disimpan di project.laporan
   const unggah = async (f) => { const p = `laporan/${code}/${Date.now()}_${f.name.replace(/[^A-Za-z0-9._-]+/g, "_")}`; const { error: e } = await sb.storage.from("dokumen").upload(p, f, { contentType: f.type || "image/jpeg" }); if (e) throw e; return p; };
-  const gambarUI = async () => { const box = m.querySelector("#nkG"), sl = [...GBR.map(([k, j]) => [k, j, false]), ["lampiran_iup", "Lampiran · halaman SK IUP (urut)", true]];
+  const gambarUI = async () => { const box = m.querySelector("#nkG"), sl = [...GBR.map(([k, j]) => [k, j, false]), ["lampiran_iup", "Lampiran · dokumen IUP / MinerbaOne (opsional, urut)", true]];
     const U0 = sl.flatMap(([k]) => [].concat(LP[k] ?? [])), U = { ...(await signedUrls("dokumen", U0.filter((p) => !pathRepo(p)))), ...Object.fromEntries(U0.filter(pathRepo).map((p) => [p, p])) };
     box.className = ""; box.innerHTML = sl.map(([k, l, banyak]) => `<div style="border:1px solid #CFE3D8;border-radius:8px;padding:6px 8px;margin:6px 0"><b>${esc(l)}</b><div style="display:flex;gap:6px;flex-wrap:wrap;margin:4px 0">${[].concat(LP[k] ?? []).map((p, i) => `<span style="position:relative"><img src="${esc(U[p] ?? "")}" style="height:70px;border:1px solid #ccc"><button class="sec" data-hg="${k}" data-i="${i}" style="position:absolute;top:0;right:0;padding:0 5px;min-height:0">✕</button></span>`).join("") || `<span class="muted">belum ada</span>`}</div>
-      <input type="file" accept="image/*" ${banyak ? "multiple" : ""} data-ug="${k}" data-banyak="${banyak ? 1 : ""}"></div>`).join("");
-    box.querySelectorAll("[data-ug]").forEach((inp) => (inp.onchange = async () => { const k = inp.dataset.ug; try { inp.disabled = true; const ps = []; for (const f of inp.files) ps.push(await unggah(f)); LP[k] = inp.dataset.banyak ? [...(LP[k] ?? []), ...ps] : ps[0]; toast("✓ Gambar diunggah — tekan Simpan naskah"); gambarUI(); } catch (e) { alert(e.message); inp.disabled = false; } }));
+      <input type="file" accept="image/*,application/pdf,.pdf" ${banyak ? "multiple" : ""} data-ug="${k}" data-banyak="${banyak ? 1 : ""}"><div class="muted" style="font-size:11px">Gambar (JPG/PNG) atau PDF${banyak ? " — tiap halaman PDF jadi satu halaman lampiran" : " — halaman pertama PDF dipakai"}</div></div>`).join("");
+    box.querySelectorAll("[data-ug]").forEach((inp) => (inp.onchange = async () => { const k = inp.dataset.ug; try { inp.disabled = true; const ps = [];
+      // v.182: PDF diubah jadi gambar per halaman (pdf.js) agar tampil di laporan & ekspor; peta tunggal memakai halaman pertama
+      for (const f of inp.files) { if (/pdf$/i.test(f.type) || /\.pdf$/i.test(f.name)) { toast("Mengubah PDF jadi gambar…"); let hal = await pdfToJpegs(f); if (!inp.dataset.banyak) hal = hal.slice(0, 1);
+          const dasar = f.name.replace(/\.pdf$/i, ""); for (let i = 0; i < hal.length; i++) ps.push(await unggah(new File([hal[i]], `${dasar}_hal${i + 1}.jpg`, { type: "image/jpeg" }))); }
+        else ps.push(await unggah(f)); } LP[k] = inp.dataset.banyak ? [...(LP[k] ?? []), ...ps] : ps[0]; toast("✓ Gambar diunggah — tekan Simpan naskah"); gambarUI(); } catch (e) { alert(e.message); inp.disabled = false; } }));
     box.querySelectorAll("[data-hg]").forEach((b) => (b.onclick = () => { const k = b.dataset.hg; if (Array.isArray(LP[k])) LP[k] = LP[k].filter((_, i) => i !== +b.dataset.i); else delete LP[k]; gambarUI(); })); };
   gambarUI().catch((e) => (m.querySelector("#nkG").textContent = e.message));
   // pemilih foto dokumentasi
@@ -3942,7 +3946,7 @@ async function laporanView(v) {
       + baris(sel.length >= tl, "Titik bor selesai", `${sel.length} dari ${tl} titik (EOH/STB)${sel.length < tl ? " · pekerjaan dinyatakan selesai bila seluruh titik dan datanya lengkap" : ""}`)
       + (staf ? baris(!lengkapi.length, "Naskah laporan (teks tetap)", lengkapi.length ? `Masih perlu dilengkapi: ${esc(lengkapi.join(", "))}` : "Semua bagian naskah sudah terisi", tb("nas", "✍️ Isi naskah")) : "")
       + baris(!gbrK.length, "Peta dan gambar", gbrK.length ? `Belum diunggah: ${esc(gbrK.join(", "))}` : `${GBR.length} peta/gambar tersedia`, tb("nas", "Unggah"))
-      + baris((L.lampiran_iup ?? []).length > 0, "Lampiran SK IUP", (L.lampiran_iup ?? []).length ? `${L.lampiran_iup.length} halaman` : "Belum diunggah (Lampiran A)", tb("nas", "Unggah"))
+      + baris((L.lampiran_iup ?? []).length > 0 ? true : null, "Lampiran IUP (opsional)", (L.lampiran_iup ?? []).length ? `${L.lampiran_iup.length} halaman` : "Tidak wajib — bila SK tidak ada, laporan memakai koordinat IUP & informasi MinerbaOne", tb("nas", "Unggah"))
       + baris((L.foto_kegiatan ?? []).length > 0 ? true : null, "Foto penerapan K3 (APD)", (L.foto_kegiatan ?? []).length ? `${L.foto_kegiatan.length} foto dipilih` : "Belum dipilih, laporan memakai foto otomatis", tb("nas", "Pilih foto"))
       + baris(keg.every(([k]) => nE[k]), "Dokumentasi per kegiatan (4.15)", keg.map(([k, t]) => `<span style="display:inline-block;margin:2px 4px 0 0;padding:1px 7px;border-radius:10px;background:${nE[k] ? "#E3EFE8" : "#FFF1C2"}">${t} ${nE[k] ?? 0}</span>`).join(""))
       + baris(DD.length > 0 && ddrS === DD.length, "DDR (Lampiran)", `${DD.length} DDR pada periode · ${ddrS} lengkap TTD${DD.length - ddrS ? ` · ${DD.length - ddrS} belum lengkap TTD` : ""}`, staf ? `<button class="sec" data-tab="ddr" style="width:auto;flex:0 0 auto;padding:5px 10px;font-size:12px">Buka DDR</button>` : "")
@@ -4085,9 +4089,11 @@ const SINGKATAN = [["APD", "Alat pelindung diri"], ["BA", "Berita acara"], ["BAS
   ["SW", "Swelling, core mengembang sehingga recovery > 100 %"], ["TP", "Top soil, tanah penutup"], ["UTM", "Universal Transverse Mercator"], ["WIB", "Waktu Indonesia Barat"], ["WITA", "Waktu Indonesia Tengah"], ["WIT", "Waktu Indonesia Timur"], ["WIUP", "Wilayah Izin Usaha Pertambangan"], ["X-Terra", "Aplikasi pencatatan data lapangan pemboran T-Grap"]];
 const tanpaLengkapi = (t) => String(t ?? "").replace(/\s*\[(lengkapi|sesuaikan)[^\]]*\]/gi, "").trim();
 const kalimat = (t, n = 2) => (tanpaLengkapi(t).match(/[^.!?]+[.!?]+/g) ?? [tanpaLengkapi(t)]).slice(0, n).join(" ").trim();
+// v.182: IUP tanpa SK (dokumen SK tidak diberikan) → cukup koordinat & informasi MinerbaOne, nomor SK tidak ditulis
+const sumberIUP = (W) => W?.datum_sumber && /minerba/i.test(W.datum_sumber) ? W.datum_sumber : "MinerbaOne (Kementerian ESDM)";
 function cssLaporanAkhir(PJ, N, W) {
   const q = (s) => `"${String(s ?? "").replace(/"/g, "'")}"`;
-  const iup = W ? `IUP ${W.nama?.match(/OP|Operasi Produksi/i) ? "Operasi Produksi " : ""}No. ${W.nomor_sk ?? "–"}` : `Wilayah IUP ${N.pemilik_iup}`;
+  const iup = W?.nomor_sk ? `IUP ${W.nama?.match(/OP|Operasi Produksi/i) ? "Operasi Produksi " : ""}No. ${W.nomor_sk}` : W?.nama ? W.nama : `Wilayah IUP ${N.pemilik_iup}`;
   return `@page{size:A4;margin:24mm 22mm 20mm 27mm;
    @top-left{content:${q("LAPORAN KEGIATAN PEMBORAN EKSPLORASI\\A" + iup)};width:58%;white-space:pre;font:700 7.5pt Cambria,Georgia,serif;color:#555;vertical-align:bottom;padding-bottom:3mm;border-bottom:.6pt solid #1E9E69}
    @top-right{content:${q(KOP.pt + "\\A" + tanpaLengkapi(N.lokasi_singkat))};width:42%;white-space:pre;text-align:right;font:700 7.5pt Cambria,Georgia,serif;color:#1E7A4F;vertical-align:bottom;padding-bottom:3mm;border-bottom:.6pt solid #1E9E69}
@@ -4116,7 +4122,7 @@ async function depanLaporanAkhir({ PJ, N, st, LB, HR, W, extra }) {
     <table class="lay" style="font-family:inherit;font-size:11px;margin-top:14px"><tr><th>Otorisasi</th><th>Nama</th><th style="width:28%">Tanda tangan</th><th style="width:18%">Tanggal</th></tr>
     <tr><td>Disusun oleh</td><td>${ttd(N.penyusun)}</td><td style="height:56px"></td><td></td></tr><tr><td>Diperiksa oleh</td><td>${ttd(N.pemeriksa)}</td><td style="height:56px"></td><td></td></tr>
     <tr><td>Disetujui oleh</td><td>${esc(KOP.direktur)}<br><small>${esc(KOP.jabatanDir)}</small></td><td style="height:56px"></td><td></td></tr></table></div>`;
-  const R = [["Latar Belakang dan Perizinan", `${kalimat(N.latar, 2)} ${W ? `Wilayah IUP ditetapkan dengan keputusan nomor ${W.nomor_sk ?? "–"}${W.tanggal_sk ? ` tanggal ${tglP(W.tanggal_sk)}` : ""}${W.luas_sk_ha ? ` seluas ${f1(W.luas_sk_ha, 0)} ha` : ""}.` : ""}`],
+  const R = [["Latar Belakang dan Perizinan", `${kalimat(N.latar, 2)} ${W ? (W.nomor_sk ? `Wilayah IUP ditetapkan dengan keputusan nomor ${W.nomor_sk}${W.tanggal_sk ? ` tanggal ${tglP(W.tanggal_sk)}` : ""}${W.luas_sk_ha ? ` seluas ${f1(W.luas_sk_ha, 0)} ha` : ""}.` : `Batas wilayah IUP mengacu pada koordinat IUP dan informasi ${sumberIUP(W)}${W.luas_sk_ha ? `, seluas ${f1(W.luas_sk_ha, 0)} ha` : ""}.`) : ""}`],
     ["Maksud dan Tujuan", `Kegiatan dimaksudkan untuk ${tanpaLengkapi(String(N.tujuan).split(/\n/)[0]).replace(/^./, (c) => c.toLowerCase()).replace(/\.$/, "")}, dengan tujuan ${String(N.tujuan).split(/\n/).slice(1, 4).map((x) => tanpaLengkapi(x).replace(/^./, (c) => c.toLowerCase()).replace(/\.$/, "")).join("; ")}.`],
     ["Lokasi dan Keadaan Umum", `${kalimat(N.lokasi, 1)} ${kalimat(N.kondisi, 1)}`],
     ["Waktu Pelaksanaan, Metoda dan Pelaksana", `Laporan mencakup kegiatan ${tglP(st.from)} sampai ${tglP(st.to)}. Pemboran inti dilaksanakan oleh ${KOP.pt} menggunakan ${tanpaLengkapi(N.unit_bor)} dengan sistem ${tanpaLengkapi(N.sistem_core).toLowerCase()} dan ukuran core ${tanpaLengkapi(N.diameter)}. Logging, foto core box, pengambilan conto dan pelaporan harian dicatat di aplikasi X-Terra.`],
@@ -4165,6 +4171,8 @@ async function babAwalLaporan({ PJ, st, LB, HR, prof, T }) {
     sb.from("wilayah").select("nama,pemegang,nomor_sk,tanggal_sk,luas_sk_ha,datum_sumber,titik,project").eq("aktif", true)]);
     ddr = a.data ?? []; ddrAll = a2.data ?? []; pers = (b.data ?? []).filter((p) => p.aktif !== false && (!PJ?.code || !p.project || p.project === PJ.code)); kirim = c.data ?? []; ncore = d.count ?? 0; col = (e.data ?? []).filter((x) => x.rl != null);
     wil = (w.data ?? []).filter((x) => !PJ?.code || !x.project || x.project === PJ.code); } catch {}
+  // v.182: dokumen SK IUP tidak diberikan (lampiran tidak diunggah) → nomor/tanggal SK tidak ditulis; cukup koordinat IUP & informasi MinerbaOne
+  if (!(PJ?.laporan?.lampiran_iup ?? []).length) wil = wil.map((x) => ({ ...x, nomor_sk: null, tanggal_sk: null, datum_sumber: "MinerbaOne, Kementerian ESDM" }));
   const rigs = [...new Set(ddr.map((d) => d.rig).filter(Boolean))].sort(), tipe = [...new Set(ddr.map((d) => d.rig_type).filter(Boolean))];
   const tgl = ddr.map((d) => d.report_date).sort(), tglAll = ddrAll.map((d) => d.report_date).filter(Boolean), jab = pers.reduce((m, p) => ((m[p.jabatan || "Lainnya"] = (m[p.jabatan || "Lainnya"] ?? 0) + 1), m), {});
   const selesai = LB.filter((x) => ["EOH", "STB", "SELESAI"].includes(x.status)), prog = LB.filter((x) => x.status === "PROGRES"), meter = +(T?.harian?.at(-1)?.[3]) || LB.filter((x) => x.status !== "RENCANA").reduce((s, x) => s + (+x.kedalaman || 0), 0);
@@ -4193,7 +4201,7 @@ async function babAwalLaporan({ PJ, st, LB, HR, prof, T }) {
     return [a, b ?? "", v]; });
   // koordinat batas WIUP
   const W = wil[0], WT = (W?.titik ?? []).filter((t) => t.lat != null && t.lon != null);
-  const wiupHTML = W ? `<p class="nar">Wilayah IUP ${tanda(W.pemegang ?? N.pemilik_iup)} ditetapkan melalui keputusan nomor ${esc(W.nomor_sk ?? "–")}${W.tanggal_sk ? ` tanggal ${esc(tglP(W.tanggal_sk))}` : ""}${W.luas_sk_ha ? `, luas ${f1(W.luas_sk_ha, 0)} ha` : ""}. Batas wilayah terdiri dari ${WT.length} titik koordinat${W.datum_sumber ? ` (${esc(W.datum_sumber)})` : ""}, disalin pada [[T:1.3]] beserta konversi UTM yang dipakai di aplikasi.${N.lampiran_iup?.length || PJ?.laporan?.lampiran_iup?.length ? " Salinan SK terdapat di Lampiran A." : ""}</p>
+  const wiupHTML = W ? `<p class="nar">${W.nomor_sk ? `Wilayah IUP ${tanda(W.pemegang ?? N.pemilik_iup)} ditetapkan melalui keputusan nomor ${esc(W.nomor_sk)}${W.tanggal_sk ? ` tanggal ${esc(tglP(W.tanggal_sk))}` : ""}${W.luas_sk_ha ? `, luas ${f1(W.luas_sk_ha, 0)} ha` : ""}.` : `Wilayah IUP ${tanda(W.pemegang ?? N.pemilik_iup)} mengacu pada koordinat IUP dan informasi ${esc(sumberIUP(W))}${W.luas_sk_ha ? `, luas ${f1(W.luas_sk_ha, 0)} ha` : ""}.`} Batas wilayah terdiri dari ${WT.length} titik koordinat${W.datum_sumber ? ` (${esc(W.datum_sumber)})` : ""}, disalin pada [[T:1.3]] beserta konversi UTM yang dipakai di aplikasi.${N.lampiran_iup?.length || PJ?.laporan?.lampiran_iup?.length ? (W.nomor_sk ? " Salinan SK terdapat di Lampiran A." : " Dokumen pendukung IUP terdapat di Lampiran A.") : ""}</p>
     <p class="ctb">Koordinat batas ${esc(W.nama ?? "WIUP")}</p>${tb(["No", "Bujur Timur", "Lintang Selatan", "X UTM (m)", "Y UTM (m)"], WT.map((t, i) => [t.no ?? i + 1, dmsTxt(t.lon, "BT", "BB", 3), dmsTxt(t.lat, "LU", "LS", 3), t.x != null ? f1(t.x, 2) : "–", t.y != null ? f1(t.y, 2) : "–"]))}
     <p>${LB.filter((x) => x.di_dalam_iup !== false).length} dari ${LB.length} titik bor berada di dalam batas wilayah IUP.</p>` : "";
   const GU = await gambarURL(PJ), gbr = async (k, no, judul, wajib = false) => { const u = GU[k];
@@ -4256,7 +4264,7 @@ async function babAkhirLaporan({ PJ, st, LB, HR, mCum }) {
   const LD = await lampiranDokumen(st, LB).catch(() => ({ ddr: [], ba: [], bt: [] }));
   const GU2 = await gambarURL(PJ).catch(() => ({})), GL = GBR.filter(([k]) => GU2[k]).map(([k, j]) => [GU2[k], `${j} (format A3)`]);
   const huruf = "ABCDEFGHIJ"; let nl = 0; const judulL = (t) => `<h2 class="bab halbaru">LAMPIRAN ${huruf[nl++]}. ${esc(t)}</h2>`, C2 = Object.fromEntries(col2.map((c) => [c.holeid, c]));
-  const lamp = (LA.length ? `${judulL(`SK IUP ${String(N.pemilik_iup).toUpperCase()}`)}${LA.map((u, i) => `<div style="break-inside:avoid;text-align:center"><img src="${esc(u)}" style="max-width:100%;max-height:230mm;border:1px solid #ccc"><p class="clp">Salinan SK IUP ${esc(N.pemilik_iup)}, halaman ${i + 1}</p></div>`).join("")}` : "")
+  const lamp = (LA.length ? `${judulL(`${W?.nomor_sk ? "SK IUP" : "DOKUMEN IUP"} ${String(N.pemilik_iup).toUpperCase()}`)}${LA.map((u, i) => `<div style="break-inside:avoid;text-align:center"><img src="${esc(u)}" style="max-width:100%;max-height:230mm;border:1px solid #ccc"><p class="clp">Salinan SK IUP ${esc(N.pemilik_iup)}, halaman ${i + 1}</p></div>`).join("")}` : "")
     + (GL.length ? `${judulL("PETA-PETA")}${GL.map(([u, j]) => `<div style="break-inside:avoid;text-align:center"><img src="${esc(u)}" style="max-width:100%;border:1px solid #ccc"><p class="clp">${esc(j)}</p></div>`).join("")}` : "")
     + `${judulL("DATA TITIK BOR")}<p class="ctb">Koordinat collar, kedalaman dan status titik bor</p><table><tr><th>Hole ID</th><th>Rig</th><th>Status</th><th>X UTM (m)</th><th>Y UTM (m)</th><th>Elevasi (m)</th><th>Kedalaman (m)</th><th>Mulai</th><th>Selesai</th><th>Sumber koordinat</th></tr>${LB.map((x) => { const c = C2[x.bhid] ?? {};
       return `<tr><td>${esc(x.bhid)}</td><td>${esc(x.rig ?? "")}</td><td>${esc(LABEL_STATUS[x.status] ?? x.status)}</td><td>${c.east != null ? f1(c.east, 2) : "–"}</td><td>${c.north != null ? f1(c.north, 2) : "–"}</td><td>${c.rl != null ? f1(c.rl, 1) : "–"}</td><td>${x.kedalaman != null ? f1(x.kedalaman, 2) : "–"}</td><td>${esc(String(c.start_date ?? "").slice(0, 10))}</td><td>${esc(String(c.stop_date ?? "").slice(0, 10))}</td><td>${esc(c.coord_source ?? (x.sumber_posisi === "RENCANA" ? "rencana" : ""))}</td></tr>`; }).join("")}</table>`
