@@ -450,7 +450,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-12.205";
+const APP_VERSION = "2026-12-12.206";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -7959,7 +7959,9 @@ async function petaView(v) {
   };
   const muatLapisan = async () => {
     let srv = JSON.parse(localStorage.getItem("petaLayerSrv") || "[]");
-    if (online()) { const { data } = await sb.from("peta_layer").select("id,nama,warna,geojson,aktif").eq("aktif", true).order("created_at"); if (data) { srv = data; try { localStorage.setItem("petaLayerSrv", JSON.stringify(data)); } catch {} } }
+    if (online()) { const { data } = await sb.from("peta_layer").select("*").eq("aktif", true).order("created_at"); if (data) { srv = data; try { localStorage.setItem("petaLayerSrv", JSON.stringify(data)); } catch {} } }
+    // v.206: lapisan server hanya milik proyek aktif (project kosong = semua); lapisan "internal" (SQL v99) disembunyikan dari client oleh RLS, di sini juga disaring dari cache HP
+    { const P = proyekAktif(), cl = me?.role === "client"; srv = srv.filter((x) => (!x.project || !P || x.project === P) && !(cl && x.internal)); }
     // v.149: lapisan statis per proyek (peta/lapisan/index.json), ikut tersimpan offline lewat cache peta
     let stat = []; try { const P = proyekAktif(); const idx = (await (await fetch("peta/lapisan/index.json")).json()).filter((x) => !x.project || !P || x.project === P);
       stat = (await Promise.all(idx.map(async (x) => { try { return { id: x.id, nama: x.nama, warna: x.warna, catatan: x.catatan, dokumen: x.dokumen, label: x.label, geojson: await (await fetch(x.file)).json(), statis: true }; } catch { return null; } }))).filter(Boolean); } catch {}
@@ -7973,9 +7975,10 @@ async function petaView(v) {
       map.addSource(id, { type: "geojson", data: ly.geojson }); const on = tampil(id) ? "visible" : "none", c = ly.warna || "#00b7ff";
       map.addLayer({ id: id + "_f", type: "fill", source: id, filter: ["==", "$type", "Polygon"], layout: { visibility: on }, paint: { "fill-color": c, "fill-opacity": 0.15 } }, "trk");
       map.addLayer({ id: id + "_l", type: "line", source: id, filter: ["in", "$type", "Polygon", "LineString"], layout: { visibility: on }, paint: { "line-color": c, "line-width": 2 } }, "trk");
-      map.addLayer({ id: id + "_p", type: "circle", source: id, filter: ["==", "$type", "Point"], layout: { visibility: on }, paint: { "circle-radius": 4.5, "circle-color": c, "circle-stroke-color": "#111", "circle-stroke-width": 1 } }, "trk");
+      map.addLayer({ id: id + "_p", type: "circle", source: id, filter: ["==", "$type", "Point"], layout: { visibility: on }, paint: { "circle-radius": 4.5, "circle-color": ["coalesce", ["get", "warna"], c], "circle-stroke-color": "#111", "circle-stroke-width": 1 } }, "trk");
       // v.174: lapisan titik ber-"label" (mis. camp) → nama tampil di peta (field label di peta/lapisan/index.json: teks awalan/ikon)
-      if (ly.label) LBL[id] = (ly.geojson.features ?? []).filter((f) => f.geometry?.type === "Point" && f.properties?.nama).map((f) => label(f.geometry.coordinates, `${ly.label === true ? "" : ly.label + " "}${f.properties.nama}`, `background:${c};font-size:12px;border:1px solid #111`)); }
+      const lb = ly.label ?? ly.geojson?.label; // v.206: lapisan server boleh menyimpan label di geojson.label
+      if (lb) LBL[id] = (ly.geojson.features ?? []).filter((f) => f.geometry?.type === "Point" && f.properties?.nama).map((f) => label(f.geometry.coordinates, `${lb === true ? "" : lb + " "}${f.properties.nama}`, `background:${c};font-size:12px;border:1px solid #111`)); }
   };
   // Zoom ke lapisan: kumpulkan semua koordinat lalu fitBounds (titik tunggal → zoom 16)
   const zoomKe = (coords, pesan) => { const bb = new maplibregl.LngLatBounds(); const tiap = (c) => (typeof c[0] === "number" ? (Number.isFinite(c[0]) && bb.extend([c[0], c[1]])) : c.forEach(tiap)); tiap(coords);
@@ -8046,7 +8049,7 @@ async function petaView(v) {
       ket: `${sgpPesan ? `<span class="${/Gagal|Perlu|tidak bisa/.test(sgpPesan) ? "err" : ""}">${esc(sgpPesan)}</span><br>` : ""}Ketuk peta untuk melihat fungsi kawasan di titik itu. Rujukan awal; status resmi mengacu SK Menteri.${SGP?.statis ? ` Data tertanam di aplikasi (tampil offline): ${esc(SGP.sumber)}` : SGP ? ` Poligon sekitar IUP diambil dari SIGAP ${esc(fmtT(SGP.waktu))}.` : ""}`,
       aksi: `<div style="margin-top:3px"><a href="#" id="pmSgpR">↻ ambil terbaru dari SIGAP</a> · <a href="${esc(linkGambarSigap(bbSigap(), SIGAP_LAYANAN[sgprIdx]))}" target="_blank" rel="noopener">gambar area IUP</a> · <a href="${SIGAP_INTERAKTIF}" target="_blank" rel="noopener">buka SIGAP Interaktif</a></div>` });
     // Lapisan impor (file) milik proyek aktif
-    const gImp = LAY.map((ly) => baris("ly_" + ly.id, `${esc(ly.nama)} <span class="muted" style="font-size:11px">${ly.statis ? "data proyek" : ly.server ? "server" : "HP ini"}</span>`,
+    const gImp = LAY.map((ly) => baris("ly_" + ly.id, `${esc(ly.nama)} <span class="muted" style="font-size:11px">${ly.statis ? "data proyek" : ly.server ? "server" : "HP ini"}${ly.internal ? " · 🔒 internal TERRA" : ""}</span>`,
       { ikon: kotak(ly.warna || "#00b7ff"), op: opLy("ly_" + ly.id, 0.6), ket: (ly.catatan ? esc(ly.catatan) + "<br>" : "") + (ly.geojson?.features ? `${ly.geojson.features.length} fitur` : ""),
         aksi: (ly.dokumen?.length ? `<div>${ly.dokumen.map((d) => `📄 <a href="${esc(d.file)}" target="_blank" rel="noopener">${esc(d.nama)}</a>`).join(" · ")}</div>` : "") + (!ly.statis && (ly.server ? bisaTulis : true) ? `<div><a href="#" data-del="${ly.id}" data-srv="${ly.server ? 1 : 0}" style="color:#c00">hapus lapisan</a></div>` : "") })).join("")
       || `<div class="muted" style="padding:6px 2px">Belum ada lapisan untuk proyek ${esc(P)}. Pakai “Impor file” (SHP zip, KML/KMZ, GeoJSON, CSV) — langsung muncul di sini.</div>`;
