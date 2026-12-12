@@ -441,7 +441,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-12.190";
+const APP_VERSION = "2026-12-12.191";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -7606,7 +7606,9 @@ async function petaView(v) {
   // Label HTML (tanpa font dari server → tetap tampil offline)
   const label = (ll, teks, gaya) => { const el = document.createElement("div"); el.textContent = teks; el.style.cssText = `font:600 11px system-ui;color:#fff;background:rgba(0,0,0,.55);padding:0 4px;border-radius:4px;pointer-events:none;white-space:nowrap;${gaya}`; return new maplibregl.Marker({ element: el, anchor: "bottom-left", offset: [6, -4], opacityWhenCovered: "1" }).setLngLat(ll); };
   const pasangLabel = (k, on) => LBL[k].forEach((mk) => (on ? mk.addTo(map) : mk.remove()));
-  let L = [], LAY = [], DOKP = [], SGP = await khProyek(), sgpPesan = "", sgprGagal = false, sgprIdx = 0;
+  // v.191: kawasan hutan dimuat paralel — JANGAN await di sini: "style.load" bisa lewat sebelum handler terpasang → titik bor, citra drone, dll. tidak tergambar
+  const janjiSGP = khProyek().catch(() => null);
+  let L = [], LAY = [], DOKP = [], SGP = null, sgpPesan = "", sgprGagal = false, sgprIdx = 0;
   // v.181: kawasan hutan tampil otomatis (data tertanam, ringan & offline); setelah itu pilihan centang pengguna diingat
   if (!localStorage.getItem("khTampil181")) { setVis("sgp", true); localStorage.setItem("khTampil181", "1"); }
   // bbox IUP proyek aktif (+10 %) untuk kueri SIGAP; tanpa IUP → layar peta saat ini
@@ -8033,6 +8035,7 @@ async function petaView(v) {
     map.addLayer({ id: "ukur_l", type: "line", source: "ukur", filter: ["==", "$type", "LineString"], paint: { "line-color": ["coalesce", ["get", "warna"], "#ffd400"], "line-width": 3 } });
     map.addLayer({ id: "ukur_p", type: "circle", source: "ukur", filter: ["==", "$type", "Point"], paint: { "circle-radius": 5, "circle-color": "#fff", "circle-stroke-color": "#12251E", "circle-stroke-width": 2 } });
     // v.149: kawasan hutan SIGAP (di bawah garis IUP)
+    SGP = SGP ?? (await janjiSGP);
     map.addSource("sgp", { type: "geojson", data: SGP?.fc ?? { type: "FeatureCollection", features: [] } });
     map.addSource("sgpr", { type: "raster", tiles: [ubinSigap()], tileSize: 256, attribution: "Kawasan hutan: SIGAP Kementerian Kehutanan" });
     map.addLayer({ id: "sgpr", type: "raster", source: "sgpr", layout: { visibility: "none" }, paint: { "raster-opacity": 0.65, "raster-fade-duration": 0 } }, "iup-isi");
