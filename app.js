@@ -441,7 +441,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-12.186";
+const APP_VERSION = "2026-12-12.187";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -4147,7 +4147,14 @@ const GBR_OTO = {
   gbr_hutan: { judul: "PETA KAWASAN HUTAN TERHADAP BATAS IUP DAN TITIK BOR", tema: "hutan" },
   gbr_topografi: { judul: "PETA TOPOGRAFI", vis: { elev: true, kontur: true, hs: true } },
   gbr_morfologi: { judul: "PETA MORFOLOGI (KEMIRINGAN LERENG)", vis: { lereng: true, kontur: true, hs: false } } };
-async function petaOtomatisA3(k, LB, PJ) {
+// v.187: hasil peta otomatis disimpan sebentar agar peta yang sama dipakai di badan laporan dan di Lampiran Peta-peta (tanpa dirender dua kali)
+const _petaOtoCache = new Map();
+function petaOtomatisA3(k, LB, PJ) {
+  const kunci = `${k}|${PJ?.code || proyekAktif()}|${LB.map((x) => x.bhid + x.status).join(",")}`, ada = _petaOtoCache.get(kunci);
+  if (ada && Date.now() - ada.t < 10 * 60e3) return ada.p;
+  const p = petaOtomatisA3Buat(k, LB, PJ).catch(() => null); _petaOtoCache.set(kunci, { t: Date.now(), p }); return p;
+}
+async function petaOtomatisA3Buat(k, LB, PJ) {
   const c = GBR_OTO[k]; if (!c) return null;
   const P = PJ?.code || proyekAktif(), Wl0 = JSON.parse(localStorage.getItem("wilayah") || "[]").filter((w) => !w.project || w.project === P);
   const S0 = { ...PETA_A3_DEF, ...JSON.parse(localStorage.getItem("petaA3") || "{}") };
@@ -4385,7 +4392,10 @@ async function babAkhirLaporan({ PJ, st, LB, HR, mCum }) {
   try { const [c1, c2] = await Promise.all([bh.length ? sb.from("v_dh_collar").select("holeid,east,north,rl,depth,start_date,stop_date,coord_source").in("holeid", bh) : { data: [] },
     sel.length ? sb.from("v_sample_qc").select("sample_no,bhid,depth_from,depth_to,core_length,core_recovery,geozone_id,geolithcode_id_1").in("bhid", sel.map((x) => x.bhid)).order("bhid").order("depth_from").limit(5000) : { data: [] }]); col2 = c1.data ?? []; smp = c2.data ?? []; } catch {}
   const LD = await lampiranDokumen(st, LB).catch(() => ({ ddr: [], ba: [], bt: [] }));
-  const GU2 = await gambarURL(PJ).catch(() => ({})), GL = GBR.filter(([k]) => GU2[k]).map(([k, j]) => [GU2[k], `${j} (format A3)`]);
+  const GU2 = await gambarURL(PJ).catch(() => ({}));
+  // v.187: peta yang dibuat otomatis (belum diunggah) ikut dilampirkan di Lampiran Peta-peta, sama seperti peta unggahan
+  for (const [k] of GBR) if (!GU2[k] && GBR_OTO[k]) { const h = await petaOtomatisA3(k, LB, PJ).catch(() => null); if (h?.url) GU2[k] = h.url; }
+  const GL = GBR.filter(([k]) => GU2[k]).map(([k, j]) => [GU2[k], `${j} (format A3)`]);
   const huruf = "ABCDEFGHIJ"; let nl = 0; const judulL = (t) => `<h2 class="bab halbaru">LAMPIRAN ${huruf[nl++]}. ${esc(t)}</h2>`, C2 = Object.fromEntries(col2.map((c) => [c.holeid, c]));
   const lamp = (LA.length ? `${judulL(`SK IUP ${String(N.pemilik_iup).toUpperCase()}`)}${LA.map((u, i) => `<div style="break-inside:avoid;text-align:center"><img src="${esc(u)}" style="max-width:100%;max-height:230mm;border:1px solid #ccc"><p class="clp">Salinan SK IUP ${esc(N.pemilik_iup)}, halaman ${i + 1}</p></div>`).join("")}` : "")
     + (GL.length ? `${judulL("PETA-PETA")}${GL.map(([u, j]) => `<div style="break-inside:avoid;text-align:center"><img src="${esc(u)}" style="max-width:100%;border:1px solid #ccc"><p class="clp">${esc(j)}</p></div>`).join("")}` : "")
