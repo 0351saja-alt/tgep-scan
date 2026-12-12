@@ -43,7 +43,7 @@ function proyekAktif() {
   return tugasPj() || pj[0]?.code || null;
 }
 // Tabel/view berkolom project; data lama NULL ikut proyek induk.
-const T_PROYEK = new Set(["absensi_lapangan", "mapping_stasiun", "mapping_unggahan", "project_sow", "berita_acara", "core_photo", "ddr", "dokumen_final", "drill_event", "form_photo", "keu_rekap_file", "keu_transaksi", "kirim_preparasi", "marking", "p2h_check", "personil", "peta_layer", "rencana_lubang", "scan_job", "tindak_lanjut", "wilayah",
+const T_PROYEK = new Set(["absensi_lapangan", "upah_tarif", "bonus_aturan", "bonus_kegiatan", "v_kegiatan_progres", "mapping_stasiun", "mapping_unggahan", "project_sow", "berita_acara", "core_photo", "ddr", "dokumen_final", "drill_event", "form_photo", "keu_rekap_file", "keu_transaksi", "kirim_preparasi", "marking", "p2h_check", "personil", "peta_layer", "rencana_lubang", "scan_job", "tindak_lanjut", "wilayah",
   "fix_absensi", "fix_ddr", "v_absensi_crew", "v_absensi_lapangan_cek", "v_absensi_personil", "v_ddr_baris", "v_dokumen_perlu", "v_keu_transaksi", "v_kirim_preparasi", "v_personil_shift", "v_peta_lubang", "v_rilis_lubang", "v_survey_marking", "v_titik_belum_marking"]);
 // Tabel/view tanpa kolom project: dibatasi lewat Hole ID (kolom kunci), lalu rig bila Hole ID kosong.
 const T_LUBANG = { borehole: "bhid", client_release: "bhid", koordinat_log: "bhid", sample: "bhid", survey: "bhid", deleted_record: "bhid", drive_file: "bhid",
@@ -553,8 +553,8 @@ async function render() {
   if (proyekAktif()) sessionStorage.setItem("filterProyek", proyekAktif());
   cekSowMenu(); // v.185
   const R = me?.role, staff = ["geologist", "verifier", "admin"].includes(R), ver = ["verifier", "admin"].includes(R);
-  const navs = R === "admin_lapangan" ? [["keu", "Keuangan"], ["absl", "Absensi tim"], ["peta", "Peta"], ["dok", "Dokumen"]] : R === "client" ? [["dash", "Dashboard"], ["lapor", "📄 Laporan"], ["dbu", "📁 Database utama"], ["peta", "Peta"], ["ttdk", "✍️ Tanda tangan"]] : [["prog", "Progres bor"], ["ddr", "DDR"], ["foto", "Foto formulir"], ...(staff ? [["core", "Foto core"], ["sampel", "Kirim sample"], ["ba", "BA & BASTP"]] : []), ...(staff && adaSow("mapping") ? [["map", "🗺️ Mapping"]] : []),
-    ...(ver ? [["review", "Periksa scan"]] : []), ...(staff ? [["dbu", "📁 Database utama"], ["data", "Data & cek"], ["db", "Database"]] : []), ...(ver ? [["dash", "Dashboard"]] : []), ...(staff ? [["lapor", "📄 Laporan"]] : []), ...(ver ? [["rekap", "Rekap operator"]] : []), ["simpan", "Data tersimpan"], ["peta", "Peta"], ...(R === "admin" ? [["keu", "Keuangan"], ["absl", "Absensi tim"], ["users", "Pengguna"]] : []), ["dok", "Dokumen"], ["ttd", "TTD saya"]];
+  const navs = R === "admin_lapangan" ? [["keu", "Keuangan"], ["absl", "Absensi tim"], ["gaji", "💰 Rekap salary"], ["peta", "Peta"], ["dok", "Dokumen"]] : R === "client" ? [["dash", "Dashboard"], ["lapor", "📄 Laporan"], ["dbu", "📁 Database utama"], ["peta", "Peta"], ["ttdk", "✍️ Tanda tangan"]] : [["prog", "Progres bor"], ["ddr", "DDR"], ["foto", "Foto formulir"], ...(staff ? [["core", "Foto core"], ["sampel", "Kirim sample"], ["ba", "BA & BASTP"]] : []), ...(staff && adaSow("mapping") ? [["map", "🗺️ Mapping"]] : []),
+    ...(ver ? [["review", "Periksa scan"]] : []), ...(staff ? [["dbu", "📁 Database utama"], ["data", "Data & cek"], ["db", "Database"]] : []), ...(ver ? [["dash", "Dashboard"]] : []), ...(staff ? [["lapor", "📄 Laporan"]] : []), ...(ver ? [["rekap", "Rekap operator"]] : []), ["simpan", "Data tersimpan"], ["peta", "Peta"], ...(R === "admin" ? [["keu", "Keuangan"], ["absl", "Absensi tim"], ["gaji", "💰 Rekap salary"], ["users", "Pengguna"]] : []), ["dok", "Dokumen"], ["ttd", "TTD saya"]];
   if (!navs.some(([k]) => k === tab)) tab = navs[0][0];
   // Tombol 📖 Panduan di kepala aplikasi: membuka panduan sesuai peran akun ini (PDF di menu Dokumen juga)
   const PANDUAN = { driller: "driller", geologist: "geologist", verifier: "verifier", admin: "admin", client: "client", admin_lapangan: "admin_lapangan" };
@@ -598,6 +598,7 @@ async function render() {
   if (tab === "map") return isStaff() ? mappingView($("#v")) : null;
   if (tab === "keu") return isKeu() ? keuView($("#v")) : null;
   if (tab === "absl") return isKeu() ? abslView($("#v")) : null;
+  if (tab === "gaji") return isKeu() ? gajiView($("#v")) : null;
 }
 
 async function bukaLinkView(bucket, path) {
@@ -1399,7 +1400,7 @@ function modal(html) {
   document.body.appendChild(m); return m;
 }
 // ---------- Personil hadir per shift (dicatat saat Masuk / Keluar shift di Progres bor) ----------
-const JABATAN = ["WSG", "Driller", "Helper", "Mekanik", "Lainnya"];
+const JABATAN = ["WSG", "Driller", "Helper", "Mekanik", "Tim moving", "Lainnya"];
 const shiftDari = (d) => { const w = new Date(d.toLocaleString("en-US", { timeZone: TZ })), h = w.getHours();
   const t = new Date(w.getTime() - 6 * 36e5); const tgl = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
   return { tanggal: tgl, shift: h >= 6 && h < 18 ? "PAGI" : "MALAM" }; };
@@ -3022,7 +3023,7 @@ async function ddrView(v) {
   };
   // Crew DDR: driller (kolom DRILLER) + daftar assistant, minimal crewMin() orang. Diisi otomatis dari Masuk shift (Progres bor) bila ada.
   let crewDDR = [];
-  const JAB_CREW = ["Helper", "Mekanik", "Driller", "Lainnya"];
+  const JAB_CREW = ["Helper", "Mekanik", "Driller", "Tim moving", "Lainnya"];
   const crwRow = (x = {}) => { $("#crw").insertAdjacentHTML("beforeend", `<div class="row" data-cw style="align-items:center;margin-top:4px"><select style="flex:0 0 104px">${JAB_CREW.map((j) => `<option ${(x.jabatan || "Helper") === j ? "selected" : ""}>${j}</option>`).join("")}</select><input value="${esc(x.nama ?? "")}" list="dlCrew" placeholder="Nama crew" autocapitalize="words"><button class="sec" data-x style="flex:0;padding:8px 12px">✕</button></div>`);
     const r = $("#crw").lastElementChild; r.querySelector("[data-x]").onclick = () => { r.remove(); hitungCrew(); }; r.querySelector("input").oninput = hitungCrew; };
   const ambilCrew = () => [...$("#crw").querySelectorAll("[data-cw]")].map((r) => ({ jabatan: r.querySelector("select").value, nama: r.querySelector("input").value.trim().replace(/\s+/g, " ") })).filter((x) => x.nama);
@@ -9334,6 +9335,146 @@ async function abslView(v) {
     X.utils.book_append_sheet(wb, X.utils.json_to_sheet((A ?? []).flatMap((a) => (a.personil ?? []).map((p, i) => ({ Tanggal: a.tanggal, Shift: a.shift, Rig: a.rig, No: i + 1, Nama: p.nama, Jabatan: p.jabatan,
       "Foto berangkat": a.foto_berangkat_at ? fmtT(a.foto_berangkat_at) : "", "Foto pulang": a.foto_pulang_at ? fmtT(a.foto_pulang_at) : "" })))), "Absensi admin");
     X.writeFile(wb, `Absensi_Tim_Lapangan_${proj}_${dari}_sd_${sampai}.xlsx`); };
+}
+
+// ---------- Rekap salary harian untuk HR (admin lapangan & admin): hari kerja dari absensi + upah per jabatan + bonus per proyek (SQL v95) ----------
+// Bonus diatur per proyek di tabel bonus_aturan (mis. DSN: bonus tim moving per pindah titik). Tidak ada aturan proyek yang ditulis di kode.
+async function gajiView(v) {
+  const proj = proyekKeu(), pj = daftarProyek().find((p) => p.code === proj), t = todayWIB();
+  const st = JSON.parse(sessionStorage.getItem("gajiSt") || "null") ?? { dari: awalBulan(), sampai: t, dasar: "SEMUA" };
+  const td = "padding:4px 6px", kanan = `${td};text-align:right`, rp0 = (n) => (n == null ? "" : fmtRp(n));
+  v.innerHTML = `<div class="card"><h2>💰 Rekap salary harian</h2><p class="muted">Data untuk HR: hari kerja tiap kru dari <b>Absensi tim</b> (foto berangkat/pulang), crew <b>DDR</b> dan <b>Masuk/Keluar shift</b> di Progres bor, dikalikan upah harian per jabatan, ditambah bonus yang berlaku di proyek ini. Hanya terlihat oleh admin lapangan dan admin kantor.</p>
+    <div class="row" style="flex-wrap:wrap;align-items:flex-end">${pilihProyekKeu("gp")}<div><label>Dari</label><input id="gD" type="date" value="${st.dari}"></div><div><label>Sampai</label><input id="gS" type="date" value="${st.sampai}"></div>
+      <div><label>Hari kerja dihitung dari</label><select id="gB"><option value="SEMUA" ${st.dasar === "SEMUA" ? "selected" : ""}>Semua sumber (absensi admin / DDR / progres)</option><option value="COCOK" ${st.dasar === "COCOK" ? "selected" : ""}>Hanya yang cocok (absensi admin + DDR/progres)</option></select></div>
+      <button id="gGo" style="flex:0">Tampilkan</button><button class="sec" id="gXl" style="flex:0;white-space:nowrap">⬇ Excel untuk HR</button></div>
+    <div id="gO" style="margin-top:8px">Memuat…</div></div>
+    <div class="card" id="gK"></div><div class="card" id="gT"></div><div class="card" id="gA"></div>`;
+  if (!online()) return ($("#gO").innerHTML = `<p class="muted">Rekap salary perlu sinyal internet.</p>`);
+  $("#gGo").onclick = () => { sessionStorage.setItem("gajiSt", JSON.stringify({ dari: $("#gD").value, sampai: $("#gS").value, dasar: $("#gB").value })); gajiView(v); };
+  const [rC, rT, rA, rK, rE] = await Promise.all([
+    sb.from("v_absensi_lapangan_cek").select("tanggal,shift,rig,nama,jabatan,status,di_absensi_admin,di_ddr,di_progres").eq("project", proj).gte("tanggal", st.dari).lte("tanggal", st.sampai).order("tanggal").limit(20000),
+    sb.from("upah_tarif").select("*").eq("project", proj), sb.from("bonus_aturan").select("*").eq("project", proj).order("kode"),
+    sb.from("bonus_kegiatan").select("*").eq("project", proj).gte("tanggal", st.dari).lte("tanggal", st.sampai).order("tanggal"),
+    sb.from("v_kegiatan_progres").select("id,tanggal,shift,rig,event_type,bhid,note,captured_at,personil").eq("project", proj).gte("tanggal", st.dari).lte("tanggal", st.sampai).order("captured_at")]);
+  const galat = [rC, rT, rA, rK, rE].find((r) => r.error)?.error;
+  if (galat) return ($("#gO").innerHTML = /upah_tarif|bonus_|v_kegiatan_progres|does not exist|schema cache/i.test(galat.message) ? `<p class="err">Tabel rekap salary belum dipasang. Minta admin menjalankan <b>supabase/v95_rekap_salary.sql</b> di Supabase SQL Editor.</p><p class="muted">${esc(galat.message)}</p>` : `<p class="err">${esc(galat.message)}</p>`);
+  const C = rC.data ?? [], T = rT.data ?? [], A = rA.data ?? [], K = rK.data ?? [], E = rE.data ?? [];
+  const Aid = Object.fromEntries(A.map((a) => [a.id, a])), Aaktif = A.filter((a) => a.aktif);
+  // --- hari kerja per orang ---
+  const P = {};
+  for (const r of C) { const k = kunciNama(r.nama); if (!k) continue; const o = (P[k] ??= { kunci: k, nama: r.nama, jab: {}, rig: new Set(), hari: {} });
+    o.jab[r.jabatan ?? ""] = (o.jab[r.jabatan ?? ""] ?? 0) + 1; o.rig.add(r.rig);
+    const h = (o.hari[r.tanggal] ??= { hadir: false, cek: false, shift: new Set(), rig: new Set(), status: new Set() });
+    const ok = r.status === "COCOK", ada = r.di_absensi_admin || r.di_ddr || r.di_progres;
+    if (st.dasar === "COCOK" ? ok : ada) { h.hadir = true; h.shift.add(r.shift); h.rig.add(r.rig); }
+    if (!ok) h.cek = true; h.status.add(r.status); }
+  const top = (m) => Object.entries(m).sort((a, b) => b[1] - a[1])[0]?.[0] ?? "";
+  const tarifJab = Object.fromEntries(T.filter((x) => !x.nama).map((x) => [x.jabatan, x])), tarifOrg = Object.fromEntries(T.filter((x) => x.nama).map((x) => [kunciNama(x.nama), x]));
+  const tanggal = []; for (let d = new Date(st.dari + "T00:00:00Z"); d <= new Date(st.sampai + "T00:00:00Z") && tanggal.length < 62; d = new Date(d.getTime() + 864e5)) tanggal.push(d.toISOString().slice(0, 10));
+  // kegiatan bonus per orang
+  const kegOrg = {}; for (const k of K) { const a = Aid[k.aturan_id]; if (!a?.aktif || a.dasar !== "KEGIATAN") continue;
+    for (const p of k.personil ?? []) { const n = kunciNama(p.nama); if (!n) continue; ((kegOrg[n] ??= {})[a.id] ??= { jml: 0, tgl: {} }); kegOrg[n][a.id].jml += +k.jumlah || 1; kegOrg[n][a.id].tgl[k.tanggal] = (kegOrg[n][a.id].tgl[k.tanggal] ?? 0) + (+k.jumlah || 1);
+      if (!P[n]) P[n] = { kunci: n, nama: p.nama, jab: { [p.jabatan ?? ""]: 1 }, rig: new Set(k.rig ? [k.rig] : []), hari: {} }; } }
+  const orang = Object.values(P).map((o) => { const jabatan = top(o.jab), hadir = Object.entries(o.hari).filter(([, h]) => h.hadir).map(([d]) => d).sort(), cek = Object.entries(o.hari).filter(([, h]) => h.cek).length;
+    const tr = tarifOrg[o.kunci] ?? tarifJab[jabatan], upah = tr?.upah_harian ?? null, khusus = !!tarifOrg[o.kunci];
+    const bonus = Aaktif.map((a) => { if (a.dasar === "HARI_HADIR") { const berhak = !(a.jabatan ?? []).length || a.jabatan.includes(jabatan); return { a, jml: berhak ? hadir.length : 0, rp: berhak && a.nilai != null ? hadir.length * a.nilai : null }; }
+      const g = kegOrg[o.kunci]?.[a.id]; return { a, jml: g?.jml ?? 0, tgl: g?.tgl ?? {}, rp: g && a.nilai != null ? g.jml * a.nilai : null }; });
+    const upahTot = upah == null ? null : hadir.length * upah, bonusTot = bonus.reduce((s, b) => s + (b.rp ?? 0), 0);
+    return { ...o, jabatan, hadir, cek, upah, khusus, upahTot, bonus, bonusTot, total: (upahTot ?? 0) + bonusTot, kosong: (upah == null && hadir.length > 0) || bonus.some((b) => b.jml && b.a.nilai == null) }; })
+    .sort((a, b) => JABATAN.indexOf(a.jabatan) - JABATAN.indexOf(b.jabatan) || a.nama.localeCompare(b.nama));
+  const jabAda = [...new Set([...orang.map((o) => o.jabatan), ...T.filter((x) => !x.nama).map((x) => x.jabatan)])].filter((j) => j !== "").sort((a, b) => JABATAN.indexOf(a) - JABATAN.indexOf(b));
+  const jabKosong = jabAda.filter((j) => tarifJab[j]?.upah_harian == null && orang.some((o) => o.jabatan === j && !o.khusus)), bonKosong = Aaktif.filter((a) => a.nilai == null);
+  const sumU = orang.reduce((s, o) => s + (o.upahTot ?? 0), 0), sumB = orang.reduce((s, o) => s + o.bonusTot, 0);
+  // --- ringkasan & tabel ---
+  $("#gO").innerHTML = `<p><b>${esc(pj?.nama ?? proj)}</b> · ${orang.length} orang · ${tanggal.length} hari · upah ${fmtRp(sumU)} · bonus ${fmtRp(sumB)} · <b>total ${fmtRp(sumU + sumB)}</b></p>
+    ${jabKosong.length || bonKosong.length ? `<div class="card" style="background:#FBE6D0;margin:6px 0"><b>Angka belum diisi</b> — total di bawah belum final.${jabKosong.length ? `<br>Upah harian jabatan: ${jabKosong.map(esc).join(", ")} (isi di kartu <b>Upah harian</b>).` : ""}${bonKosong.length ? `<br>Nilai bonus: ${bonKosong.map((a) => esc(a.nama)).join(", ")} (isi di kartu <b>Bonus proyek</b>).` : ""}</div>` : ""}
+    ${orang.some((o) => o.cek) ? `<p style="color:#B26B00;margin:6px 0">Kolom <b>Perlu cek</b> = hari yang namanya tidak cocok antara absensi admin, DDR dan progres bor. Periksa di menu <b>Absensi tim → Uji silang</b> sebelum dibayar.</p>` : ""}
+    <div class="tw"><table><tr><th>Nama</th><th>Jabatan</th><th>Rig</th><th>Hari kerja</th><th>Perlu cek</th><th>Upah/hari</th><th>Upah</th>${Aaktif.map((a) => `<th>${esc(a.nama)}</th>`).join("")}<th>Total</th>${tanggal.map((d) => `<th>${d.slice(8)}</th>`).join("")}</tr>
+    ${orang.map((o) => `<tr><td style="${td};white-space:nowrap"><b>${esc(o.nama)}</b></td><td style="${td}">${esc(o.jabatan)}</td><td style="${td}">${esc([...o.rig].join(", "))}</td><td style="${kanan}"><b>${o.hadir.length}</b></td><td style="${kanan};${o.cek ? "color:#B26B00" : ""}">${o.cek || ""}</td>
+      <td style="${kanan}">${o.upah == null ? `<span style="color:#B26B00">belum diisi</span>` : fmtRp(o.upah) + (o.khusus ? " *" : "")}</td><td style="${kanan}">${rp0(o.upahTot)}</td>
+      ${o.bonus.map((b) => `<td style="${kanan}">${b.jml ? `${b.rp == null ? `<span style="color:#B26B00">${b.jml}× (nilai belum diisi)</span>` : fmtRp(b.rp)}<br><span class="muted">${b.jml}${b.a.dasar === "HARI_HADIR" ? " hari" : "×"}</span>` : ""}</td>`).join("")}
+      <td style="${kanan}"><b>${fmtRp(o.total)}</b>${o.kosong ? `<span style="color:#B26B00"> +?</span>` : ""}</td>
+      ${tanggal.map((d) => { const h = o.hari[d], bk = o.bonus.some((b) => b.tgl?.[d]); return `<td style="padding:4px 3px;text-align:center;${h?.cek ? "background:#FFF1D6" : ""}" title="${h ? esc([...h.status].join(", ")) : ""}">${h?.hadir ? [...h.shift].map((s) => (s === "PAGI" ? "P" : "M")).join("") : h ? "?" : ""}${bk ? "★" : ""}</td>`; }).join("")}</tr>`).join("")
+      || `<tr><td colspan="9" class="muted" style="padding:6px">Belum ada absensi pada periode ini.</td></tr>`}</table></div>
+    <p class="muted">P = shift pagi, M = shift malam, ? = nama tercatat tapi belum dihitung (dasar “hanya yang cocok”), ★ = ikut kegiatan bonus, latar kuning = perlu cek, * = tarif khusus orang. Satu tanggal dihitung satu hari kerja walau dua shift.${tanggal.length >= 62 ? " Grid harian dibatasi 62 hari." : ""}</p>`;
+  // --- upah harian ---
+  const gK = $("#gK");
+  gK.innerHTML = `<h3>Upah harian</h3><p class="muted">Isi upah per hari untuk tiap jabatan di proyek ini. Bila seseorang dibayar berbeda dari jabatannya, tambahkan tarif khusus orang. Kosongkan bila belum diketahui.</p>
+    <table><tr><th>Jabatan</th><th>Upah/hari (Rp)</th><th>Catatan</th></tr>${[...new Set([...jabAda, ...JABATAN.filter((j) => j !== "Lainnya")])].map((j) => `<tr data-j="${esc(j)}"><td style="${td}">${esc(j)}</td><td style="${td}"><input type="number" min="0" step="1000" value="${tarifJab[j]?.upah_harian ?? ""}" style="width:130px"></td><td style="${td}"><input value="${esc(tarifJab[j]?.catatan ?? "")}"></td></tr>`).join("")}</table>
+    <h4 style="margin:10px 0 4px">Tarif khusus orang</h4><table id="gKo"><tr><th>Nama</th><th>Upah/hari (Rp)</th><th>Catatan</th><th></th></tr>${T.filter((x) => x.nama).map((x) => `<tr data-n="${esc(x.nama)}"><td style="${td}">${esc(x.nama)}</td><td style="${td}"><input type="number" min="0" step="1000" value="${x.upah_harian ?? ""}" style="width:130px"></td><td style="${td}"><input value="${esc(x.catatan ?? "")}"></td><td><button class="sec" data-hapus style="width:auto">Hapus</button></td></tr>`).join("")}</table>
+    <div class="row" style="flex-wrap:wrap;align-items:flex-end;margin-top:6px"><div><label>Tambah tarif khusus</label><select id="gKn"><option value="">— pilih nama —</option>${orang.filter((o) => !o.khusus).map((o) => `<option>${esc(o.nama)}</option>`).join("")}</select></div><button class="sec" id="gKa" style="flex:0;white-space:nowrap">+ Tambah</button></div>
+    <div class="row" style="margin-top:8px"><button id="gKs">Simpan upah</button></div><div id="gKe" class="err"></div>`;
+  $("#gKa").onclick = () => { const n = $("#gKn").value; if (!n) return; $("#gKo").insertAdjacentHTML("beforeend", `<tr data-n="${esc(kunciNama(n))}"><td style="${td}">${esc(kunciNama(n))}</td><td style="${td}"><input type="number" min="0" step="1000" style="width:130px"></td><td style="${td}"><input></td><td><button class="sec" data-hapus style="width:auto">Hapus</button></td></tr>`); $("#gKn").selectedOptions[0].remove(); };
+  gK.onclick = async (e) => { const b = e.target.closest("[data-hapus]"); if (!b) return; const n = b.closest("tr").dataset.n;
+    if (T.some((x) => x.nama === n)) { const { error } = await sb.from("upah_tarif").delete().eq("project", proj).eq("jabatan", "").eq("nama", n); if (error) return alert(error.message); }
+    b.closest("tr").remove(); };
+  $("#gKs").onclick = async () => { const num = (x) => (x.value === "" ? null : Number(x.value)), rows = [];
+    gK.querySelectorAll("tr[data-j]").forEach((tr) => { const [u, c] = tr.querySelectorAll("input"); if (u.value !== "" || c.value || tarifJab[tr.dataset.j]) rows.push({ project: proj, jabatan: tr.dataset.j, nama: "", upah_harian: num(u), catatan: c.value || null, updated_at: new Date().toISOString() }); });
+    gK.querySelectorAll("tr[data-n]").forEach((tr) => { const [u, c] = tr.querySelectorAll("input"); rows.push({ project: proj, jabatan: "", nama: tr.dataset.n, upah_harian: num(u), catatan: c.value || null, updated_at: new Date().toISOString() }); });
+    if (!rows.length) return; const { error } = await sb.from("upah_tarif").upsert(rows, { onConflict: "project,jabatan,nama" }); if (error) return ($("#gKe").textContent = error.message); toast("Upah tersimpan"); gajiView(v); };
+  // --- bonus proyek ---
+  const JENIS_EV = { PINDAH_TITIK: "Pindah titik", MULAI_BOR: "Mulai bor", SELESAI_BOR: "Selesai bor", PERBAIKAN: "Perbaikan", STANDBY: "Standby", GANTI_MATA_BOR: "Ganti mata bor", LAINNYA: "Lainnya" };
+  const gT = $("#gT"), barisA = (a) => `<tr data-a="${a?.id ?? ""}"><td style="${td}"><input data-f="nama" value="${esc(a?.nama ?? "")}" placeholder="mis. Bonus tim moving"></td>
+      <td style="${td}"><select data-f="dasar"><option value="KEGIATAN" ${a?.dasar !== "HARI_HADIR" ? "selected" : ""}>per kegiatan</option><option value="HARI_HADIR" ${a?.dasar === "HARI_HADIR" ? "selected" : ""}>per hari hadir</option></select></td>
+      <td style="${td}"><input data-f="nilai" type="number" min="0" step="1000" value="${a?.nilai ?? ""}" style="width:120px"></td>
+      <td style="${td}"><select data-f="kegiatan_event"><option value="">—</option>${Object.entries(JENIS_EV).map(([k, n]) => `<option value="${k}" ${a?.kegiatan_event === k ? "selected" : ""}>${n}</option>`).join("")}</select></td>
+      <td style="${td}"><input data-f="jabatan" value="${esc((a?.jabatan ?? []).join(", "))}" placeholder="kosong = semua" style="width:130px"></td>
+      <td style="${td};text-align:center"><input data-f="aktif" type="checkbox" ${a?.aktif !== false ? "checked" : ""} style="width:auto"></td><td style="${td}"><input data-f="catatan" value="${esc(a?.catatan ?? "")}"></td></tr>`;
+  gT.innerHTML = `<h3>Bonus proyek ${esc(pj?.nama ?? proj)}</h3><p class="muted">Bonus berlaku per proyek. <b>Per kegiatan</b>: dibayar tiap kegiatan yang dicatat di kartu di bawah (mis. tiap rig dipindah manual ke titik baru), per orang yang ikut. <b>Per hari hadir</b>: dibayar tiap hari kerja untuk jabatan yang disebut (kosong = semua). Kolom <b>Saran dari</b> mengambil tanggal kegiatan dari Progres bor.</p>
+    <div class="tw"><table id="gTt"><tr><th>Nama bonus</th><th>Dasar</th><th>Nilai (Rp)</th><th>Saran dari</th><th>Jabatan</th><th>Aktif</th><th>Catatan</th></tr>${A.map(barisA).join("")}</table></div>
+    <div class="row" style="margin-top:8px"><button class="sec" id="gTa" style="flex:0;white-space:nowrap">+ Tambah bonus</button><button id="gTs">Simpan bonus</button></div><div id="gTe" class="err"></div>`;
+  $("#gTa").onclick = () => $("#gTt").insertAdjacentHTML("beforeend", barisA(null));
+  $("#gTs").onclick = async () => { const rows = [];
+    for (const tr of gT.querySelectorAll("tr[data-a]")) { const f = (k) => tr.querySelector(`[data-f="${k}"]`), nama = f("nama").value.trim(); if (!nama) continue;
+      const lama = Aid[tr.dataset.a], kode = lama?.kode ?? (nama.toUpperCase().replace(/[^A-Z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 30) || "BONUS") + "_" + Date.now().toString(36).slice(-4).toUpperCase();
+      rows.push({ id: lama?.id ?? crypto.randomUUID(), project: proj, kode, nama, dasar: f("dasar").value, nilai: f("nilai").value === "" ? null : Number(f("nilai").value), kegiatan_event: f("kegiatan_event").value || null,
+        jabatan: f("jabatan").value.split(",").map((s) => s.trim()).filter(Boolean), aktif: f("aktif").checked, catatan: f("catatan").value || null, updated_at: new Date().toISOString() }); }
+    if (!rows.length) return; const { error } = await sb.from("bonus_aturan").upsert(rows, { onConflict: "project,kode" }); if (error) return ($("#gTe").textContent = error.message); toast("Bonus tersimpan"); gajiView(v); };
+  // --- catatan kegiatan bonus ---
+  const AK = Aaktif.filter((a) => a.dasar === "KEGIATAN"), gA = $("#gA");
+  if (!AK.length) { gA.innerHTML = `<h3>Kegiatan bonus</h3><p class="muted">Belum ada bonus <b>per kegiatan</b> yang aktif di proyek ini.</p>`; }
+  else {
+    const sudah = new Set(K.map((k) => k.event_id).filter(Boolean)), rigs = pj?.rigs?.length ? pj.rigs : [...new Set(C.map((r) => r.rig))];
+    const saran = AK.flatMap((a) => (a.kegiatan_event ? E.filter((e) => e.event_type === a.kegiatan_event && !sudah.has(e.id)).map((e) => ({ a, e })) : []));
+    gA.innerHTML = `<h3>Kegiatan bonus</h3><p class="muted">Catat siapa saja yang ikut tiap kegiatan bonus. Nama yang dicentang mendapat bonus sebesar nilai × jumlah kegiatan.</p>
+      ${saran.length ? `<div style="background:#EEF5F0;border-radius:10px;padding:8px;margin:6px 0"><b>Saran dari Progres bor</b> (belum dicatat):${saran.map(({ a, e }, i) => `<div class="row" style="align-items:center;margin-top:4px"><span style="flex:1">${esc(e.tanggal)} · ${esc(e.rig ?? "")} · ${esc(JENIS_EV[e.event_type] ?? e.event_type)}${e.bhid ? " ke " + esc(e.bhid) : ""} · ${fmtT(e.captured_at)}${e.note ? ` <span class="muted">${esc(e.note)}</span>` : ""}</span><button class="sec" data-saran="${i}" style="flex:0;white-space:nowrap">Catat ${esc(a.nama)}</button></div>`).join("")}</div>` : ""}
+      <div class="row" style="flex-wrap:wrap;align-items:flex-end"><div><label>Bonus</label><select id="gAa">${AK.map((a) => `<option value="${a.id}">${esc(a.nama)}</option>`).join("")}</select></div><div><label>Tanggal</label><input id="gAt" type="date" value="${t}"></div>
+        <div><label>Rig</label><select id="gAr"><option value="">—</option>${rigs.map((r) => `<option>${esc(r)}</option>`).join("")}</select></div><div><label>Jumlah kegiatan</label><input id="gAj" type="number" min="1" step="1" value="1" style="width:80px"></div>
+        <div style="flex:1;min-width:160px"><label>Keterangan</label><input id="gAk" placeholder="mis. PH03 → PH07"></div></div>
+      <label style="margin-top:6px">Tim yang ikut</label><div id="gAn" style="display:flex;flex-wrap:wrap;gap:4px 14px"></div>
+      <input id="gAx" placeholder="Nama lain (pisahkan dengan koma)" style="margin-top:4px"><input type="hidden" id="gAe">
+      <div class="row" style="margin-top:8px"><button id="gAs">Simpan kegiatan</button></div><div id="gAE" class="err"></div>
+      <div class="tw" style="margin-top:10px"><table><tr><th>Tanggal</th><th>Bonus</th><th>Rig</th><th>Keterangan</th><th>Jumlah</th><th>Tim</th><th></th></tr>${K.slice().reverse().map((k) => `<tr><td style="${td}">${esc(k.tanggal)}</td><td style="${td}">${esc(Aid[k.aturan_id]?.nama ?? "")}</td><td style="${td}">${esc(k.rig ?? "")}</td><td style="${td}">${esc(k.keterangan ?? "")}</td><td style="${kanan}">${k.jumlah}</td><td style="${td}">${(k.personil ?? []).map((p) => esc(p.nama)).join(", ")}</td><td><button class="sec" data-hk="${k.id}" style="width:auto">Hapus</button></td></tr>`).join("") || `<tr><td colspan="7" class="muted" style="${td}">Belum ada kegiatan bonus pada periode ini.</td></tr>`}</table></div>`;
+    const calon = () => { const d = $("#gAt").value, rg = $("#gAr").value, M = new Map();
+      for (const r of C) if (r.tanggal === d && (!rg || r.rig === rg)) M.set(kunciNama(r.nama), { nama: r.nama, jabatan: r.jabatan ?? "" });
+      for (const p of resmiDi(rg)) if (p.project === proj && !M.has(kunciNama(p.nama))) M.set(kunciNama(p.nama), { nama: p.nama, jabatan: p.jabatan ?? "", luar: true });
+      const L = [...M.values()].sort((a, b) => (a.luar ? 1 : 0) - (b.luar ? 1 : 0) || JABATAN.indexOf(a.jabatan) - JABATAN.indexOf(b.jabatan) || a.nama.localeCompare(b.nama));
+      $("#gAn").innerHTML = L.map((p) => `<label style="display:flex;gap:4px;align-items:center;margin:0;font-weight:400"><input type="checkbox" data-nm="${esc(p.nama)}" data-jb="${esc(p.jabatan)}" style="width:auto"> ${esc(p.nama)} <span class="muted">${esc(p.jabatan)}${p.luar ? " · tidak di absensi" : ""}</span></label>`).join("") || `<span class="muted">Tidak ada nama di absensi tanggal/rig ini — ketik di kolom nama lain.</span>`; };
+    $("#gAt").onchange = calon; $("#gAr").onchange = calon; calon();
+    gA.querySelectorAll("[data-saran]").forEach((b) => (b.onclick = () => { const { a, e } = saran[+b.dataset.saran]; $("#gAa").value = a.id; $("#gAt").value = e.tanggal; $("#gAr").value = e.rig ?? ""; $("#gAe").value = e.id;
+      $("#gAk").value = `${JENIS_EV[e.event_type] ?? e.event_type}${e.bhid ? " ke " + e.bhid : ""}`; calon();
+      const ikut = new Set((e.personil ?? []).map((p) => kunciNama(p.nama))); $("#gAn").querySelectorAll("input").forEach((c) => (c.checked = ikut.has(kunciNama(c.dataset.nm)))); $("#gAs").scrollIntoView({ block: "center" }); }));
+    $("#gAs").onclick = async () => { const L = [...$("#gAn").querySelectorAll("input:checked")].map((c) => ({ nama: c.dataset.nm, jabatan: c.dataset.jb }));
+      for (const n of $("#gAx").value.split(",").map((s) => s.trim()).filter(Boolean)) if (!L.some((p) => kunciNama(p.nama) === kunciNama(n))) L.push({ nama: n, jabatan: "" });
+      if (!L.length) return ($("#gAE").textContent = "Centang atau ketik minimal satu nama.");
+      const { error } = await sb.from("bonus_kegiatan").insert({ client_uuid: crypto.randomUUID(), project: proj, aturan_id: $("#gAa").value, tanggal: $("#gAt").value, rig: $("#gAr").value || null, keterangan: $("#gAk").value || null,
+        jumlah: Math.max(1, Number($("#gAj").value) || 1), personil: L, event_id: $("#gAe").value || null });
+      if (error) return ($("#gAE").textContent = error.message); toast("Kegiatan bonus tersimpan"); gajiView(v); };
+    gA.querySelectorAll("[data-hk]").forEach((b) => (b.onclick = async () => { if (!confirm("Hapus catatan kegiatan bonus ini?")) return; const { error } = await sb.from("bonus_kegiatan").delete().eq("id", b.dataset.hk); if (error) return alert(error.message); gajiView(v); }));
+  }
+  // --- Excel untuk HR ---
+  $("#gXl").onclick = async () => { try { const X = await import("./vendor/xlsx.js"), wb = X.utils.book_new();
+    const add = (data, nm) => X.utils.book_append_sheet(wb, data.length ? X.utils.json_to_sheet(data) : X.utils.aoa_to_sheet([["(kosong)"]]), nm);
+    add(orang.map((o) => Object.fromEntries([["Nama", o.nama], ["Jabatan", o.jabatan], ["Rig", [...o.rig].join(", ")], ["Hari kerja", o.hadir.length], ["Hari perlu cek", o.cek], ["Upah/hari", o.upah ?? "BELUM DIISI"], ["Tarif khusus", o.khusus ? "Ya" : ""], ["Upah", o.upahTot ?? ""],
+      ...o.bonus.flatMap((b) => [[`${b.a.nama} (jumlah)`, b.jml], [`${b.a.nama} (Rp)`, b.jml ? b.rp ?? "NILAI BELUM DIISI" : 0]]), ["Total bonus", o.bonusTot], ["TOTAL", o.total], ["Lengkap", o.kosong ? "BELUM — ada angka kosong" : "Ya"]])), "Rekap salary");
+    add(orang.flatMap((o) => Object.entries(o.hari).sort().map(([d, h]) => Object.fromEntries([["Tanggal", d], ["Nama", o.nama], ["Jabatan", o.jabatan], ["Rig", [...h.rig].join(", ")], ["Shift", [...h.shift].join(", ")], ["Dihitung", h.hadir ? "Ya" : "Tidak"], ["Status absensi", [...h.status].join(", ")],
+      ["Upah", h.hadir ? o.upah ?? "" : 0], ...o.bonus.map((b) => [b.a.nama, b.a.dasar === "HARI_HADIR" ? (h.hadir && b.jml ? b.a.nilai ?? "" : 0) : (b.tgl?.[d] ? (b.a.nilai == null ? `${b.tgl[d]}× (nilai kosong)` : b.tgl[d] * b.a.nilai) : 0)])]))), "Harian");
+    add(orang.map((o) => Object.fromEntries([["Nama", o.nama], ["Jabatan", o.jabatan], ...tanggal.map((d) => [d, o.hari[d]?.hadir ? [...o.hari[d].shift].map((s) => (s === "PAGI" ? "P" : "M")).join("") : ""]), ["Hari kerja", o.hadir.length]])), "Kehadiran");
+    add(K.map((k) => ({ Tanggal: k.tanggal, Bonus: Aid[k.aturan_id]?.nama ?? "", Rig: k.rig ?? "", Keterangan: k.keterangan ?? "", Jumlah: k.jumlah, Tim: (k.personil ?? []).map((p) => p.nama).join(", "), "Nilai/orang": Aid[k.aturan_id]?.nilai ?? "" })), "Kegiatan bonus");
+    add([{ Keterangan: `${pj?.nama ?? proj} · periode ${st.dari} s.d. ${st.sampai}` }, { Keterangan: st.dasar === "COCOK" ? "Hari kerja = nama tercatat di absensi admin DAN di DDR/progres bor." : "Hari kerja = nama tercatat di absensi admin, DDR, atau Masuk/Keluar shift progres bor." },
+      { Keterangan: "Satu tanggal = satu hari kerja walau dua shift. Shift malam dihitung ke tanggal mulai shift." }, ...jabKosong.map((j) => ({ Keterangan: `BELUM DIISI: upah harian ${j}` })), ...bonKosong.map((a) => ({ Keterangan: `BELUM DIISI: nilai ${a.nama}` })),
+      { Keterangan: `Diunduh ${new Date().toLocaleString("id-ID")} oleh ${me?.full_name ?? ""}` }], "Catatan");
+    X.writeFile(wb, `Rekap_Salary_${proj}_${st.dari}_sd_${st.sampai}.xlsx`); } catch (e) { alert(e.message); } };
 }
 
 // ---------- Pengiriman sample (dari data logging bor) ----------
