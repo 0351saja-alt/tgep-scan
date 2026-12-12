@@ -3710,6 +3710,7 @@ const NASKAH = [
   ["ket_foto", "4. Keterangan dokumentasi pekerjaan", "Dokumentasi diambil dari foto aplikasi yang bertanda waktu dan koordinat GPS. Foto kegiatan dipilih yang memperlihatkan penerapan K3 di lapangan: pemakaian helm, rompi reflektif, sarung tangan dan sepatu bot."],
   ["mob_report", "Deliverable: mobilization report", "[lengkapi]", 1],
   ["kriteria", "6. Kriteria penerimaan pekerjaan (status terisi otomatis)", "Seluruh titik selesai dibor beserta kelengkapan datanya (DDR, Form Logging, foto core box, conto dan database).\nKedalaman aktual terverifikasi (BA stop bor ditandatangani).\nSeluruh core dan sampel diserahkan.\nData pemboran dan dokumentasi lengkap.\nFinal report diterima dan disetujui perusahaan."],
+  ["geo_foto", "5.2 Pengamatan foto core (opsional; paragraf tambahan untuk sintesis geologi — awali dengan (observasi), (interpretasi) atau (dugaan))", ""],
   ["penutup", "BAB VI Penutup", "Demikian laporan kegiatan pemboran eksplorasi ini disusun berdasarkan data yang tercatat di database sampai tanggal laporan. Hasil analisis kadar dari laboratorium akan dilaporkan terpisah dan menjadi dasar penilaian prospek serta pemodelan sumber daya. Atas perhatian dan kerja sama semua pihak kami sampaikan terima kasih."],
 ];
 const naskahIsi = (PJ) => Object.fromEntries(NASKAH.map(([k, , d]) => [k, (PJ?.laporan ?? {})[k] ?? d]));
@@ -5711,11 +5712,12 @@ async function sintesisGeologi({ LB, prof, A, PJ, selesai }) {
   const isi = [p1, p2, p3, p4, p5].flat().join(" ") + tabPos;
   const html = `<style>.tagS{color:#5b6b63;font-size:.92em}</style>
     <h3>Rangkuman data logging geologi</h3>${p1.map((x) => `<p class="nar">${x}</p>`).join("")}
+    ${String(N.geo_foto ?? "").trim() ? `<h3>Pengamatan foto core</h3>${String(N.geo_foto).split(/\n+/).filter((x) => x.trim()).map((x) => `<p class="nar">${esc(x).replace(/^\((observasi|interpretasi|dugaan|keterbatasan)\)\s*/i, (m, t) => tag(t.toLowerCase()))}</p>`).join("")}` : ""}
     ${p2.length ? `<h3>Hubungan litologi dengan geologi regional</h3>${p2.map((x) => `<p class="nar">${x}</p>`).join("")}` : ""}
     <h3>Hubungan profil laterit dengan morfologi</h3>${p3.map((x) => `<p class="nar">${x}</p>`).join("")}${tabPos}
     ${p4.length ? `<h3>Tafsiran interval lempung dan pasir</h3>${p4.map((x) => `<p class="nar">${x}</p>`).join("")}` : ""}
     <h3>Mutu data dan keterbatasan</h3>${p5.map((x) => `<p class="nar">${x}</p>`).join("")}
-    <p class="sb">Label: <i>observasi</i> = fakta dari data; <i>interpretasi</i> = penafsiran yang didukung data; <i>dugaan</i> = kemungkinan yang perlu diuji. Disusun otomatis dari Form Logging, foto core, DEMNAS dan naskah geologi regional.</p>
+    <p class="sb">Label: <i>observasi</i> = fakta dari data; <i>interpretasi</i> = penafsiran yang didukung data; <i>dugaan</i> = kemungkinan yang perlu diuji. Disusun otomatis dari Form Logging, DEMNAS dan naskah geologi regional; pengamatan foto core diisi geologist di ✍️ Naskah laporan.</p>
     <p class="sb">Rujukan: ${rujukan.filter(([k]) => isi.includes(k.split(" (")[0])).map(([, r]) => esc(r)).join(" ")}</p>`;
   return { html, poin };
 }
