@@ -1,5 +1,38 @@
 [
  {
+  "id": "dsn_geo",
+  "project": "DSN",
+  "nama": "Geologi regional Lbr. Bungku (satuan batuan berwarna)",
+  "warna": "#b5cf6b",
+  "file": "peta/lapisan/DSN/geologi_regional_bungku.geojson",
+  "catatan": "Simandjuntak dkk. (1993), Peta Geologi Lbr. Bungku 1:250.000 (P3G). Warna & keterangan satuan mengikuti legenda Peta 06 (Ku, TRJt, Km, Tems, Tmpt, Qa). Ketuk poligon untuk kode, nama, litologi dan umur. Skala 1:250.000: batas bisa meleset ±250 m; Tems didigitasi dari scan.",
+  "dokumen": [
+   {
+    "nama": "Peta geologi regional",
+    "file": "peta/dokumen/DSN/06_Peta_Geologi_Regional_1-100000_WIUP_DSN.jpg"
+   }
+  ],
+  "labelPoligon": "kode",
+  "legenda": true,
+  "op": 0.85,
+  "isi": 0.75,
+  "popup": {
+   "kode": "Kode",
+   "formasi": "Satuan",
+   "litologi": "Litologi",
+   "umur": "Umur",
+   "luas_km2": "Luas dalam jendela peta (km²)"
+  }
+ },
+ {
+  "id": "dsn_struktur",
+  "project": "DSN",
+  "nama": "Struktur geologi Lbr. Bungku (sesar, lipatan)",
+  "warna": "#212121",
+  "file": "peta/lapisan/DSN/struktur_geologi_bungku.geojson",
+  "catatan": "Sesar, sesar naik, antiklin, sinklin dari P3G 1:250.000."
+ },
+ {
   "id": "dsn_camp",
   "project": "DSN",
   "nama": "Camp (BRM & FC DSN)",
@@ -136,27 +169,5 @@
     "file": "peta/dokumen/DSN/07_Penampang_Lintasan_Akses_WIUP_DSN.jpg"
    }
   ]
- },
- {
-  "id": "dsn_geo",
-  "project": "DSN",
-  "nama": "Geologi regional Lbr. Bungku (P3G 1:250.000)",
-  "warna": "#8d6e63",
-  "file": "peta/lapisan/DSN/geologi_regional_bungku.geojson",
-  "catatan": "Simandjuntak dkk. (1993). Ketuk poligon untuk kode satuan (Ku, TRJt, Km, Tems, Tmpt, Qa). Skala 1:250.000: batas bisa meleset ±250 m.",
-  "dokumen": [
-   {
-    "nama": "Peta geologi regional",
-    "file": "peta/dokumen/DSN/06_Peta_Geologi_Regional_1-100000_WIUP_DSN.jpg"
-   }
-  ]
- },
- {
-  "id": "dsn_struktur",
-  "project": "DSN",
-  "nama": "Struktur geologi Lbr. Bungku (sesar, lipatan)",
-  "warna": "#212121",
-  "file": "peta/lapisan/DSN/struktur_geologi_bungku.geojson",
-  "catatan": "Sesar, sesar naik, antiklin, sinklin dari P3G 1:250.000."
  }
 ]
