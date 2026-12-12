@@ -441,7 +441,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-12.201";
+const APP_VERSION = "2026-12-12.202";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -3308,7 +3308,8 @@ async function paginasiA4(root) {
   const kh = src.dataset.kh || "", kf = src.dataset.kf || "", wadah = document.createElement("div"); wadah.className = "halaman"; src.before(wadah);
   const hal = [], tunggu = (imgs) => Promise.all([...imgs].map((i) => (i.complete ? 0 : new Promise((r) => { i.onload = i.onerror = r; setTimeout(r, 5000); }))));
   let kelas = ""; // kelas section (mis. "alir lamp") dibawa ke .isi tiap lembar agar gaya CSS bagian itu tetap berlaku
-  const baru = () => { const p = document.createElement("div"); p.className = "hal"; p.innerHTML = `${kh ? `<img class="kh" src="${kh}" alt="">` : ""}<div class="isi ${kelas}"></div><div class="nohal"></div>${kf ? `<img class="kf" src="${kf}" alt="">` : ""}`; wadah.appendChild(p); hal.push(p); return p.querySelector(".isi"); };
+  const baru = () => { const p = document.createElement("div"); p.className = "hal"; p.innerHTML = `${kh ? `<img class="kh" src="${kh}" alt="">` : ""}<div class="isi ${kelas}"></div><div class="nohal">Halaman 1 dari 1</div>${kf ? `<img class="kf" src="${kf}" alt="">` : ""}`; wadah.appendChild(p); hal.push(p); return p.querySelector(".isi"); };
+  // v.202: teks nomor halaman diisi sejak lembar dibuat agar tinggi ruang isi tidak berkurang saat nomor diisi di akhir
   let isi = baru(); await tunggu(hal[0].querySelectorAll("img"));
   await tunggu(src.querySelectorAll("img")).catch(() => {});
   const penuh = () => isi.scrollHeight > isi.clientHeight + 1; let awal = null; // lembar tempat awal blok terakhir diletakkan
@@ -3327,22 +3328,25 @@ async function paginasiA4(root) {
     if (blk.classList?.contains("fg")) { const per = blk.classList.contains("fg3") ? 3 : 2; if (blk.children.length > per) return potong(blk, [...blk.children], null, per); }
     if (isi.children.length > 1) { blk.remove(); isi = baru(); awal = isi; isi.appendChild(blk); }
   };
-  // v.201: blok tanda tangan TIDAK PERNAH sendirian di lembar berikutnya. Urutan usaha:
-  // 1) bawa elemen terakhir lembar sebelumnya (catatan / penutup / tabel kecil) utuh ke lembar TTD;
-  // 2) bila itu tabel besar: bawa baris-baris terakhirnya saja (baris judul diulang);
-  // 3) bila tetap tidak bisa: TTD kembali ke lembar sebelumnya dan isi lembar itu dirapatkan seperlunya (maks. 20 %).
+  // v.201/202: blok tanda tangan TIDAK PERNAH sendirian di lembar berikutnya. Urutan usaha (v.202: utamakan naik ke atas):
+  // 1) TTD naik ke lembar sebelumnya: ruang kosong di blok TTD dirapatkan (kelas "rapat"), bila perlu isi lembar itu diperkecil sedikit (maks. 10 %);
+  // 2) bila tidak bisa: bawa elemen terakhir lembar sebelumnya (catatan / penutup / tabel kecil) utuh ke lembar TTD;
+  // 3) bila itu tabel besar: bawa baris terakhirnya saja (baris judul diulang);
+  // 4) bila tetap tidak bisa: TTD naik dengan isi lembar sebelumnya diperkecil seperlunya (maks. 20 %).
   const muat = (el) => el.scrollHeight <= el.clientHeight + 1;
+  const naikKeAtas = (dari, ke, ttd, zmin) => { dari.appendChild(ttd); ttd.classList.add("rapat"); const K = [...dari.children], z0 = K.map((b) => b.style.zoom), f0 = z0.map((s) => +s || 1); let z = 1;
+    while (!muat(dari) && z > zmin) { z = +(z - 0.02).toFixed(2); K.forEach((b, i) => (b.style.zoom = z * f0[i])); }
+    if (muat(dari)) return true; K.forEach((b, i) => (b.style.zoom = z0[i])); ttd.classList.remove("rapat"); ke.appendChild(ttd); return false; };
   const bawaKeTTD = (dari, ke) => {
     const ttd = ke.firstElementChild; if (!ttd || ke.children.length !== 1) return; // TTD tidak sendirian → tidak perlu apa-apa
+    if (naikKeAtas(dari, ke, ttd, 0.9)) return;
     const p = dari.lastElementChild; if (!p) return;
     if (dari.children.length > 1) { ke.insertBefore(p, ttd); if (muat(ke)) return; dari.appendChild(p); }
     if (p.tagName === "TABLE") { const R = [...p.rows], k = R[0]?.querySelector("th") ? R[0] : null, B = R.filter((x) => x !== k);
       if (B.length >= 2) { const x = B.at(-1), asal = x.parentNode, t = p.cloneNode(false), tb = document.createElement("tbody");
         t.appendChild(tb); if (k) tb.appendChild(k.cloneNode(true)); tb.appendChild(x); ke.insertBefore(t, ttd);
         if (muat(ke)) return; asal.appendChild(x); t.remove(); } }
-    dari.appendChild(ttd); const K = [...dari.children], z0 = K.map((b) => b.style.zoom), f0 = z0.map((s) => +s || 1); let z = 1;
-    while (!muat(dari) && z > 0.8) { z = +(z - 0.02).toFixed(2); K.forEach((b, i) => (b.style.zoom = z * f0[i])); }
-    if (!muat(dari)) { K.forEach((b, i) => (b.style.zoom = z0[i])); ke.appendChild(ttd); } };
+    naikKeAtas(dari, ke, ttd, 0.8); };
   [...src.querySelectorAll(":scope > section.alir")].forEach((sec, i) => {
     kelas = sec.className;
     if (i > 0 && isi.children.length) isi = baru(); else isi.className = `isi ${kelas}`; // lampiran (dan bagian berikutnya) mulai dari atas lembar baru
@@ -3353,7 +3357,8 @@ async function paginasiA4(root) {
     K.forEach((blk, j) => { const sblm = isi; taruh(blk); const jd = K[j - 1]; // judul (h2/h3) tidak boleh tertinggal sendirian di bawah lembar
       if (awal !== sblm && jd && /^H[1-4]$/.test(jd.tagName) && sblm.lastElementChild === jd) awal.insertBefore(jd, awal.firstChild);
       // v.95: blok tanda tangan (.tahan) tidak boleh sendirian di lembar terakhir — bawa paragraf/tabel terakhir lembar sebelumnya
-      else if (awal !== sblm && blk.classList?.contains("tahan")) bawaKeTTD(sblm, awal); });
+      else if (awal !== sblm && blk.classList?.contains("tahan")) { bawaKeTTD(sblm, awal);
+        if (!awal.children.length) { const p = awal.closest(".hal"); hal.splice(hal.indexOf(p), 1); p.remove(); isi = sblm; } } }); // v.202: lembar kosong (TTD sudah naik) dibuang
   });
   src.remove();
   hal.forEach((p, i) => (p.querySelector(".nohal").textContent = `Halaman ${i + 1} dari ${hal.length}`));
@@ -9814,7 +9819,7 @@ function ttdTabel(cols) {
   return `<table class="ttdT"><colgroup>${cols.map(() => `<col style="width:${(100 / cols.length).toFixed(2)}%">`).join("")}</colgroup>
     <tr>${td("hd", "hd")}</tr><tr>${td("img", "im")}</tr><tr>${td("nm", "nm2")}</tr><tr>${td("ket", "kt")}</tr></table>`;
 }
-const CSS_TTDT = `table.ttdT{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:16px;break-inside:avoid;page-break-inside:avoid} table.ttdT td{border:0!important;text-align:center;padding:2px 14px;vertical-align:top} table.ttdT td.hd{vertical-align:bottom;line-height:1.35} table.ttdT td.im{height:92px;vertical-align:middle;padding:4px 14px;position:relative} table.ttdT td.im img.stp{position:absolute;left:calc(50% - 112px);top:-2px;width:auto;height:100px;max-height:none;max-width:none;mix-blend-mode:multiply;pointer-events:none} table.ttdT td.im img{max-height:86px;max-width:100%;object-fit:contain} table.ttdT td.im .kosong{height:86px} table.ttdT td.nm2{font-weight:bold;text-decoration:underline;padding-top:4px} table.ttdT td.kt{font-size:.92em;line-height:1.3} table.ttdT .te{font-size:8.5px;color:#666;display:block}`;
+const CSS_TTDT = `table.ttdT{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:16px;break-inside:avoid;page-break-inside:avoid} table.ttdT td{border:0!important;text-align:center;padding:2px 14px;vertical-align:top} table.ttdT td.hd{vertical-align:bottom;line-height:1.35} table.ttdT td.im{height:92px;vertical-align:middle;padding:4px 14px;position:relative} table.ttdT td.im img.stp{position:absolute;left:calc(50% - 112px);top:-2px;width:auto;height:100px;max-height:none;max-width:none;mix-blend-mode:multiply;pointer-events:none} table.ttdT td.im img{max-height:86px;max-width:100%;object-fit:contain} table.ttdT td.im .kosong{height:86px} table.ttdT td.nm2{font-weight:bold;text-decoration:underline;padding-top:4px} table.ttdT td.kt{font-size:.92em;line-height:1.3} table.ttdT .te{font-size:8.5px;color:#666;display:block} .tahan.rapat table.ttdT{margin-top:6px} .tahan.rapat table.ttdT td.im{height:62px;padding:2px 14px} .tahan.rapat table.ttdT td.im img{max-height:58px} .tahan.rapat table.ttdT td.im img.stp{height:72px} .tahan.rapat table.ttdT td.im .kosong{height:58px} .tahan.rapat>p{margin:4px 0}`;
 async function cetakKirim(id) {
   // v.104: TTD pengirim otomatis dari TTD terdaftar (menu TTD saya) sesuai nama pengirim — sama seperti wellsite di BA stop bor
   if (isStaff()) { try { await sb.rpc("ttd_kirim_otomatis", { p_kirim: id }); } catch {} }
