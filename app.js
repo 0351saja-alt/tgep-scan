@@ -441,7 +441,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-12.188";
+const APP_VERSION = "2026-12-12.189";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -3805,13 +3805,53 @@ const JENIS_FOTO = { P2H: "pemeriksaan harian rig (P2H) sebelum operasi", MULAI_
 const tglJam = (t, z) => { try { const d = new Date(t), zz = zonaDari(z); return d.toLocaleDateString("id-ID", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: zz }) + " " + d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: zz }) + " " + TZL(zz); } catch { return ""; } };
 // v.146: unduh laporan sebagai Word (.docx) — dibuat langsung di HP/browser dari laporan yang sama (grafik & panel foto dijadikan gambar,
 // teks, judul, tabel dan keterangan tetap bisa disunting; daftar isi/tabel/gambar/lampiran berupa field Word yang diperbarui saat dibuka).
+// v.189: laporan yang sudah dibuat (PDF/HTML dan Word) tersimpan otomatis di bucket "laporan" + tabel laporan_tersimpan (SQL v94).
+// Satu file per proyek + periode + rig + jenis; tombol Update membuat ulang dari data terbaru dan menimpa file yang sama.
+const pathLap = (st, ext) => `${st.proj}/${st.from}_${st.to}_${(st.rig || "semua").replace(/[^A-Za-z0-9_-]+/g, "")}.${ext}`;
+// foto/peta di laporan memakai tautan sementara (signed URL) → disematkan sebagai data (diperkecil, lebar maks. 1400 px) agar laporan tersimpan tetap utuh
+async function sematkanGambar(html, kabar = () => {}) {
+  const doc = new DOMParser().parseFromString(html, "text/html"), ims = [...doc.querySelectorAll("img")].filter((im) => /^(https?:|blob:)/.test(im.getAttribute("src") ?? ""));
+  const jadiData = async (src) => { const bl = await (await fetch(src)).blob();
+    if (/svg|gif/.test(bl.type) || bl.size < 150e3) return await new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(bl); });
+    const bm = await createImageBitmap(bl), k = Math.min(1, 1400 / bm.width), c = document.createElement("canvas"); c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k);
+    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(bm, 0, 0, c.width, c.height); bm.close?.(); return c.toDataURL("image/jpeg", 0.8); };
+  const cache = new Map(); let n = 0;
+  for (let i = 0; i < ims.length; i += 6) { await Promise.all(ims.slice(i, i + 6).map(async (im) => { const src = im.getAttribute("src");
+      try { if (!cache.has(src)) cache.set(src, jadiData(src)); im.setAttribute("src", await cache.get(src)); } catch {} n++; }));
+    kabar(`Menyimpan laporan… foto ${n}/${ims.length}`); }
+  return "<!doctype html>" + doc.documentElement.outerHTML;
+}
+async function simpanLaporan(st, jenis, isi) {
+  if (!isStaff() || !st?.proj || !online()) return null;
+  const ext = jenis === "DOCX" ? "docx" : "html", path = pathLap(st, ext);
+  const blob = isi instanceof Blob ? isi : new Blob([isi], { type: "text/html;charset=utf-8" });
+  const { error: e1 } = await sb.storage.from("laporan").upload(path, blob, { upsert: true, contentType: jenis === "DOCX" ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document" : "text/html;charset=utf-8" }); if (e1) throw e1;
+  const row = { project: st.proj, dari: st.from, sampai: st.to, rig: st.rig || "", jenis, path, ukuran: blob.size, judul: `Laporan pemboran ${st.proj} ${st.from} s/d ${st.to}${st.rig ? ` · ${st.rig}` : ""}`, dibuat_nama: me?.full_name ?? null, updated_at: new Date().toISOString() };
+  const { error: e2 } = await sb.from("laporan_tersimpan").upsert(row, { onConflict: "project,dari,sampai,rig,jenis" }); if (e2) throw e2;
+  return row;
+}
+// tombol di bilah dokumen: status simpan + 🔄 Update (buat ulang dari data terbaru, menimpa versi tersimpan)
+function tombolLaporanTersimpan(st, teks) {
+  const bar = document.querySelector("#dokLayer > div"); if (!bar) return;
+  let lb = bar.querySelector("[data-lapsimpan]"); if (!lb) { lb = Object.assign(document.createElement("span"), { style: "font-size:12px;color:#cfe3d9;white-space:nowrap" }); lb.dataset.lapsimpan = 1; bar.querySelector("[data-cetak]")?.before(lb); }
+  lb.textContent = teks; const ct = bar.querySelector("[data-cetak]"); if (ct) ct.textContent = "💾 Simpan PDF";
+  if (!bar.querySelector("[data-lapupdate]")) { const b = Object.assign(document.createElement("button"), { textContent: "🔄 Update", className: "sec", title: "Buat ulang laporan dari data terbaru dan ganti versi tersimpan" });
+    b.style.cssText = "flex:0 0 auto;width:auto;padding:8px 12px"; b.dataset.lapupdate = 1; b.onclick = () => laporanProgres({ ...st, wadah: undefined, simpan: true }); bar.querySelector("[data-cetak]")?.before(b); }
+}
+async function bukaLaporanTersimpan(r) {
+  const { data, error } = await sb.storage.from("laporan").download(r.path); if (error) return alert("Laporan tersimpan gagal dibuka: " + error.message);
+  const st = { proj: r.project, from: r.dari, to: r.sampai, rig: r.rig || "" };
+  if (r.jenis === "DOCX") { const a = document.createElement("a"); a.href = URL.createObjectURL(data); a.download = `Laporan_Pemboran_${r.project}_${r.dari}_${r.sampai}${r.rig ? "_" + r.rig : ""}.docx`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 60000); return; }
+  const w = jendelaDok("Laporan kegiatan pemboran (tersimpan)", "A4"); w.document.open(); w.document.write(await data.text()); w.document.close();
+  tombolLaporanTersimpan(st, `Tersimpan ${fmtT(r.updated_at)}`);
+}
 async function laporanWord(st, kabar = () => {}) {
   if (!online()) return alert("Unduh Word perlu sinyal internet.");
   const { docx: D, htmlToImage: H } = await import("./vendor/wordlib.mjs");
   kabar("Menyusun laporan…");
   const fr = document.createElement("iframe"); fr.style.cssText = "position:fixed;left:-20000px;top:0;width:1000px;height:1400px;border:0;background:#fff"; document.body.appendChild(fr);
   try {
-    await laporanProgres({ ...st, wadah: fr.contentWindow });
+    await laporanProgres({ ...st, wadah: fr.contentWindow, simpan: false });
     const doc = fr.contentDocument, tunggu = (ms) => new Promise((r) => setTimeout(r, ms));
     for (let i = 0; i < 60 && !doc.body?.dataset.nomor; i++) await tunggu(250);
     await Promise.all([...doc.images].map((im) => (im.complete ? 0 : new Promise((r) => { im.onload = im.onerror = r; setTimeout(r, 15000); }))));
@@ -3947,6 +3987,7 @@ async function laporanWord(st, kabar = () => {}) {
       blob = await z.generateAsync({ type: "blob", compression: "DEFLATE", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }); } catch (e) { console.warn("rapikan docx", e); }
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `Laporan_Pemboran_${st.proj || "T-Grap"}_${st.from}_${st.to}.docx`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 60000);
     kabar(`✓ File Word diunduh (${(blob.size / 1048576).toFixed(1)} MB). Buka di Microsoft Word; bila diminta, pilih "Ya" untuk memperbarui daftar isi.`);
+    if (st.simpan) simpanLaporan(st, "DOCX", blob).then((r) => r && (kabar(`✓ File Word diunduh dan tersimpan di aplikasi (${(blob.size / 1048576).toFixed(1)} MB).`), window._lapTersimpanMuat?.())).catch((e) => kabar(`✓ File Word diunduh; gagal disimpan di aplikasi: ${e.message}`));
     return blob;
   } finally { fr.remove(); }
 }
@@ -3968,6 +4009,7 @@ async function laporanView(v) {
         <button id="lWord" class="sec" style="flex:1 1 180px">📝 Unduh Word (.docx)</button>
         <button id="lPres" class="sec" style="flex:1 1 140px">📊 Presentasi 16:9</button>
         ${staf ? `<button id="lNas" class="sec" style="flex:1 1 140px">✍️ Naskah laporan</button>` : ""}</div></div>
+    ${staf ? `<div class="card"><h2 style="margin-top:0">Laporan tersimpan</h2><p class="muted" style="margin:0 0 6px;font-size:12.5px">Setiap laporan lengkap (PDF) dan Word yang dibuat tersimpan otomatis per proyek, periode dan rig. Buka untuk menyimpan ke perangkat; Update membuat ulang dari data terbaru dan mengganti versi tersimpan.</p><div id="lSimpan" class="muted">Memuat…</div></div>` : ""}
     <div class="card"><h2 style="margin-top:0">Kelengkapan laporan</h2><div id="lCek" class="muted">Memeriksa…</div></div>
     <div class="card" id="lPraC" style="display:none;padding:6px"><div class="row" style="justify-content:space-between;align-items:center;padding:4px 6px"><b>Pratinjau laporan</b><span><button id="lCetak" style="width:auto;padding:6px 12px">Simpan PDF</button> <button id="lTut" class="sec" style="width:auto;padding:6px 12px">Tutup</button></span></div>
       <iframe id="lFr" style="width:100%;height:80vh;border:1px solid #cfd8d3;border-radius:8px;background:#fff"></iframe></div>`;
@@ -3975,10 +4017,10 @@ async function laporanView(v) {
   const awalProyek = async () => { try { sessionStorage.setItem("filterProyek", code()); const pf = await proyekFilter(); let q = sb.from("ddr").select("report_date").order("report_date").limit(1); if (pf?.rigs?.length) q = q.in("rig", pf.rigs); const { data } = await q; return data?.[0]?.report_date ?? todayWIB(); } catch { return todayWIB(); } };
   const ambil = async () => { const s = { from: $("#lf").value, to: $("#lt").value || todayWIB(), rig: $("#lr").value.trim().toUpperCase(), proj: code() };
     sessionStorage.setItem("lapor", JSON.stringify({ from: s.from, to: s.to, rig: s.rig })); sessionStorage.setItem("filterProyek", s.proj); if (!s.from) s.from = await awalProyek(); return s; };
-  $("#lBuka").onclick = async () => laporanProgres(await ambil());
+  $("#lBuka").onclick = async () => laporanProgres({ ...(await ambil()), simpan: true });
   $("#lPres").onclick = async () => laporanProgres({ ...(await ambil()), slide: true });
   $("#lWord").onclick = async () => { const b = $("#lWord"), t0 = b.textContent; b.disabled = true; let info = $("#lWInfo"); if (!info) { info = document.createElement("p"); info.id = "lWInfo"; info.className = "muted"; info.style.cssText = "margin:8px 0 0;font-size:13px"; b.parentNode.after(info); }
-    try { await laporanWord(await ambil(), (t) => { info.textContent = t; }); } catch (e) { info.textContent = "Gagal membuat Word: " + e.message; console.error(e); } finally { b.disabled = false; b.textContent = t0; } };
+    try { await laporanWord({ ...(await ambil()), simpan: true }, (t) => { info.textContent = t; }); } catch (e) { info.textContent = "Gagal membuat Word: " + e.message; console.error(e); } finally { b.disabled = false; b.textContent = t0; } };
   if ($("#lNas")) $("#lNas").onclick = () => (code() ? naskahLaporan(code()).then(() => {}) : alert("Pilih proyek dulu."));
   $("#lTut").onclick = () => { $("#lPraC").style.display = "none"; $("#lFr").src = "about:blank"; };
   $("#lCetak").onclick = () => { try { $("#lFr").contentWindow.print(); } catch {} };
@@ -4023,6 +4065,24 @@ async function laporanView(v) {
     box.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => { tab = b.dataset.tab; localStorage.setItem("tab", tab); render(); }));
   };
   cek().catch((e) => { const b = $("#lCek"); if (b) b.textContent = "Gagal memeriksa: " + e.message; });
+  // v.189: daftar laporan tersimpan proyek ini
+  const muatSimpan = async () => { const box = $("#lSimpan"); if (!box) return; if (!online()) return (box.textContent = "Perlu sinyal internet.");
+    let q = sb.from("laporan_tersimpan").select("*").order("updated_at", { ascending: false }).limit(50); if (code()) q = q.eq("project", code());
+    const { data, error } = await q; if (!$("#lSimpan")) return;
+    if (error) return (box.textContent = /laporan_tersimpan/.test(error.message) ? "Penyimpanan laporan belum aktif di server (SQL v94)." : error.message);
+    if (!data?.length) return (box.textContent = "Belum ada laporan tersimpan. Laporan tersimpan otomatis saat Anda menekan 📄 Buka laporan lengkap atau 📝 Unduh Word.");
+    const grp = {}; for (const r of data) (grp[`${r.project}|${r.dari}|${r.sampai}|${r.rig}`] ??= []).push(r);
+    box.className = ""; box.innerHTML = Object.values(grp).map((rs) => { const r0 = rs[0], h = rs.find((x) => x.jenis === "HTML"), d = rs.find((x) => x.jenis === "DOCX"), mb = (x) => `${((x.ukuran ?? 0) / 1048576).toFixed(1)} MB`;
+      return `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid #eef2ef"><div style="flex:1 1 220px"><b>${esc(r0.project)} · ${esc(r0.dari)} s/d ${esc(r0.sampai)}${r0.rig ? ` · ${esc(r0.rig)}` : ""}</b>
+        <div class="muted" style="font-size:12px">${h ? `PDF ${fmtT(h.updated_at)} (${mb(h)})` : "PDF belum"} · ${d ? `Word ${fmtT(d.updated_at)} (${mb(d)})` : "Word belum"}${r0.dibuat_nama ? ` · oleh ${esc(r0.dibuat_nama)}` : ""}</div></div>
+        ${h ? `<button class="sec" data-lb="${esc(h.id)}" style="width:auto;flex:0 0 auto;padding:5px 10px;font-size:12px">📄 Buka PDF</button><button data-lu="${esc(h.id)}" style="width:auto;flex:0 0 auto;padding:5px 10px;font-size:12px">🔄 Update PDF</button>` : ""}
+        ${d ? `<button class="sec" data-lb="${esc(d.id)}" style="width:auto;flex:0 0 auto;padding:5px 10px;font-size:12px">📝 Unduh Word</button><button data-lu="${esc(d.id)}" style="width:auto;flex:0 0 auto;padding:5px 10px;font-size:12px">🔄 Update Word</button>` : ""}</div>`; }).join("");
+    box.querySelectorAll("[data-lb]").forEach((b) => (b.onclick = () => bukaLaporanTersimpan(data.find((x) => x.id === b.dataset.lb))));
+    box.querySelectorAll("[data-lu]").forEach((b) => (b.onclick = async () => { const r = data.find((x) => x.id === b.dataset.lu), st2 = { proj: r.project, from: r.dari, to: r.sampai, rig: r.rig || "", simpan: true };
+      if (r.jenis === "DOCX") { const t0 = b.textContent; b.disabled = true; b.textContent = "Membuat Word…"; try { await laporanWord(st2, (t) => (b.textContent = t.slice(0, 40))); } catch (e) { alert("Gagal membuat Word: " + e.message); } finally { b.disabled = false; b.textContent = t0; } }
+      else laporanProgres(st2); })); };
+  window._lapTersimpanMuat = () => muatSimpan().catch(() => {});
+  if (staf) muatSimpan().catch((e) => { const b = $("#lSimpan"); if (b) b.textContent = e.message; });
 }
 // v.135: dokumentasi per kegiatan — setiap jenis kegiatan lapangan dengan panel foto (a)–(d) dan uraian
 const KEG_DOK = [
@@ -6062,7 +6122,11 @@ async function recoveryLayerHTML(LB) {
 }
 async function laporanProgres(st) {
   if (!online()) return alert("Laporan perlu sinyal internet.");
-  const w = st.wadah ?? jendelaDok(st.slide ? "Presentasi pemboran 16:9" : "Laporan kegiatan pemboran", st.slide ? "16:9" : "A4");
+  const w0 = st.wadah ?? jendelaDok(st.slide ? "Presentasi pemboran 16:9" : "Laporan kegiatan pemboran", st.slide ? "16:9" : "A4");
+  // v.189: laporan lengkap yang dibuka (bukan pratinjau/presentasi) disimpan otomatis setelah selesai disusun
+  let bufLap = ""; const w = st.slide || !st.simpan ? w0 : { document: { open() { bufLap = ""; w0.document.open(); }, write(h) { bufLap += h; w0.document.write(h); }, get body() { return w0.document.body; },
+    close() { w0.document.close(); if (!/Gagal menyusun laporan/.test(bufLap) && bufLap.length > 5000) { const lb = (t) => (st.wadah ? 0 : tombolLaporanTersimpan(st, t));
+      lb("Menyimpan…"); sematkanGambar(bufLap, (t) => lb(t)).then((h) => simpanLaporan(st, "HTML", h)).then((r) => { lb(r ? `✓ Tersimpan ${fmtT(new Date())}` : "Tidak tersimpan (hanya staf)"); window._lapTersimpanMuat?.(); }).catch((e) => lb("Gagal menyimpan: " + e.message)); } } } };
   try {
     sessionStorage.setItem("filterProyek", st.proj || "");
     const pf = await proyekFilter();
