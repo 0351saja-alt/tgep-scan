@@ -92,7 +92,7 @@ isi = [
               "Freyssinet, Ph. dkk. (2005). Ore-forming processes related to lateritic weathering. <i>Economic Geology 100th Anniversary Volume</i>, 681–722. · "
               "Le Maitre, R.W. (ed.) (2002). <i>Igneous Rocks: A Classification and Glossary of Terms</i>, 2nd ed. Cambridge University Press. · "
               "Marsh, E.E., Anderson, E.D. &amp; Gray, F. (2013). Nickel-cobalt laterites — a deposit model. USGS SIR 2010-5070-H. · "
-              "Peta Geologi Lembar Batui, Sulawesi, skala 1:250.000 (1993), Pusat Penelitian dan Pengembangan Geologi.", S),
+              "Surono dkk. (1993). Peta Geologi Lembar Batui, Sulawesi, skala 1:250.000. Pusat Penelitian dan Pengembangan Geologi, Bandung.", S),
 ]
 SimpleDocTemplate(OUT, pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm, topMargin=12 * mm, bottomMargin=10 * mm,
                   title="Adendum Panduan Pengisian Form Logging - kode v98", author="PT Terra Grapindo Eco Prima").build(isi)

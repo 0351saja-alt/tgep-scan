@@ -7,7 +7,7 @@
 --    Marsh dkk. (2013, USGS SIR 2010-5070-H), Butt & Cluzel (2013).
 --  * Penamaan batuan ultramafik (dunit, harzburgit, lherzolit, wehrlit, piroksenit): IUGS, Le Maitre dkk. (2002),
 --    Streckeisen (1976).
---  * Satuan batuan sekitar (Kompleks Ultramafik, Formasi Tokala, Matano, Bongka, Aluvium): Peta Geologi Lembar Batui (1993).
+--  * Satuan batuan sekitar (Kompleks Ultramafik, Formasi Tokala, Matano, Bongka, Aluvium): Peta Geologi Lembar Batui, Surono dkk. (1993).
 
 -- 1) Kode ZONA baru: SED. Sudah dipakai di data (DH-NPG 10, 6,00-10,62 m) dan sudah punya warna di zona_warna,
 --    tetapi belum ada di daftar pilihan ZONE sehingga tidak muncul di form/Excel/validasi.
