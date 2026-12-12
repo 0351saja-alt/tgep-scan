@@ -441,7 +441,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-12.203";
+const APP_VERSION = "2026-12-12.204";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -4345,7 +4345,7 @@ const GBR_OTO = {
   gbr_hutan: { judul: "PETA KAWASAN HUTAN TERHADAP BATAS IUP DAN TITIK BOR", tema: "hutan" },
   gbr_topografi: { judul: "PETA TOPOGRAFI", vis: { elev: true, kontur: true, hs: true } },
   gbr_morfologi: { judul: "PETA MORFOLOGI (KEMIRINGAN LERENG)", vis: { lereng: true, kontur: true, hs: false } } };
-// v.187: hasil peta otomatis disimpan sebentar agar peta yang sama dipakai di badan laporan dan di Lampiran Peta-peta (tanpa dirender dua kali)
+// v.204: hasil peta otomatis disimpan sebentar agar peta yang sama dipakai di badan laporan dan di Lampiran Peta-peta (tanpa dirender dua kali)
 const _petaOtoCache = new Map();
 function petaOtomatisA3(k, LB, PJ) {
   const kunci = `${k}|${PJ?.code || proyekAktif()}|${LB.map((x) => x.bhid + x.status).join(",")}`, ada = _petaOtoCache.get(kunci);
@@ -4591,7 +4591,7 @@ async function babAkhirLaporan({ PJ, st, LB, HR, mCum }) {
     sel.length ? sb.from("v_sample_qc").select("sample_no,bhid,depth_from,depth_to,core_length,core_recovery,geozone_id,geolithcode_id_1").in("bhid", sel.map((x) => x.bhid)).order("bhid").order("depth_from").limit(5000) : { data: [] }]); col2 = c1.data ?? []; smp = c2.data ?? []; } catch {}
   const LD = await lampiranDokumen(st, LB).catch(() => ({ ddr: [], ba: [], bt: [] }));
   const GU2 = await gambarURL(PJ).catch(() => ({}));
-  // v.187: peta yang dibuat otomatis (belum diunggah) ikut dilampirkan di Lampiran Peta-peta, sama seperti peta unggahan
+  // v.204: peta yang dibuat otomatis (belum diunggah) ikut dilampirkan di Lampiran Peta-peta, sama seperti peta unggahan
   for (const [k] of GBR) if (!GU2[k] && GBR_OTO[k]) { const h = await petaOtomatisA3(k, LB, PJ).catch(() => null); if (h?.url) GU2[k] = h.url; }
   const GL = GBR.filter(([k]) => GU2[k]).map(([k, j]) => [GU2[k], `${j} (format A3)`]);
   const huruf = "ABCDEFGHIJ"; let nl = 0; const judulL = (t) => `<h2 class="bab halbaru">LAMPIRAN ${huruf[nl++]}. ${esc(t)}</h2>`, C2 = Object.fromEntries(col2.map((c) => [c.holeid, c]));
@@ -7322,10 +7322,14 @@ const DATASETS = {
   marking: { t: "Marking koordinat (semua pembacaan + akurasi)", v: "v_survey_marking", order: ["tanggal", "bhid", "ke"], bh: "bhid" },
   corefile: { t: "Foto core (file)", v: "core_photo", sel: "id,bhid,box_no,depth_from,depth_to,photo_type,photo_path,status,sop_ok,ditolak,alasan_tolak,captured_at,created_at,project", order: ["bhid", "depth_from"], bh: "bhid" },
   scanfile: { t: "Scan Form Logging (file)", v: "scan_job", sel: "id,form_type,bhid_hint,page_no,status,photo_path,sumber,file_name,captured_at,created_at,reviewed_at,review_note,project", order: ["created_at"], bh: "bhid_hint" },
+  // v.204: modul Mapping (SOW) — internal, tidak untuk client
+  mapping: { t: "Mapping: unggahan tracking & peta", v: "mapping_unggahan", sel: "id,project,tanggal,tim,jenis,nama_file,file_path,ukuran,n_titik,n_lintasan,panjang_km,catatan,status,created_at", order: ["tanggal", "created_at"], bh: null },
+  mapwpt: { t: "Mapping: titik/waypoint dari tracking", v: "mapping_unggahan", sel: "id,project,tanggal,tim,nama_file,geojson", order: ["tanggal"], bh: null, wpt: true },
+  stasiun: { t: "Mapping: stasiun pengamatan", v: "mapping_stasiun", sel: "kode,project,tanggal,tim,x_utm,y_utm,elev,lat,lon,akurasi,jenis_pengamatan,litologi,satuan_batuan,pelapukan,deskripsi,struktur,strike,dip,dip_dir,sampel_kode,sampel_jenis,sampel_analisis,foto,catatan,status,created_at", order: ["tanggal", "kode"], bh: null },
   arsip: { t: "Arsip terhapus (admin)", v: "deleted_record", order: ["deleted_at"], bh: "bhid", admin: true },
 };
 // Kolom berisi file → tempat penyimpanan (bucket). Di tabel tampil tombol “Buka”; di Excel/CSV ada kolom *_link (link permanen, perlu login).
-const FILE_COL = { aktivitas: { photo_path: "progress-photos" }, p2h: { photo_path: "progress-photos" }, arsipfoto: { photo_path: "scan-photos" }, corefile: { photo_path: "core-photos" }, scanfile: { photo_path: "scan-photos" } };
+const FILE_COL = { mapping: { file_path: "mapping-files" }, aktivitas: { photo_path: "progress-photos" }, p2h: { photo_path: "progress-photos" }, arsipfoto: { photo_path: "scan-photos" }, corefile: { photo_path: "core-photos" }, scanfile: { photo_path: "scan-photos" } };
 const linkFile = (bucket, path) => new URL("./", location.href).href + "#buka=" + encodeURIComponent(bucket) + ":" + encodeURIComponent(path);
 const tambahLink = async (k, rows) => { const fc = FILE_COL[k]; if (!fc) return rows; const DV = await petaDrive(rows, fc);
   return rows.map((r) => { const o = { ...r }; for (const [c, b] of Object.entries(fc)) if (r[c]) { o[c + "_link"] = linkFile(b, r[c]); if (!isClient()) o[c + "_drive"] = DV[b + ":" + r[c]] ?? ""; } return o; }); };
@@ -7378,8 +7382,11 @@ function dbQuery(d, f) {
   for (const o of d.order) q = q.order(o, { ascending: d.v === "v_survey_marking" ? o !== "tanggal" : !desc }); // marking: tanggal terbaru dulu, pembacaan ke-1,2,3 berurutan
   return q;
 }
+// v.204: unggahan mapping → satu baris per waypoint (koordinat UTM 51S + lon/lat)
+const titikMapping = (rows) => rows.flatMap((x) => (x.geojson?.features ?? []).filter((g) => g.geometry?.type === "Point").map((g) => { const c = g.geometry.coordinates, [ux, uy] = UTM.ke(c[0], c[1]);
+  return { project: x.project, tanggal: x.tanggal, tim: x.tim, file: x.nama_file, nama: g.properties?.nama ?? null, x_utm51s: Math.round(ux * 10) / 10, y_utm51s: Math.round(uy * 10) / 10, z: c[2] ?? null, lon: c[0], lat: c[1], keterangan: g.properties?.ket ?? null }; }));
 async function fetchAll(d, f) {
-  const out = []; for (let i = 0; ; i += 1000) { const { data, error } = await dbQuery(d, f).range(i, i + 999); if (error) throw error; out.push(...data); if (data.length < 1000) return tanpaBBM(out); }
+  const out = []; for (let i = 0; ; i += 1000) { const { data, error } = await dbQuery(d, f).range(i, i + 999); if (error) throw error; out.push(...data); if (data.length < 1000) return d.wpt ? titikMapping(out) : tanpaBBM(out); }
 }
 // ---------- Database FIX (hanya data final) untuk Microsoft Access ----------
 // v.23: semua data (logging & DDR draf ikut, dibedakan kolom status). Satu sheet = satu tabel Access.
@@ -8443,7 +8450,7 @@ async function dbView(v) {
   const show = async (page = 0) => {
     const f = read(); f.page = page; sessionStorage.setItem("dbst", JSON.stringify({ ...f, proj: undefined, rd: undefined, rigBH: undefined })); st.page = page;
     const d = DATASETS[f.ds]; $("#tb").innerHTML = `<p class="muted">Memuat…</p>`;
-    const { data: data0, count, error } = await dbQuery(d, f).range(page * 200, page * 200 + 199), data = tanpaBBM(data0);
+    const { data: data0, count, error } = await dbQuery(d, f).range(page * 200, page * 200 + 199), data = d.wpt ? titikMapping(data0 ?? []) : tanpaBBM(data0);
     if (error) return ($("#tb").innerHTML = `<p class="err">${esc(error.message)}</p>`);
     const nRd = Object.keys(RD).length, geo = GEO_V.has(d.v);
     $("#info").innerHTML = `${count ?? 0} baris · halaman ${page + 1} dari ${Math.max(1, Math.ceil((count ?? 0) / 200))}${nRd && geo ? ` · <span title="${esc(Object.entries(RD).map(([a, b]) => `${a} → ${b}`).join(", "))}">${f.lub === "arsip" ? "🗄 menampilkan ARSIP lubang lama yang sudah di-redrill" : f.lub === "semua" ? "semua lubang termasuk lubang lama yang sudah di-redrill" : `${nRd} lubang lama yang sudah di-redrill disembunyikan (${esc(Object.entries(RD).map(([a, b]) => `${a} → ${b}`).join(", "))}) — lihat pilihan Lubang: Arsip`}</span>` : ""}`;
@@ -10084,7 +10091,7 @@ async function baKlienView(v) {
 // DDR bertanda tangan lengkap, Form Logging disetujui, form pengiriman sample, berita acara, foto core, foto aktivitas bor, arsip formulir.
 // Client hanya melihat data proyeknya yang sudah dirilis. Tiap folder punya tombol ke folder Google Drive (tabel drive_folder).
 const DBU = [["DATA", "📊", "Data database (Excel per kategori)"], ["DDR", "📄", "DDR bertanda tangan"], ["LOGGING", "🧾", "Form Logging (disetujui)"], ["KIRIM", "📦", "Pengiriman sample"], ["BA", "✍️", "Berita acara (BA stop bor & BASTP)"],
-  ["CORE", "🪨", "Foto core box"], ["AKTIVITAS", "📷", "Foto aktivitas bor"], ["ARSIP", "🗂", "Arsip formulir lapangan"]];
+  ["CORE", "🪨", "Foto core box"], ["AKTIVITAS", "📷", "Foto aktivitas bor"], ["ARSIP", "🗂", "Arsip formulir lapangan"], ["MAPPING", "🗺️", "Mapping (tracking, peta, foto stasiun)"]];
 async function dbUtamaView(v) {
   if (!online()) { v.innerHTML = `<div class="card"><h2>📁 Database utama</h2><p class="muted">Perlu sinyal internet.</p></div>`; return; }
   const klien = isClient();
@@ -10103,6 +10110,9 @@ async function dbUtamaView(v) {
     aman(sb.from("drill_event").select("id,bhid,rig,event_type,depth_to,photo_path,captured_at").not("photo_path", "is", null).order("captured_at").limit(5000)),
     aman(sb.from("form_photo").select("id,jenis,bhid,rig,tanggal,shift,halaman,jumlah_halaman,photo_path,captured_at").order("tanggal").limit(3000)),
     aman(sb.from("drive_folder").select("kunci,user_id,url"))]);
+  // v.204: file mapping (tracking GPX/KML/KMZ, screenshot peta, foto stasiun) — internal
+  const [mu, ms] = klien ? [{ data: [] }, { data: [] }] : await Promise.all([aman(sb.from("mapping_unggahan").select("id,tanggal,tim,jenis,nama_file,file_path,n_titik,panjang_km,status,created_at").order("tanggal").limit(3000)),
+    aman(sb.from("mapping_stasiun").select("id,kode,tanggal,tim,litologi,foto,status").order("tanggal").limit(3000))]);
   // v.108: Form Logging dari database (hasil impor Excel / transkripsi) — satu file Excel per titik, selain scan yang disetujui
   const geoBH = clientGeo() || !klien ? await aman(sb.from("v_dh_geology").select("holeid").limit(10000)) : { data: [] };
   const nGeo = {}; for (const r of geoBH.data ?? []) if (r.holeid) nGeo[r.holeid] = (nGeo[r.holeid] ?? 0) + 1;
@@ -10144,8 +10154,11 @@ async function dbUtamaView(v) {
     for (let i = 0; i < ps.length; i += 150) { const { data } = await sb.from("drive_file").select("bucket,path,drive_url").in("path", ps.slice(i, i + 150)); for (const d of data ?? []) if (d.drive_url) DV[d.bucket + ":" + d.path] = d.drive_url; } } catch {}
   if (klien) { try { const { data } = await sb.from("drive_client").select("bucket,path,drive_id").eq("user_id", session.user.id).limit(5000); for (const d of data ?? []) if (d.drive_id) DV[d.bucket + ":" + d.path] = `https://drive.google.com/file/d/${d.drive_id}/view`; } catch {} } // v.129: salinan Drive milik client
   for (const x of Object.values(F).flat()) if (x.file && DV[x.file[0] + ":" + x.file[1]]) x.drive = DV[x.file[0] + ":" + x.file[1]];
+  if (!klien) F.MAPPING = [...(mu.data ?? []).filter((m) => m.file_path).map((m) => ({ bh: `${m.tanggal}${m.tim ? " · " + m.tim : ""}`, t: m.created_at, judul: `${m.jenis} · ${m.nama_file}`,
+      ket: `${m.panjang_km > 0 ? fmtNm(m.panjang_km, 2) + " km · " : ""}${m.n_titik ? m.n_titik + " titik · " : ""}${m.status}`, file: ["mapping-files", m.file_path] })),
+    ...(ms.data ?? []).flatMap((s2) => (s2.foto ?? []).map((p, i) => ({ bh: `${s2.tanggal}${s2.tim ? " · " + s2.tim : ""}`, t: s2.tanggal, judul: `Foto stasiun ${s2.kode}${(s2.foto ?? []).length > 1 ? ` (${i + 1})` : ""}`, ket: `${s2.litologi ?? ""} · ${s2.status}`, file: ["mapping-files", p] })))];
   if (klien) delete F.ARSIP; // v.119: client tidak melihat folder Arsip formulir lapangan
-  const GAL = { DDR: ddr.galat, LOGGING: lg.galat, KIRIM: kp.galat, BA: ba.galat, CORE: cp.galat, AKTIVITAS: ev.galat, ARSIP: fp.galat };
+  const GAL = { MAPPING: mu.galat || ms.galat, DDR: ddr.galat, LOGGING: lg.galat, KIRIM: kp.galat, BA: ba.galat, CORE: cp.galat, AKTIVITAS: ev.galat, ARSIP: fp.galat };
   const DF = {}; for (const f of df.data ?? []) if (!DF[f.kunci] || f.user_id) DF[f.kunci] = f.url;
   if (klien) for (const k of Object.keys(DF)) if (!(df.data ?? []).some((f) => f.kunci === k && f.user_id)) delete DF[k];
   const semuaBh = [...new Set(Object.entries(F).filter(([k]) => k !== "DATA").flatMap(([, xs]) => xs).map((x) => x.bh).filter(Boolean))].sort((a, b) => a.localeCompare(b, "id", { numeric: true }));
