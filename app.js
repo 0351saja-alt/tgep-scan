@@ -441,7 +441,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-12.202";
+const APP_VERSION = "2026-12-12.203";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -3945,10 +3945,10 @@ async function laporanWord(st, kabar = () => {}) {
       const st2 = /^Lampiran /.test(lbl) ? "KeteranganLampiran" : gaya, m = lbl.match(/^(Tabel|Gambar|Lampiran)\s+(\d+|[A-Z])\.(\d+)$/), T = (text) => new D.TextRun({ text });
       let lab = [T(lbl)];
       // nomor bab ikut judul bab (STYLEREF), nomor urut per bab (SEQ … \s 1); halaman depan (0) dan lampiran (huruf) memakai deret sendiri
-      if (m) { const [, jenis, bab, n] = m, ikutBab = pakaiNomor && /^\d+$/.test(bab) && bab !== "0";
-        lab = [T(jenis + " "), T(ikutBab ? FLD("STYLEREF 1 \\s", bab) : bab), T("."), T(ikutBab ? FLD(`SEQ ${jenis} \\* ARABIC \\s 1`, n) : FLD(`SEQ ${jenis}_${bab} \\* ARABIC`, n))]; }
-      const bm = el.id ? `_Ref_${el.id}` : "";
-      return new D.Paragraph({ style: st2, children: [...(bm ? [T(`⟦BS:${bm}⟧`)] : []), ...lab, ...(bm ? [T(`⟦BE:${bm}⟧`)] : []), T(lbl ? "  " + sisa : sisa)] }); };
+      if (m) { const [, jenis, bab, n] = m, ikutBab = pakaiNomor && /^\d+$/.test(bab) && bab !== "0", depan = bab === "0" && jenis !== "Lampiran";
+        lab = [T(jenis + " "), T(ikutBab ? FLD("STYLEREF 1 \\s", bab) : bab), T("."), T(ikutBab || depan ? FLD(`SEQ ${jenis} \\* ARABIC \\s 1`, n) : FLD(`SEQ ${jenis}_${bab} \\* ARABIC`, n))]; }
+      const bm = el.id ? `_Ref_${el.id}` : "", kap = st2 !== "KeteranganLampiran";
+      return new D.Paragraph({ style: kap ? "Caption" : st2, keepNext: st2 === "KeteranganTabel" || undefined, spacing: st2 === "KeteranganTabel" ? { before: 200 } : undefined, children: [...(bm ? [T(`⟦BS:${bm}⟧`)] : []), ...lab, ...(bm ? [T(`⟦BE:${bm}⟧`)] : []), T(lbl ? "  " + sisa : sisa)] }); };
     let nEl = 0; const totalEl = doc.querySelectorAll("#isi > *, .depan > *").length || 1;
     const jalan = async (el, dalamDepan) => {
       for (const c of [...el.children]) {
@@ -3968,10 +3968,13 @@ async function laporanWord(st, kabar = () => {}) {
           ke.push(new D.Paragraph({ style: lamp ? "JudulLampiran" : undefined, heading: lamp ? undefined : D.HeadingLevel.HEADING_1, pageBreakBefore: true, alignment: D.AlignmentType.CENTER, children: runs(c) })); continue; }
         if (tg === "H2") { ke.push(new D.Paragraph({ heading: D.HeadingLevel.HEADING_2, children: runs(c) })); continue; }
         if (tg === "H3" || tg === "H4") { ke.push(dalamDepan ? new D.Paragraph({ spacing: { before: 160, after: 60 }, keepNext: true, children: runs(c, { bold: true }) }) : new D.Paragraph({ heading: D.HeadingLevel.HEADING_3, children: runs(c) })); continue; }
-        if (tg === "OL" && c.id === "dIsi") { ke.push(toc("Daftar Isi", { headingStyleRange: "1-3", stylesWithLevels: [new D.StyleLevel("Judul Lampiran", 1)] })); continue; }
-        if (tg === "OL" && c.id === "dTabel") { ke.push(toc("Daftar Tabel", { stylesWithLevels: [new D.StyleLevel("Keterangan Tabel", 1)] })); continue; }
-        if (tg === "OL" && c.id === "dGambar") { ke.push(toc("Daftar Gambar", { stylesWithLevels: [new D.StyleLevel("Keterangan Gambar", 1)] })); continue; }
-        if (tg === "OL" && c.id === "dLamp") { ke.push(toc("Daftar Lampiran", { stylesWithLevels: [new D.StyleLevel("Judul Lampiran", 1), new D.StyleLevel("Keterangan Lampiran", 2)] })); continue; }
+        const INSTR_DAFTAR = { dIsi: 'TOC \\o "1-3" \\h \\z \\t "Judul Lampiran,1"', dTabel: 'TOC \\h \\z \\c "Tabel"', dGambar: 'TOC \\h \\z \\c "Gambar"', dLamp: 'TOC \\h \\z \\t "Judul Lampiran,1,Keterangan Lampiran,2"' };
+        if (tg === "OL" && INSTR_DAFTAR[c.id]) { const li = [...c.querySelectorAll(":scope > li")].filter((x) => teksBersih(x) && teksBersih(x) !== "–"), tabT = [{ type: D.TabStopType.RIGHT, position: 8787, leader: "dot" }];
+          const isi = li.length ? li.map((x) => { const sp = [...x.querySelectorAll("span")].map(teksBersih), nn = (sp[0] ?? "").match(/^\d+(?:\.\d+)+$/), lv = c.id === "dIsi" ? (nn ? nn[0].split(".").length - 1 : 0) : x.classList.contains("l3") ? 2 : x.classList.contains("l2") ? 1 : 0;
+            return { t: sp.length > 1 ? `${sp[0]}${c.id === "dIsi" ? " " : "  "}${sp.slice(1).join(" ")}` : sp[0] ?? teksBersih(x), lv, b: x.classList.contains("b") }; }) : [{ t: "Perbarui daftar ini: klik kanan lalu Update Field (atau tekan F9).", lv: 0 }];
+          isi.forEach((e, i) => ke.push(new D.Paragraph({ tabStops: tabT, indent: { left: e.lv * 284 }, spacing: { before: e.b ? 60 : 0, after: 20 }, alignment: D.AlignmentType.LEFT,
+            children: [...(i === 0 ? [new D.TextRun({ text: `⟦FB:${INSTR_DAFTAR[c.id]}⟧` })] : []), new D.TextRun({ text: e.t, bold: e.b || undefined }), new D.TextRun({ text: "\t" }), ...(i === isi.length - 1 ? [new D.TextRun({ text: "⟦FE:⟧" })] : [])] })));
+          continue; }
         if (tg === "UL" || tg === "OL") { for (const li of c.querySelectorAll(":scope > li")) ke.push(new D.Paragraph({ bullet: { level: 0 }, spacing: { after: 40 }, children: runs(li) })); continue; }
         if (tg === "TABLE") { const t = tabel(c); if (t) { ke.push(t); ke.push(new D.Paragraph({ spacing: { after: 0 }, children: [] })); } continue; }
         if (cl.contains("cgb")) { ke.push(caption(c, "KeteranganGambar")); continue; }
@@ -4021,6 +4024,7 @@ async function laporanWord(st, kabar = () => {}) {
           heading3: { run: { font: C, size: 23, bold: true, color: hitam }, paragraph: { spacing: { before: 200, after: 80 }, keepNext: true } } },
         paragraphStyles: [
           { id: "JudulLampiran", name: "Judul Lampiran", basedOn: "Heading1", next: "Normal", quickFormat: true, run: { font: C, size: 28, bold: true, color: hitam }, paragraph: { alignment: D.AlignmentType.CENTER, outlineLevel: 0, spacing: { before: 0, after: 360 } } },
+          { id: "Caption", name: "caption", basedOn: "Normal", next: "Normal", quickFormat: true, run: { font: C, size: 20, bold: false, italics: false, color: hitam }, paragraph: { alignment: D.AlignmentType.LEFT, spacing: { before: 0, after: 100, line: 240, lineRule: D.LineRuleType.AUTO } } },
           { id: "KeteranganGambar", name: "Keterangan Gambar", basedOn: "Normal", next: "Sumber", quickFormat: true, run: { font: C, size: 20, bold: false, color: hitam }, paragraph: { alignment: D.AlignmentType.LEFT, spacing: { before: 0, after: 100, line: 240, lineRule: D.LineRuleType.AUTO } } },
           { id: "KeteranganTabel", name: "Keterangan Tabel", basedOn: "Normal", quickFormat: true, run: { font: C, size: 20, bold: false, color: hitam }, paragraph: { alignment: D.AlignmentType.LEFT, keepNext: true, spacing: { before: 200, after: 100, line: 240, lineRule: D.LineRuleType.AUTO } } },
           { id: "KeteranganLampiran", name: "Keterangan Lampiran", basedOn: "Normal", quickFormat: true, run: { size: 20 }, paragraph: { alignment: D.AlignmentType.CENTER, spacing: { before: 60, after: 240 } } },
@@ -4032,11 +4036,13 @@ async function laporanWord(st, kabar = () => {}) {
       await muatJS("vendor/jszip.min.js", () => window.JSZip); const z0 = await JSZip.loadAsync(blob), z = new JSZip();
       for (const [n, f] of Object.entries(z0.files)) { if (f.dir || n === "word/fontTable.xml") continue; let d = await f.async(/\.(xml|rels)$/.test(n) ? "string" : "uint8array");
         if (n === "word/document.xml") { d = d.replace(/<w:highlightCs [^>]*\/>/g, ""); const bm = {}; let bid = 9000;
-          d = d.replace(/<w:r>((?:(?!<\/w:r>).)*?)<w:t(?: [^>]*)?>⟦(F|BS|BE):([^⟧]*)⟧<\/w:t><\/w:r>/gs, (m0, pre, k, v) => { const rp = (pre.match(/<w:rPr>.*?<\/w:rPr>/s) ?? [""])[0];
+          d = d.replace(/<w:r>((?:(?!<\/w:r>).)*?)<w:t(?: [^>]*)?>⟦(F|BS|BE|FB|FE):([^⟧]*)⟧<\/w:t><\/w:r>/gs, (m0, pre, k, v) => { const rp = (pre.match(/<w:rPr>.*?<\/w:rPr>/s) ?? [""])[0];
+            if (k === "FB") return `<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> ${v} </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r>`;
+            if (k === "FE") return `<w:r><w:fldChar w:fldCharType="end"/></w:r>`;
             if (k === "BS") return `<w:bookmarkStart w:id="${(bm[v] ??= bid++)}" w:name="${v}"/>`; if (k === "BE") return `<w:bookmarkEnd w:id="${bm[v] ?? bid++}"/>`;
             const [ins, has] = v.split("¦"), r = (x) => `<w:r>${rp}${x}</w:r>`;
             return r(`<w:fldChar w:fldCharType="begin"/>`) + r(`<w:instrText xml:space="preserve"> ${ins} </w:instrText>`) + r(`<w:fldChar w:fldCharType="separate"/>`) + r(`<w:t xml:space="preserve">${has ?? ""}</w:t>`) + r(`<w:fldChar w:fldCharType="end"/>`); });
-          d = d.replace(/⟦F:[^¦⟧]*¦([^⟧]*)⟧/g, "$1").replace(/⟦B[SE]:[^⟧]*⟧/g, ""); } if (n === "[Content_Types].xml") d = d.replace(/<Override PartName="\/word\/fontTable\.xml"[^>]*\/>/, "");
+          d = d.replace(/⟦F:[^¦⟧]*¦([^⟧]*)⟧/g, "$1").replace(/⟦(B[SE]|F[BE]):[^⟧]*⟧/g, ""); } if (n === "[Content_Types].xml") d = d.replace(/<Override PartName="\/word\/fontTable\.xml"[^>]*\/>/, "");
         z.file(n, d, { createFolders: false }); }
       blob = await z.generateAsync({ type: "blob", compression: "DEFLATE", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }); } catch (e) { console.warn("rapikan docx", e); }
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `Laporan_Pemboran_${st.proj || "T-Grap"}_${st.from}_${st.to}.docx`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 60000);
