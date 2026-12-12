@@ -3686,7 +3686,7 @@ const NASKAH = [
   ["pemeriksa", "Lembar kontrol: diperiksa oleh (Nama — Jabatan)", "[lengkapi: nama] — [lengkapi: jabatan]", 1],
   ["latar", "1.1 Latar belakang", "Pemegang IUP merencanakan pemboran eksplorasi untuk memperoleh informasi bawah permukaan, karakteristik litologi dan profil pelapukan sebagai data pendukung evaluasi potensi sumber daya nikel laterit. Pemberi kerja menetapkan lingkup pekerjaan dalam Scope of Work (SOW), dan PT Terra Grapindo Eco Prima (T-Grap) melaksanakan pemboran inti, logging geologi serta pengambilan conto sesuai SOW tersebut."],
   ["tujuan", "1.2 Maksud dan tujuan (satu butir per baris)", "Memperoleh data bawah permukaan berdasarkan rencana titik pemboran.\nMengidentifikasi karakteristik litologi dan profil pelapukan (limonit, saprolit, batuan dasar).\nMendapatkan sampel core yang representatif untuk analisa kadar (Ni, Fe, Co, MgO, SiO₂).\nMenyediakan data kedalaman, recovery dan dokumentasi pemboran.\nMenyediakan data pendukung untuk evaluasi geologi dan potensi sumber daya.\nMenyelesaikan pekerjaan lapangan dalam waktu yang ditetapkan SOW."],
-  ["lokasi", "1.3 Lokasi dan kesampaian daerah", "Lokasi pemboran berada di wilayah IUP [lengkapi: kecamatan, kabupaten], Provinsi Sulawesi Tengah. [lengkapi: nama desa, akses jalan dan waktu tempuh]"],
+  ["lokasi", "1.3 Lokasi dan kesampaian daerah", "Lokasi pemboran berada di wilayah IUP [lengkapi: kecamatan, kabupaten], Provinsi Sulawesi Tengah. Permukiman terdekat, jam tiba kru di titik bor dan catatan akses ditambahkan otomatis dari data aplikasi."],
   ["lokasi_singkat", "Lokasi singkat (sampul)", "[lengkapi: kabupaten, provinsi]", 1],
   ["sow", "1.4 Lingkup pekerjaan (satu butir per baris)", "A. Persiapan dan mobilisasi — mobilisasi rig, perlengkapan dan personel; pemeriksaan kelayakan alat; persiapan akses ke titik bor; verifikasi koordinat titik bersama perusahaan.\nB. Pelaksanaan pemboran — core drilling pada titik rencana; menjaga kualitas dan integritas core; mencatat kedalaman dan interval core; mengukur kedalaman akhir setiap lubang; mengamankan lubang setelah selesai.\nC. Core handling dan logging geologi — core disusun di core box dengan penanda kedalaman; foto core box; pencatatan litologi, pelapukan, struktur, mineralisasi dan recovery; penyerahan sampel kepada perusahaan.\nD. Quality control dan keselamatan — pemeriksaan kualitas sampel; kesesuaian kedalaman, core box dan logging; toolbox meeting dan inspeksi keselamatan; APD dan tanggap darurat; pengelolaan limbah dan lumpur pemboran.\nE. Demobilisasi dan penyelesaian — pembersihan area kerja; penutupan lubang bor; penyerahan seluruh sampel dan data; demobilisasi peralatan; laporan akhir."],
   ["unit_bor", "Unit bor yang digunakan", "[lengkapi: jumlah dan jenis unit bor]", 1],
@@ -3699,13 +3699,13 @@ const NASKAH = [
   ["pelaporan", "1.8 Sistem pelaporan (satu butir per baris)", "Laporan harian (DDR) kepada Site Representative pemberi kerja, ditandatangani melalui aplikasi X-Terra.\nRekapitulasi meter pemboran harian pada dashboard aplikasi.\nLaporan berkala kemajuan dan kendala.\nLaporan akhir paling lambat 5 hari kalender setelah pekerjaan lapangan selesai."],
   ["geoReg", "2.1 Geologi regional", "Daerah penyelidikan terletak di Lengan Timur Sulawesi dan termasuk dalam Peta Geologi Lembar Batui, Sulawesi skala 1:250.000 (Simandjuntak dkk., 1993). Secara tektonik daerah ini merupakan bagian dari Lajur Ofiolit Sulawesi Timur, yaitu kepingan kerak samudera dan mantel atas yang tersesarnaikkan ke atas tepi benua pada Kapur–Tersier.\nSatuan batuan yang menjadi batuan induk nikel laterit adalah Kompleks Ultramafik (Ku), tersusun oleh harzburgit, lherzolit, dunit dan serpentinit yang terkekarkan dan terserpentinkan pada tingkat beragam. Di atasnya secara tidak selaras dijumpai batuan sedimen Tersier dan endapan aluvium Kuarter. Struktur utama berupa sesar naik dan sesar geser serta kekar-kekar yang mempercepat pelapukan. [sesuaikan nama dan batas satuan batuan dengan Gambar 2.1]"],
   ["profil", "2.2 Profil laterit dan kode zona", "Endapan nikel laterit terbentuk dari pelapukan kimia batuan ultramafik di iklim tropis basah. Mineral olivin dan piroksen terurai; Mg dan Si terlarut dan terbawa air, sedangkan Fe tertinggal sebagai oksida besi di bagian atas, dan Ni sebagian besar diendapkan kembali di zona saprolit. Profil dari atas ke bawah: tanah penutup (TP), limonit (L) kaya oksida besi dengan Ni rendah–sedang, saprolit (S) yang masih memperlihatkan tekstur batuan asal dengan Ni relatif tinggi, boulder (BD) batuan segar di dalam saprolit, dan batuan dasar (BR). Ketebalan profil dikendalikan oleh batuan induk, tingkat serpentinisasi, morfologi, struktur dan muka air tanah."],
-  ["kondisi", "2.3 Kondisi umum lokasi", "Tutupan lahan di sekitar titik bor berupa kebun dan semak belukar dengan sebagian hutan sekunder. Status kawasan hutan di titik bor mengacu pada data SIGAP Kementerian Kehutanan (Gambar 2.2). [lengkapi: iklim dan curah hujan, desa terdekat, sumber air pemboran]"],
+  ["kondisi", "2.3 Kondisi umum lokasi", "Tutupan lahan di sekitar titik bor berupa kebun dan semak belukar dengan sebagian hutan sekunder. Status kawasan hutan di titik bor mengacu pada data SIGAP Kementerian Kehutanan ([[G:hutan]]). Cuaca harian dan catatan air pemboran ditambahkan otomatis dari DDR."],
   ["mBor", "3.1 Metode pemboran", "Pemboran inti (core drilling) dengan sistem conventional coring single tube. Setiap run diukur panjang bor dan panjang core yang terambil untuk menghitung recovery, dicatat di DDR yang ditandatangani driller, geologist T-Grap dan Site Representative pemberi kerja. Core disusun berurutan di core box berkapasitas 5 m dengan penanda kedalaman. Pemboran dihentikan setelah menembus batuan dasar (EOH) atau karena kondisi lubang/teknis (STB)."],
   ["mLog", "3.2 Metode logging", "Logging dilakukan geologist di lokasi pemboran menggunakan Form Logging per interval (umumnya 1 m dan dipotong pada batas zona). Parameter yang dicatat: kedalaman, panjang core dan loss, zona laterit, litologi beserta persentasenya, warna, kekerasan, tingkat pelapukan, serpentinisasi, silika/garnierit, mineral dominan dan catatan. Data logging diperiksa verifier sebelum masuk database."],
   ["mSample", "3.3 Pengambilan dan pengiriman conto", "Conto diambil per interval logging, dikantongi dan diberi nomor (Hole ID + nomor urut), dikemas dalam karung per titik, lalu dikirim ke pemberi kerja dengan form pengiriman sample yang ditandatangani pengirim dan penerima."],
   ["qaqc", "3.4 Pengendalian mutu data (QA/QC) dan database", "Seluruh data lapangan (DDR, foto progres bergeotag, foto core, Form Logging, marking koordinat dan pengiriman sample) dicatat di aplikasi X-Terra dan tersimpan di database terpusat. Pelaksanaan mengikuti standar operasional dan quality control pada SOW:"],
   ["qc_sop", "3.4 Tabel ketentuan SOW | pelaksanaan (satu baris per butir)", "Verifikasi titik bor sebelum pemboran | Koordinat rencana diverifikasi di lapangan; collar aktual dicatat di aplikasi\nPencatatan drilling progress setiap shift | DDR per shift per rig\nKedalaman aktual sesuai catatan pemboran | Uji silang DDR dan Form Logging\nMenjaga core recovery, meminimalkan kehilangan sampel | Recovery dicatat per run dan per interval\nCore disusun berurutan kedalaman | Core box berurutan dengan blok kedalaman\nLabel pada setiap core box | Label core box (Hole ID, nomor kotak, interval)\nFoto core dengan identitas lubang dan skala | Foto core box utuh dan belah dengan papan Hole ID\nPenandaan sampel sesuai interval perusahaan | Satu conto per interval logging, bernomor\nPengecekan silang drill log, core box dan koordinat | Uji silang otomatis di aplikasi\nSerah terima data berkala | Form pengiriman sample, BA stop bor, Database utama"],
-  ["k3", "3.5 Keselamatan kerja (K3)", "Kehilangan core dicatat beserta kedalaman, penyebab dan tindakan korektif. Aspek keselamatan (toolbox meeting, APD, perlengkapan tanggap darurat, pengelolaan lumpur pemboran) dilaksanakan sesuai SOW. [lengkapi: catatan K3 periode ini]"],
+  ["k3", "3.5 Keselamatan kerja (K3)", "Kehilangan core dicatat beserta kedalaman, penyebab dan tindakan korektif. Aspek keselamatan (toolbox meeting, APD, perlengkapan tanggap darurat, pengelolaan lumpur pemboran) dilaksanakan sesuai SOW. Catatan kejadian K3 selama periode ditambahkan otomatis dari DDR dan catatan kegiatan."],
   ["ket_penampang", "4.13 Keterangan peta penampang titik bor", "Penampang titik bor sepanjang garis penampang disajikan pada [[G:penampang]]."],
   ["ket_foto", "4. Keterangan dokumentasi pekerjaan", "Dokumentasi diambil dari foto aplikasi yang bertanda waktu dan koordinat GPS. Foto kegiatan dipilih yang memperlihatkan penerapan K3 di lapangan: pemakaian helm, rompi reflektif, sarung tangan dan sepatu bot."],
   ["mob_report", "Deliverable: mobilization report", "[lengkapi]", 1],
@@ -4014,26 +4014,28 @@ async function laporanView(v) {
 // v.135: dokumentasi per kegiatan — setiap jenis kegiatan lapangan dengan panel foto (a)–(d) dan uraian
 const KEG_DOK = [
   { k: "mob", ganti: ["LAINNYA", "P2H", "MULAI_BOR"], judul: "Mobilisasi harian kru ke lokasi pemboran", jenis: ["MASUK", "KELUAR"], max: 4,
-    teks: (n, D) => `Setiap hari kru berangkat dari camp menuju lokasi pemboran dengan kendaraan dan dilanjutkan berjalan kaki pada jalur yang tidak dapat dilalui kendaraan. Saat tiba di lokasi, kru mengambil foto masuk (absen lokasi) dengan APD lengkap, dan pada akhir shift mengambil foto keluar sebelum meninggalkan lokasi. Selama periode laporan tercatat ${n.MASUK ?? 0} foto masuk dan ${n.KELUAR ?? 0} foto keluar ${D}.` },
+    teks: (n, D) => `Saat tiba di lokasi pemboran, kru mengambil foto masuk (absen lokasi) dengan APD lengkap, dan pada akhir shift mengambil foto keluar sebelum meninggalkan lokasi. Selama periode laporan tercatat ${n.MASUK ?? 0} foto masuk dan ${n.KELUAR ?? 0} foto keluar ${D}.` },
   { k: "p2h", ganti: ["MASUK", "MULAI_BOR", "LAINNYA"], judul: "Pemeriksaan harian rig (P2H)", jenis: ["P2H"], max: 4,
     teks: (n, D) => `Sebelum mesin dihidupkan, operator melakukan Pemeriksaan Harian (P2H) terhadap kondisi mesin, pompa air, sistem hidrolik, wire line, rem dan tali pengikat, kelengkapan APD, APAR dan kotak P3K. Hasil pemeriksaan dicatat pada form P2H aplikasi beserta foto bergeotag; temuan yang mengganggu keselamatan diperbaiki terlebih dahulu sebelum operasi dimulai. Tercatat ${n.P2H ?? 0} pemeriksaan P2H ${D}.` },
   { k: "pindah", ganti: ["FOTO_PATOK", "FOTO_DRILL_PAD", "MASUK", "LAINNYA"], judul: "Pindah titik (traveling rig)", jenis: ["PINDAH_TITIK"], max: 4,
-    teks: (n, D) => `Setelah satu lubang selesai, rig dibongkar menjadi beberapa bagian (mesin, menara, pompa, stang dan peralatan pendukung) lalu dipindahkan ke titik berikutnya secara manual oleh kru melalui jalur rintisan. Di titik baru, rig dirakit kembali, diratakan (leveling) dan diposisikan tepat di atas patok. Kegiatan pindah titik tercatat ${n.PINDAH_TITIK ?? 0} kali ${D}.` },
+    teks: (n, D) => `Setelah satu lubang selesai, rig dibongkar menjadi beberapa bagian (mesin, menara, pompa, stang dan peralatan pendukung) lalu dipindahkan ke titik berikutnya. Di titik baru, rig dirakit kembali, diratakan (leveling) dan diposisikan tepat di atas patok. Kegiatan pindah titik tercatat ${n.PINDAH_TITIK ?? 0} kali ${D}.` },
   { k: "patok", ganti: ["FOTO_DRILL_PAD", "SELESAI_BOR", "PINDAH_TITIK"], judul: "Penentuan titik dan patok bor", jenis: ["FOTO_PATOK"], max: 4,
     teks: (n, D) => `Titik bor ditentukan di lapangan berdasarkan koordinat rencana menggunakan GPS, kemudian diberi patok kayu yang bertuliskan Hole ID. Posisi patok dicocokkan dengan koordinat rencana di aplikasi; bila titik harus digeser karena kondisi lapangan (lereng curam, akses atau vegetasi besar), alasan pergeseran dicatat. Foto patok titik bor tercatat pada ${n.FOTO_PATOK ?? 0} titik ${D}.` },
   { k: "bor", ganti: ["LAINNYA", "PERBAIKAN"], judul: "Kegiatan pemboran dan pengambilan core", jenis: ["MULAI_BOR", "TAMBAH_STANG", "RUN"], max: 4,
-    teks: (n, D) => `Pemboran dilakukan dengan unit bor MD sistem conventional coring single tube ukuran HQ. Pemboran dimulai setelah rig dinyatakan layak pada P2H; setiap kali panjang stang terpakai, kru menambah stang bor, dan core diangkat per run untuk diukur panjangnya lalu disusun berurutan di core box. Setiap tahapan didokumentasikan dengan foto bergeotag: ${n.MULAI_BOR ?? 0} foto mulai bor, ${n.TAMBAH_STANG ?? 0} foto penambahan stang dan ${n.RUN ?? 0} foto core hasil run ${D}.` },
+    teks: (n, D, X) => `Pemboran dilakukan dengan ${X.N.unit_bor ?? "unit bor"}, sistem ${String(X.N.sistem_core ?? "coring").toLowerCase()}, ukuran ${X.N.diameter ?? "core sesuai SOW"}. Pemboran dimulai setelah rig dinyatakan layak pada P2H; setiap kali panjang stang terpakai, kru menambah stang bor, dan core diangkat per run untuk diukur panjangnya lalu disusun berurutan di core box. Setiap tahapan didokumentasikan dengan foto bergeotag: ${n.MULAI_BOR ?? 0} foto mulai bor, ${n.TAMBAH_STANG ?? 0} foto penambahan stang dan ${n.RUN ?? 0} foto core hasil run ${D}.` },
   { k: "perbaikan", ganti: ["TAMBAH_STANG", "MULAI_BOR", "RUN", "LAINNYA"], judul: "Perbaikan alat di lokasi", jenis: ["PERBAIKAN"], max: 4,
     teks: (n, D) => `Kerusakan alat yang terjadi selama operasi ditangani langsung di lokasi oleh mekanik/operator dengan mesin dimatikan, dan waktu perbaikan dicatat sebagai jam standby perbaikan pada DDR. Tercatat ${n.PERBAIKAN ?? 0} kejadian perbaikan ${D}.` },
   { k: "selesai", ganti: ["FOTO_PATOK", "KELUAR"], judul: "Penyelesaian lubang dan pengamanan drill pad", jenis: ["SELESAI_BOR", "FOTO_DRILL_PAD"], max: 4,
     teks: (n, D) => `Setelah lubang mencapai batuan dasar (EOH) atau dihentikan (STB), kedalaman akhir dicatat, casing dicabut, lubang ditutup dan diberi patok akhir bertuliskan Hole ID serta kedalaman. Area drill pad dibersihkan dari sampah, ceceran oli dan sisa material sebelum rig dipindahkan. Tercatat ${n.SELESAI_BOR ?? 0} foto selesai bor dan ${n.FOTO_DRILL_PAD ?? 0} foto drill pad setelah pengamanan ${D}.` },
   { k: "lain", ganti: ["MASUK", "KELUAR", "P2H"], judul: "Kegiatan pendukung lainnya", jenis: ["LAINNYA"], max: 4,
-    teks: (n, D) => `Kegiatan pendukung lain di lokasi, seperti pembersihan jalur, pengangkutan air dan peralatan, serta koordinasi kru, didokumentasikan sebagai kegiatan lainnya; tercatat ${n.LAINNYA ?? 0} foto ${D}.` },
+    teks: (n, D) => `Kegiatan pendukung lain di lokasi didokumentasikan sebagai kegiatan lainnya; tercatat ${n.LAINNYA ?? 0} foto ${D}.` },
 ];
-async function fotoDokumentasi(st, LB) {
-  const bh = new Set(LB.map((x) => x.bhid)), sel = "id,rig,bhid,event_type,photo_path,lat,lon,gps_accuracy_m,captured_at";
-  const [a, b] = await Promise.all([sb.from("drill_event").select(sel).not("photo_path", "is", null).gte("captured_at", st.from).lte("captured_at", st.to + "T23:59:59").order("captured_at").limit(2000),
-    sb.from("p2h_check").select("id,rig,photo_path,lat,lon,gps_accuracy_m,captured_at").not("photo_path", "is", null).gte("captured_at", st.from).lte("captured_at", st.to + "T23:59:59").order("captured_at").limit(500)]);
+// v.186: foto hanya dari proyek laporan dan hanya dari jenis kegiatan itu sendiri (tanpa foto pengganti kegiatan lain), keterangan memuat alasan/catatan yang diisi di lapangan
+async function fotoDokumentasi(st, LB, PJ) {
+  const bh = new Set(LB.map((x) => x.bhid)), sel = "id,rig,bhid,event_type,photo_path,lat,lon,gps_accuracy_m,captured_at,reason", pj = st.proj || PJ?.code, N = naskahIsi(PJ);
+  const fp = (q) => (pj ? q.eq("project", pj) : q);
+  const [a, b] = await Promise.all([fp(sb.from("drill_event").select(sel)).not("photo_path", "is", null).gte("captured_at", st.from).lte("captured_at", st.to + "T23:59:59").order("captured_at").limit(2000),
+    fp(sb.from("p2h_check").select("id,rig,photo_path,lat,lon,gps_accuracy_m,captured_at")).not("photo_path", "is", null).gte("captured_at", st.from).lte("captured_at", st.to + "T23:59:59").order("captured_at").limit(500)]);
   const all = [...(a.data ?? []).filter((e) => !e.bhid || bh.has(e.bhid)), ...(b.data ?? []).map((p) => ({ ...p, event_type: "P2H" }))];
   const pilih = (xs, max) => { // sebar: beda lubang/rig & waktu, utamakan GPS akurat
     const skor = (x) => (x.gps_accuracy_m == null ? 60 : Math.min(+x.gps_accuracy_m, 999)); const out = [], pakai = new Set();
@@ -4042,24 +4044,21 @@ async function fotoDokumentasi(st, LB) {
       const c = xs.filter((x) => x.event_type === j && !out.includes(x)).sort((p, q) => (pakai.has(p.bhid ?? p.rig) - pakai.has(q.bhid ?? q.rig)) || skor(p) - skor(q))[0];
       if (c) { out.push(c); pakai.add(c.bhid ?? c.rig); } }
     return out.sort((p, q) => String(p.captured_at).localeCompare(String(q.captured_at))); };
-  // v.145: setiap kegiatan minimal 4 foto; bila foto kegiatan itu kurang, diisi foto kegiatan terkait (pengganti), lalu foto lain yang belum dipakai
-  const MIN = 4, dipakai = new Set(), skor = (x) => (x.gps_accuracy_m == null ? 60 : Math.min(+x.gps_accuracy_m, 999));
-  const grup = KEG_DOK.map((K) => { const xs = all.filter((x) => K.jenis.includes(x.event_type)); const foto = pilih(xs, Math.max(K.max, MIN)); foto.forEach((x) => dipakai.add(x)); return { ...K, xs, foto }; });
-  for (const g of grup) { if (g.foto.length >= MIN) continue;
-    const ada = new Set(g.foto), cari = (pool) => pool.filter((x) => !ada.has(x)).sort((p, q) => (dipakai.has(p) - dipakai.has(q)) || ((g.foto.some((f) => f.bhid && f.bhid === p.bhid) ? 0 : 1) - (g.foto.some((f) => f.bhid && f.bhid === q.bhid) ? 0 : 1)) || skor(p) - skor(q));
-    for (const j of [...(g.ganti ?? []), null]) { if (g.foto.length >= MIN) break;
-      for (const x of cari(all.filter((y) => (j ? y.event_type === j : !g.jenis.includes(y.event_type))))) { if (g.foto.length >= MIN) break; g.foto.push(x); ada.add(x); dipakai.add(x); x._ganti = true; } }
-    g.foto.sort((p, q) => String(p.captured_at).localeCompare(String(q.captured_at))); }
+  // maks. 4 foto per kegiatan, semuanya dari jenis kegiatan itu (v.145 dulu mengisi kekurangan dengan foto kegiatan lain → judul tidak sesuai foto)
+  const grup = KEG_DOK.map((K) => { const xs = all.filter((x) => K.jenis.includes(x.event_type)); return { ...K, xs, foto: pilih(xs, K.max) }; });
   const grup2 = grup.filter((g) => g.foto.length);
+  const alasan = (x) => String(x.reason ?? "").trim().replace(/^\d+\.\s*/, "").replace(/\s+/g, " ").replace(/[.\s]+$/, "");
   const U = await signedUrls("progress-photos", grup2.flatMap((g) => g.foto.map((x) => x.photo_path)));
   const tglP = (t) => new Date(t).toLocaleDateString("id-ID", { day: "numeric", month: "long", timeZone: TZ });
   return grup2.map((g) => { const n = {}; for (const x of g.xs) n[x.event_type] = (n[x.event_type] ?? 0) + 1;
     const lub = [...new Set(g.xs.map((x) => x.bhid).filter(Boolean))].sort(), rig = [...new Set(g.xs.map((x) => x.rig).filter(Boolean))].sort();
     const D = g.xs.length ? `pada ${lub.length ? `${lub.length} lubang (${lub.join(", ")})` : `${rig.join(" dan ")}`} antara ${tglP(g.xs[0].captured_at)} dan ${tglP(g.xs.at(-1).captured_at)}` : "pada periode laporan";
-    const nG = g.foto.filter((x) => x._ganti).length;
+    // catatan yang diisi kru/WSG saat memotret (mis. "kunci pipa rusak", "Setting rig") dirangkum per kegiatan
+    const cat = {}; for (const x of g.xs) { const r = alasan(x); if (r && !/^\d+\.\s*$/.test(r)) { const k = r.toLowerCase(); cat[k] = cat[k] ?? [r, 0]; cat[k][1]++; } }
+    const catL = Object.values(cat).sort((p, q) => q[1] - p[1]).slice(0, 5), catT = catL.length && ["perbaikan", "pindah", "lain"].includes(g.k) ? ` Catatan lapangan yang tercatat: ${catL.map(([r, c]) => `${r}${c > 1 ? ` (${c}×)` : ""}`).join("; ")}.` : "";
     const foto = g.foto.filter((x) => U[x.photo_path]).map((x) => ({ url: U[x.photo_path], stempel: true, l1: `${x.bhid ?? x.rig ?? ""} · ${tglJam(x.captured_at)}`, lat: x.lat, lon: x.lon, acc: x.gps_accuracy_m,
-      cap: `${(JENIS_FOTO[x.event_type] ?? x.event_type).replace(/^./, (c) => c.toUpperCase())}${x.bhid ? `, ${x.bhid}` : ""}${x.rig ? ` (${x.rig})` : ""}, ${tglJam(x.captured_at)}` }));
-    return { ...g, n, teks: g.teks(n, D) + (nG ? ` ${g.xs.length ? `Karena foto kegiatan ini kurang dari ${MIN}, ${nG} foto` : `Foto khusus kegiatan ini belum tersedia; ${nG} foto`} kegiatan terkait ditampilkan sebagai pelengkap (jenis kegiatan tercantum pada keterangan gambar).` : ""), foto }; });
+      cap: `${(JENIS_FOTO[x.event_type] ?? x.event_type).replace(/^./, (c) => c.toUpperCase())}${alasan(x) && !/^\d+\.\s*$/.test(alasan(x)) && ["LAINNYA", "PERBAIKAN", "PINDAH_TITIK"].includes(x.event_type) ? ` (${alasan(x)})` : ""}${x.bhid ? `, ${x.bhid}` : ""}${x.rig ? ` (${x.rig})` : ""}, ${tglJam(x.captured_at)}` }));
+    return { ...g, n, teks: g.teks(n, D, { N }) + catT + (g.foto.length < 4 ? ` Foto yang tersedia untuk kegiatan ini ${g.foto.length} buah.` : ""), foto }; });
 }
 // foto kegiatan: pilihan di Naskah laporan (e:<id drill_event> / p:<id p2h>) atau otomatis satu per jenis
 async function fotoKegiatanLaporan(PJ, st) {
@@ -4226,12 +4225,69 @@ var nr=isi.querySelectorAll(".nar");for(var j=0;j<nr.length;j++)nr[j].innerHTML=
 function isiDaftar(el,xs,kol){if(!el)return;if(kol)el.style.setProperty("--kol",kol);el.innerHTML=xs.map(function(x){var p=x[1].split("\\t");return '<li class="'+(x[0]===1?"b":"l"+x[0])+'"><a href="#'+x[2]+'">'+(p.length>1?"<span>"+p[0]+"</span><span>"+p[1]+"</span>":"<span class=w>"+p[0]+"</span>")+"</a></li>"}).join("")||"<li>–</li>"}
 isiDaftar(document.getElementById("dIsi"),H.map(function(h){return [h[0],h[0]===1?h[1]:h[1].replace(/^([\\d.]+)\\s*/,"$1\\t"),h[2]]}),"14mm");isiDaftar(document.getElementById("dTabel"),T,"20mm");isiDaftar(document.getElementById("dGambar"),G,"22mm");isiDaftar(document.getElementById("dLamp"),L,"26mm");})();<\/script>`;
 
+// v.186: fakta lapangan otomatis untuk laporan akhir (1.3 akses, 2.3 kondisi, 3.5 K3) — diturunkan dari DDR, foto bergeotag, P2H
+// dan OpenStreetMap; berlaku untuk semua proyek. Kalimat hasil penyimpulan diberi keterangan "(disimpulkan dari …)".
+const ARAH8 = ["utara", "timur laut", "timur", "tenggara", "selatan", "barat daya", "barat", "barat laut"];
+const arahDari = (a, b) => { const r = Math.PI / 180, y = Math.sin((b[0] - a[0]) * r) * Math.cos(b[1] * r), x = Math.cos(a[1] * r) * Math.sin(b[1] * r) - Math.sin(a[1] * r) * Math.cos(b[1] * r) * Math.cos((b[0] - a[0]) * r);
+  return ARAH8[Math.round(((Math.atan2(y, x) / r + 360) % 360) / 45) % 8]; };
+async function permukimanOSM(titik, radius = 15000) {
+  const c = [titik.reduce((s, t) => s + t[0], 0) / titik.length, titik.reduce((s, t) => s + t[1], 0) / titik.length], kunci = `osmDesa:${c[0].toFixed(3)},${c[1].toFixed(3)}`;
+  try { const x = JSON.parse(localStorage.getItem(kunci) ?? "null"); if (x && Date.now() - x.t < 30 * 864e5) return x.d; } catch {}
+  const q = `[out:json][timeout:25];node["place"~"^(city|town|village|hamlet|suburb|neighbourhood|isolated_dwelling)$"](around:${radius},${c[1]},${c[0]});out body;`;
+  for (const u of ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]) {
+    try { const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 20000);
+      const r = await fetch(u, { method: "POST", body: "data=" + encodeURIComponent(q), headers: { "Content-Type": "application/x-www-form-urlencoded" }, signal: ctl.signal }); clearTimeout(tm); if (!r.ok) continue;
+      const d = ((await r.json()).elements ?? []).filter((e) => e.tags?.name).map((e) => { const p = [e.lon, e.lat], dk = titik.map((t) => jarakM(t, p)), i = dk.indexOf(Math.min(...dk));
+        return { nama: e.tags.name, jenis: e.tags.place, km: dk[i] / 1000, arah: arahDari(c, p) }; }).sort((a, b) => a.km - b.km);
+      try { localStorage.setItem(kunci, JSON.stringify({ t: Date.now(), d })); } catch {} return d; } catch {}
+  }
+  return null;
+}
+async function faktaLapangan(PJ, st, LB) {
+  const code = PJ?.code, F = { akses: [], kondisi: [], k3: [] }; if (!code) return F;
+  const aman = async (q) => { try { const r = await q; return r.data ?? []; } catch { return []; } };
+  const [DD, EV, P2] = await Promise.all([aman(sb.from("ddr").select("report_date,weather,notes,rig").eq("project", code).gte("report_date", st.from).lte("report_date", st.to).limit(3000)),
+    aman(sb.from("drill_event").select("event_type,captured_at,reason,note,bhid,rig,lat,lon").eq("project", code).gte("captured_at", st.from).lte("captured_at", st.to + "T23:59:59").limit(5000)),
+    aman(sb.from("p2h_check").select("n_not_ok,layak_operasi").eq("project", code).gte("captured_at", st.from).lte("captured_at", st.to + "T23:59:59").limit(2000))]);
+  const titik = LB.filter((x) => Number.isFinite(+x.lon) && Number.isFinite(+x.lat) && +x.lat !== 0).map((x) => [+x.lon, +x.lat]);
+  const ev0 = EV.find((e) => e.lat != null), zz = zonaDari(ev0 ? { lat: +ev0.lat, lon: +ev0.lon } : titik[0] ? { lat: titik[0][1], lon: titik[0][0] } : undefined), f1 = angkaID;
+  const tglID = (d) => new Date(d + "T00:00:00").toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+  const kutip = (t) => `“${String(t).trim().replace(/\s+/g, " ").replace(/[.\s]+$/, "")}”`;
+  const teksEv = (e) => [e.reason, e.note].filter(Boolean).join(" ").replace(/FOTO GALERI[^]*$/i, "").trim();
+  // 1.3 — permukiman terdekat (OpenStreetMap), jam tiba/pulang kru (foto masuk/keluar), catatan akses kendaraan
+  if (titik.length) { const P = await permukimanOSM(titik).catch(() => null);
+    if (P?.length) { const d3 = P.filter((x, i, a) => a.findIndex((y) => y.nama === x.nama) === i).slice(0, 3);
+      F.akses.push(`Permukiman terdekat dari titik bor adalah ${d3.map((x) => `${x.nama} (±${f1(x.km, 1)} km di arah ${x.arah})`).join(", ")} (jarak garis lurus dari titik bor terdekat; nama dan posisi permukiman dari OpenStreetMap, bukan data survei lapangan).`); } }
+  const menit = (t) => { const s = new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: zz }).split(":"); return +s[0] * 60 + +s[1]; };
+  const med = (xs) => { const a = [...xs].sort((p, q) => p - q); return a.length ? a[Math.floor((a.length - 1) / 2)] : null; }, jam = (m) => `${String(Math.floor(m / 60)).padStart(2, "0")}.${String(m % 60).padStart(2, "0")}`;
+  const perHari = (tipe, pilih) => { const g = {}; for (const e of EV.filter((x) => x.event_type === tipe)) { const k = `${e.rig}|${String(e.captured_at).slice(0, 10)}`, m = menit(e.captured_at); g[k] = g[k] == null ? m : pilih(g[k], m); } return Object.values(g); };
+  const tiba = perHari("MASUK", Math.min), pulang = perHari("KELUAR", Math.max);
+  if (tiba.length >= 3) F.akses.push(`Berdasarkan jam foto masuk${pulang.length >= 3 ? " dan keluar" : ""} lokasi yang bergeotag, kru umumnya tiba di titik bor sekitar pukul ${jam(med(tiba))} ${TZL(zz)}${pulang.length >= 3 ? ` dan meninggalkan lokasi sekitar pukul ${jam(med(pulang))} ${TZL(zz)}` : ""} (nilai tengah dari ${tiba.length} hari-rig; disimpulkan dari data foto, bukan pengukuran waktu tempuh).`);
+  const akses = EV.filter((e) => /kendaraan|jonder|traktor|\bmobil\b|\bjalan\b|\bakses\b|jembatan|longsor|banjir/i.test(teksEv(e)));
+  if (akses.length) { const u = [...new Map(akses.map((e) => [teksEv(e).toLowerCase(), e])).values()].slice(0, 3);
+    F.akses.push(`Catatan lapangan yang berkaitan dengan akses dan pengangkutan rig: ${u.map((e) => `${kutip(teksEv(e))} (${tglID(String(e.captured_at).slice(0, 10))}${e.bhid ? `, ${e.bhid}` : ""})`).join("; ")}.`); }
+  // 2.3 — cuaca harian dari DDR dan catatan air pemboran
+  const cu = {}; for (const d of DD) { const w = String(d.weather ?? "").trim(); if (!w) continue; const r = /hujan/i.test(w) ? 3 : /mendung|berawan/i.test(w) ? 2 : 1; if (!cu[d.report_date] || r > cu[d.report_date][0]) cu[d.report_date] = [r, w]; }
+  const tg = Object.keys(cu).sort(); if (tg.length) { const n = (r) => tg.filter((k) => cu[k][0] === r).length;
+    F.kondisi.push(`Menurut DDR, selama ${tglID(tg[0])} – ${tglID(tg.at(-1))} (${tg.length} hari tercatat) cuaca cerah pada ${n(1)} hari, berawan/mendung pada ${n(2)} hari dan hujan pada ${n(3)} hari (hari dengan catatan berbeda antar-rig dihitung menurut kondisi terburuk).`); }
+  const AIR = /\bair\b|sungai|mata air|tandon|tangki air/i, bukanAir = /radiator|pendingin/i;
+  const air = [...DD.filter((d) => AIR.test(d.notes ?? "") && !bukanAir.test(d.notes ?? "")).map((d) => ({ t: d.notes, w: d.report_date, b: "" })), ...EV.filter((e) => AIR.test(teksEv(e)) && !bukanAir.test(teksEv(e))).map((e) => ({ t: teksEv(e), w: String(e.captured_at).slice(0, 10), b: e.bhid ?? "" }))];
+  F.kondisi.push(air.length ? `Sumber air pemboran tidak dicatat sebagai data tersendiri; catatan lapangan yang menyangkut air pemboran: ${air.slice(0, 3).map((x) => `${kutip(x.t)} (${tglID(x.w)}${x.b ? `, ${x.b}` : ""})`).join("; ")}.` : "Sumber air pemboran tidak dicatat sebagai data tersendiri di DDR, dan tidak ada catatan kendala air selama periode laporan.");
+  // 3.5 — kejadian K3 (kecelakaan/near miss) dari DDR dan catatan kegiatan; P2H tidak layak
+  const K3 = /kecelakaan|cedera|cidera|luka|terluka|insiden|near ?miss|hampir celaka|pingsan|terjepit|tertimpa|terjatuh|kebakaran|tersengat|digigit|evakuasi/i;
+  const kj = [...DD.filter((d) => K3.test(d.notes ?? "")).map((d) => ({ t: d.notes, w: d.report_date })), ...EV.filter((e) => K3.test(teksEv(e))).map((e) => ({ t: teksEv(e), w: String(e.captured_at).slice(0, 10) }))];
+  const p2Tidak = P2.filter((p) => p.layak_operasi === false).length, p2Temuan = P2.reduce((s, p) => s + (+p.n_not_ok || 0), 0);
+  F.k3.push(kj.length ? `Kejadian terkait keselamatan yang tercatat selama periode laporan: ${kj.slice(0, 5).map((x) => `${kutip(x.t)} (${tglID(x.w)})`).join("; ")}.`
+    : `Selama periode laporan tidak tercatat kecelakaan kerja maupun kejadian hampir celaka (near miss), sehingga catatan K3 dinyatakan nihil (disimpulkan dari tidak adanya catatan kejadian K3 pada ${DD.length} DDR dan ${EV.length} catatan kegiatan di aplikasi).`);
+  if (P2.length) F.k3.push(p2Tidak || p2Temuan ? `Pemeriksaan harian rig mencatat ${p2Temuan} butir tidak layak${p2Tidak ? ` dan ${p2Tidak} pemeriksaan dengan rig dinyatakan tidak layak operasi sampai diperbaiki` : ""}.` : "Seluruh pemeriksaan harian rig (P2H) menyatakan rig layak operasi tanpa butir temuan.");
+  return F;
+}
 // Bab awal laporan: sampul, daftar isi, BAB I–III (naskah + angka otomatis dari database) — format dokumen v.130
 async function babAwalLaporan({ PJ, st, LB, HR, prof, T }) {
   const N = naskahIsi(PJ), tanda = (t) => esc(t).replace(/\[(lengkapi|sesuaikan)[^\]]*\]/gi, (x) => `<mark>${x}</mark>`), par = (t) => String(t ?? "").split(/\n+/).filter((x) => x.trim()).map((x) => `<p class="nar">${tanda(x)}</p>`).join("");
   const daftar = (t, ol = true) => `<${ol ? "ol" : "ul"}>${String(t ?? "").split(/\n+/).filter((x) => x.trim()).map((x) => { const m = x.match(/^([^—:]{3,60}[—:])\s*(.*)$/); return `<li>${m ? `<b>${tanda(m[1])}</b> ${tanda(m[2])}` : tanda(x)}</li>`; }).join("")}</${ol ? "ol" : "ul"}>`;
   const tb = (head, rows) => `<table><tr>${head.map((h) => `<th>${esc(h)}</th>`).join("")}</tr>${rows.map((r) => `<tr>${r.map((c) => `<td>${tanda(String(c ?? ""))}</td>`).join("")}</tr>`).join("")}</table>`;
-  const bh = LB.map((x) => x.bhid), f1 = angkaID;
+  const bh = LB.map((x) => x.bhid), f1 = angkaID, FL = await faktaLapangan(PJ, st, LB).catch(() => ({ akses: [], kondisi: [], k3: [] })), parF = (xs) => xs.map((x) => `<p class="nar">${esc(x)}</p>`).join("");
   let ddr = [], ddrAll = [], pers = [], kirim = [], ncore = 0, col = [], wil = [];
   try { const [a, a2, b, c, d, e, w] = await Promise.all([sb.from("ddr").select("rig,rig_type,report_date,hole_type").gte("report_date", st.from).lte("report_date", st.to).limit(2000), sb.from("ddr").select("report_date").lte("report_date", st.to).order("report_date").limit(5000),
     sb.from("personil").select("nama,jabatan,aktif,project").limit(1000), sb.from("kirim_preparasi").select("no_kirim,tanggal,jumlah_karung,tujuan,kirim_preparasi_item(count)").gte("tanggal", st.from).lte("tanggal", st.to),
@@ -4282,7 +4338,7 @@ async function babAwalLaporan({ PJ, st, LB, HR, prof, T }) {
   return `<style>${CSS_LAPAKHIR}${cssLaporanAkhir(PJ, N, W)}</style>${await sampulLaporanAkhir({ PJ, N, st, LB, HR, prof, mBor: meter })}
     ${await depanLaporanAkhir({ PJ, N, st, LB, HR, W, extra: { mBor: meter } })}<div id="isi">
     <h2 class="bab halbaru">BAB I PENDAHULUAN</h2><h3>1.1 Latar belakang</h3>${par(N.latar)}<h3>1.2 Maksud dan tujuan</h3>${daftar(N.tujuan)}
-    <h3>1.3 Lokasi dan koordinat wilayah IUP</h3>${par(N.lokasi)}${await gbr("gbr_kesampaian", "", "Peta kesampaian daerah dan rute darat menuju wilayah IUP")}${wiupHTML}
+    <h3>1.3 Lokasi dan koordinat wilayah IUP</h3>${par(N.lokasi)}${parF(FL.akses)}${await gbr("gbr_kesampaian", "", "Peta kesampaian daerah dan rute darat menuju wilayah IUP")}${wiupHTML}
     <h3>1.4 Lingkup pekerjaan</h3><p>Pemberi kerja: <b>${tanda(N.pemberi)}</b> · pelaksana: <b>${KOP.pt}</b> · dasar pekerjaan: ${tanda(N.kontrak)}.</p>${daftar(N.sow, false)}
     <h3>1.5 Spesifikasi teknis SOW dan pelaksanaan</h3><p class="nar">Ketentuan teknis SOW dan pelaksanaannya sampai ${esc(tglP(st.to))} dibandingkan pada [[T:1.5]]. Kolom pelaksanaan dihitung otomatis dari database setiap laporan dibuat.</p>${tb(["Parameter", "Ketentuan SOW", `Pelaksanaan s.d. ${tglP(st.to)}`], barisPipa(N.sow_spek).map(([a, b]) => [a, b ?? "", pelaksanaan(a ?? "")]))}${par(N.alasan_unit)}
     <h3>1.6 Jadwal pelaksanaan</h3><p class="nar">Rencana jadwal SOW dan realisasinya disajikan pada [[T:1.6]].</p>${tb(["Tahapan", "Rencana SOW", "Pelaksanaan"], jadwal)}${!semua && estHari ? `<p>Dengan produktivitas saat ini (±${f1(laju)} m/hari), sisa ${sisaTitik} titik diperkirakan selesai dalam ±${estHari} hari kerja.</p>` : ""}
@@ -4291,9 +4347,9 @@ async function babAwalLaporan({ PJ, st, LB, HR, prof, T }) {
     ${Object.keys(jab).length ? tb(["Jabatan", "Jumlah personil terdaftar"], Object.entries(jab).sort((a, b) => b[1] - a[1])) : ""}
     <h2 class="bab halbaru">BAB II GEOLOGI REGIONAL DAN KONDISI UMUM</h2><h3>2.1 Geologi regional</h3>${par(N.geoReg)}${await gbr("gbr_geologi", "2.1", "Peta geologi daerah penyelidikan dengan batas IUP (sumber: Peta Geologi Lembar Batui, skala 1:250.000)", true)}
     <h3>2.2 Profil laterit dan kode zona</h3>${par(N.profil)}
-    <h3>2.3 Morfologi dan kondisi umum lokasi</h3>${rl.length ? `<p>Elevasi collar titik bor berkisar ${f1(Math.min(...rl), 0)}–${f1(Math.max(...rl), 0)} m dpl (rata-rata ${f1(rl.reduce((a, b) => a + b, 0) / rl.length, 0)} m dpl); morfologi berupa perbukitan dengan lereng di titik bor sebagaimana diuraikan pada Bab IV.</p>` : ""}${par(N.kondisi)}${await gbr("gbr_topografi", "", "Peta topografi wilayah IUP")}${await gbr("gbr_topo3d", "", "Peta topografi 3 dimensi wilayah IUP, tampak dari barat daya")}${await gbr("gbr_morfologi", "", "Peta morfologi (kelas kemiringan lereng van Zuidam, 1985) wilayah IUP")}${await gbr("gbr_hutan", "", "Peta kawasan hutan terhadap batas IUP dan titik bor", true)}
+    <h3>2.3 Morfologi dan kondisi umum lokasi</h3>${rl.length ? `<p>Elevasi collar titik bor berkisar ${f1(Math.min(...rl), 0)}–${f1(Math.max(...rl), 0)} m dpl (rata-rata ${f1(rl.reduce((a, b) => a + b, 0) / rl.length, 0)} m dpl); morfologi berupa perbukitan dengan lereng di titik bor sebagaimana diuraikan pada Bab IV.</p>` : ""}${par(N.kondisi)}${parF(FL.kondisi)}${await gbr("gbr_topografi", "", "Peta topografi wilayah IUP")}${await gbr("gbr_topo3d", "", "Peta topografi 3 dimensi wilayah IUP, tampak dari barat daya")}${await gbr("gbr_morfologi", "", "Peta morfologi (kelas kemiringan lereng van Zuidam, 1985) wilayah IUP")}${await gbr("gbr_hutan", "", "Peta kawasan hutan terhadap batas IUP dan titik bor", true)}
     <h2 class="bab halbaru">BAB III METODOLOGI</h2><h3>3.1 Metode pemboran</h3><p>Unit bor: <b>${tanda(N.unit_bor)}</b> · sistem: ${tanda(N.sistem_core)} · ukuran: ${tanda(N.diameter)}.</p>${par(N.mBor)}<h3>3.2 Metode logging</h3>${par(N.mLog)}<h3>3.3 Pengambilan dan pengiriman conto</h3>${par(N.mSample)}
-    <h3>3.4 Pengendalian mutu data (QA/QC)</h3>${par(N.qaqc)}<p class="nar">Penerapan ketentuan QC SOW dalam pekerjaan ini dirangkum pada [[T:3.4]].</p>${tb(["Ketentuan SOW", "Pelaksanaan"], barisPipa(N.qc_sop).map(([a, b]) => [a, b ?? ""]))}<h3>3.5 Keselamatan kerja</h3>${par(N.k3)}
+    <h3>3.4 Pengendalian mutu data (QA/QC)</h3>${par(N.qaqc)}<p class="nar">Penerapan ketentuan QC SOW dalam pekerjaan ini dirangkum pada [[T:3.4]].</p>${tb(["Ketentuan SOW", "Pelaksanaan"], barisPipa(N.qc_sop).map(([a, b]) => [a, b ?? ""]))}<h3>3.5 Keselamatan kerja</h3>${par(N.k3)}${parF(FL.k3)}
     <h2 class="bab halbaru">BAB IV HASIL PEKERJAAN</h2><p class="kg">Angka pada bab ini adalah posisi sampai ${esc(tglP(st.to))} dan diperbarui otomatis dari database setiap laporan dibuat.</p>`;
 }
 // BAB IV tambahan (deliverables, dokumentasi), kriteria penerimaan (BAB VI) dan lampiran
@@ -4313,7 +4369,7 @@ async function babAkhirLaporan({ PJ, st, LB, HR, mCum }) {
   const st5 = [[sel.length >= tl && nLog >= sel.length, `${sel.length}/${tl} titik selesai; Form Logging lengkap ${nLog}/${sel.length}`], [sel.length && baOk >= sel.length, `BA stop bor FINAL ${baOk}/${sel.length} titik`],
     [conto && nTerima >= conto, `${nTerima}/${conto} conto diterima (${nKirim} dikirim)`], [sel.length && nLog >= sel.length && ncore > 0, `logging ${nLog}/${sel.length} titik · foto core ${ncore}`], [bastp, bastp ? "BASTP ditandatangani" : "menunggu BASTP"]];
   const krit = String(N.kriteria ?? "").split(/\n+/).filter((x) => x.trim());
-  const [FK, FC, LA, DK] = await Promise.all([fotoKegiatanLaporan(PJ, st).catch(() => []), fotoCoreLaporan(PJ, LB).catch(() => []), urlDokumen(PJ?.laporan?.lampiran_iup ?? []), fotoDokumentasi(st, LB).catch(() => [])]);
+  const [FK, FC, LA, DK] = await Promise.all([fotoKegiatanLaporan(PJ, st).catch(() => []), fotoCoreLaporan(PJ, LB).catch(() => []), urlDokumen(PJ?.laporan?.lampiran_iup ?? []), fotoDokumentasi(st, LB, PJ).catch(() => [])]);
   if (FK.length && FK.length < 4) { const ada = new Set(FK.map((x) => x.l1)); for (const f of DK.flatMap((g) => g.foto)) { if (FK.length >= 4) break; if (!ada.has(f.l1)) { FK.push(f); ada.add(f.l1); } } } // K3 juga minimal 4 foto
   const capL = (xs) => xs.map((x, i) => `(${String.fromCharCode(97 + i)}) ${x.cap}`).join("; ");
   const pnl22 = (xs, m) => (xs.length <= 2 ? panelFoto(xs, 260, m) : panelFoto(xs.slice(0, 2), 230, m) + (xs.length === 3 ? panelFoto(xs.slice(2, 3), 230, m + 2).replace(/<\/div>$/, '<div style="flex:1"></div></div>') : panelFoto(xs.slice(2, 4), 230, m + 2)));
