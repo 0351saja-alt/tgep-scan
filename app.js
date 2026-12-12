@@ -441,7 +441,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-12.187";
+const APP_VERSION = "2026-12-12.188";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -3816,6 +3816,17 @@ async function laporanWord(st, kabar = () => {}) {
     for (let i = 0; i < 60 && !doc.body?.dataset.nomor; i++) await tunggu(250);
     await Promise.all([...doc.images].map((im) => (im.complete ? 0 : new Promise((r) => { im.onload = im.onerror = r; setTimeout(r, 15000); }))));
     await tunggu(400);
+    // v.188: foto asli (beberapa MB) di panel foto & lembar DDR/BA diperkecil dulu (lebar maks. 1400 px) → html-to-image dan file Word jauh lebih ringan
+    kabar("Menyiapkan foto…");
+    const kecilkan = async (im) => { try { if (!im.naturalWidth || im.naturalWidth <= 1400 || /^data:/.test(im.src)) return;
+      const bl = await (await fetch(im.currentSrc || im.src)).blob(), bm = await createImageBitmap(bl), k = 1400 / bm.width, c = document.createElement("canvas");
+      c.width = 1400; c.height = Math.round(bm.height * k); c.getContext("2d").drawImage(bm, 0, 0, c.width, c.height); bm.close?.();
+      im.src = c.toDataURL("image/jpeg", 0.82); await im.decode().catch(() => {}); } catch {} };
+    { const ims = [...doc.querySelectorAll(".pnl img, .dkW img, .dkL img, .hal img")]; for (let i = 0; i < ims.length; i += 6) await Promise.all(ims.slice(i, i + 6).map(kecilkan)); }
+    // antrean: gambar dibuat paralel (maks. 3 sekaligus), urutan isi dokumen tetap
+    let jalanTugas = 0, selesaiTugas = 0, totalTugas = 0; const tunggu3 = [];
+    const batas = (fn) => { totalTugas++; return new Promise((ok) => { const mulai = () => { jalanTugas++; fn().catch(() => null).then((v) => { jalanTugas--; selesaiTugas++; kabar(`Membuat gambar… ${selesaiTugas}/${totalTugas}`); ok(v); const n = tunggu3.shift(); if (n) n(); }); };
+      if (jalanTugas < 3) mulai(); else tunggu3.push(mulai); }); };
     const TW = 586, MAXH = 860; // lebar teks (px @96dpi, 155 mm) dan tinggi gambar maksimum
     const b64 = (u) => { const s = atob(u.split(",")[1]); const a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; };
     const ukur = (w, h, maxW = TW, maxH = MAXH) => { const k = Math.min(maxW / w, maxH / h, 1.6); return { width: Math.round(w * k), height: Math.round(h * k) }; };
@@ -3882,21 +3893,23 @@ async function laporanWord(st, kabar = () => {}) {
         if (cl.contains("sb")) { ke.push(PAR(c, { style: "Sumber" })); continue; }
         if (cl.contains("dkW") || cl.contains("dkL")) { const dk = cl.contains("dkL") ? c : c.querySelector(".dkL");
           if (dk) { const hal = [...dk.querySelectorAll(".hal")];
-            if (hal.length) for (const h of hal) { const z = h.style.zoom; h.style.zoom = "1"; const g = await gambarEl(h, true); h.style.zoom = z; if (g) ke.push(pImg(g, { maxH: 880 })); }
-            else { const z = dk.style.zoom; dk.style.zoom = "1"; const g = await gambarEl(dk, true); dk.style.zoom = z; if (g) for (const p of await potongTinggi(g, 1.38)) ke.push(pImg(p, { maxH: 880 })); } }
+            if (hal.length) for (const h of hal) ke.push(batas(async () => { const z = h.style.zoom; h.style.zoom = "1"; const g = await gambarEl(h, true); h.style.zoom = z; return g ? pImg(g, { maxH: 880 }) : null; }));
+            else ke.push(batas(async () => { const z = dk.style.zoom; dk.style.zoom = "1"; const g = await gambarEl(dk, true); dk.style.zoom = z; return g ? (await potongTinggi(g, 1.38)).map((p) => pImg(p, { maxH: 880 })) : null; })); }
           for (const p of c.querySelectorAll(":scope > p")) ke.push(p.classList.contains("cgb") ? caption(p, "KeteranganGambar") : PAR(p)); continue; }
-        if (cl.contains("fig") && cl.contains("peta")) { const im = c.querySelector("img"); const g = im && (await gambarImg(im)); if (g) ke.push(pImg(g, { keepNext: true })); continue; }
-        if (cl.contains("fig") || cl.contains("pnl") || tg === "svg" || tg === "SVG" || cl.contains("cv")) { const g = await gambarEl(c, cl.contains("pnl")); if (g) ke.push(pImg(g, { keepNext: true })); continue; }
+        // v.188: peta berupa SVG (mis. peta kawasan hutan otomatis lama) tidak lagi hilang dari Word
+        if (cl.contains("fig") && cl.contains("peta")) { const im = c.querySelector("img"); ke.push(batas(async () => { const g = im ? await gambarImg(im) : await gambarEl(c); return g ? pImg(g, { keepNext: true }) : null; })); continue; }
+        if (cl.contains("fig") || cl.contains("pnl") || tg === "svg" || tg === "SVG" || cl.contains("cv")) { ke.push(batas(async () => { const g = await gambarEl(c, cl.contains("pnl")); return g ? pImg(g, { keepNext: true }) : null; })); continue; }
         if (tg === "DIV") { const imgs = c.querySelectorAll(":scope > img");
-          if (imgs.length) { for (const im of imgs) { const g = await gambarImg(im); if (g) ke.push(pImg(g, { maxH: 820, keepNext: true })); } for (const p of c.querySelectorAll(":scope > p")) ke.push(p.classList.contains("cgb") ? caption(p, "KeteranganGambar") : PAR(p)); continue; }
-          if (c.querySelector("svg,canvas")) { const g = await gambarEl(c); if (g) ke.push(pImg(g)); continue; }
+          if (imgs.length) { for (const im of imgs) ke.push(batas(async () => { const g = await gambarImg(im); return g ? pImg(g, { maxH: 820, keepNext: true }) : null; })); for (const p of c.querySelectorAll(":scope > p")) ke.push(p.classList.contains("cgb") ? caption(p, "KeteranganGambar") : PAR(p)); continue; }
+          if (c.querySelector("svg,canvas")) { ke.push(batas(async () => { const g = await gambarEl(c); return g ? pImg(g) : null; })); continue; }
           if ([...c.children].some((x) => /^(P|H\d|TABLE|DIV|UL|OL)$/.test(x.tagName))) { await jalan(c, dalamDepan); continue; }
           if (teksBersih(c)) ke.push(PAR(c)); continue; }
-        if (tg === "IMG") { const g = await gambarImg(c); if (g) ke.push(pImg(g)); continue; }
+        if (tg === "IMG") { ke.push(batas(async () => { const g = await gambarImg(c); return g ? pImg(g) : null; })); continue; }
         if (tg === "P" || tg === "SMALL") { if (!teksBersih(c)) continue; ke.push(PAR(c, cl.contains("kg") ? { style: "Catatan" } : {})); continue; }
         if (teksBersih(c)) ke.push(PAR(c));
       } };
     await jalan(doc.body, false);
+    out.depan = (await Promise.all(out.depan)).flat().filter(Boolean); out.isi = (await Promise.all(out.isi)).flat().filter(Boolean);
     kabar("Mengemas file Word…");
     const css = [...doc.querySelectorAll("style")].map((s) => s.textContent).join("\n"), ambilK = (k) => (css.match(new RegExp(`@${k}\\{content:"([^"]*)"`))?.[1] ?? "").split("\\A");
     const [kiri1, kiri2] = ambilK("top-left"), [kanan1, kanan2] = ambilK("top-right");
