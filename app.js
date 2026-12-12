@@ -441,7 +441,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-12.200";
+const APP_VERSION = "2026-12-12.201";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -3327,6 +3327,22 @@ async function paginasiA4(root) {
     if (blk.classList?.contains("fg")) { const per = blk.classList.contains("fg3") ? 3 : 2; if (blk.children.length > per) return potong(blk, [...blk.children], null, per); }
     if (isi.children.length > 1) { blk.remove(); isi = baru(); awal = isi; isi.appendChild(blk); }
   };
+  // v.201: blok tanda tangan TIDAK PERNAH sendirian di lembar berikutnya. Urutan usaha:
+  // 1) bawa elemen terakhir lembar sebelumnya (catatan / penutup / tabel kecil) utuh ke lembar TTD;
+  // 2) bila itu tabel besar: bawa baris-baris terakhirnya saja (baris judul diulang);
+  // 3) bila tetap tidak bisa: TTD kembali ke lembar sebelumnya dan isi lembar itu dirapatkan seperlunya (maks. 20 %).
+  const muat = (el) => el.scrollHeight <= el.clientHeight + 1;
+  const bawaKeTTD = (dari, ke) => {
+    const ttd = ke.firstElementChild; if (!ttd || ke.children.length !== 1) return; // TTD tidak sendirian → tidak perlu apa-apa
+    const p = dari.lastElementChild; if (!p) return;
+    if (dari.children.length > 1) { ke.insertBefore(p, ttd); if (muat(ke)) return; dari.appendChild(p); }
+    if (p.tagName === "TABLE") { const R = [...p.rows], k = R[0]?.querySelector("th") ? R[0] : null, B = R.filter((x) => x !== k);
+      if (B.length >= 2) { const x = B.at(-1), asal = x.parentNode, t = p.cloneNode(false), tb = document.createElement("tbody");
+        t.appendChild(tb); if (k) tb.appendChild(k.cloneNode(true)); tb.appendChild(x); ke.insertBefore(t, ttd);
+        if (muat(ke)) return; asal.appendChild(x); t.remove(); } }
+    dari.appendChild(ttd); const K = [...dari.children], z0 = K.map((b) => b.style.zoom), f0 = z0.map((s) => +s || 1); let z = 1;
+    while (!muat(dari) && z > 0.8) { z = +(z - 0.02).toFixed(2); K.forEach((b, i) => (b.style.zoom = z * f0[i])); }
+    if (!muat(dari)) { K.forEach((b, i) => (b.style.zoom = z0[i])); ke.appendChild(ttd); } };
   [...src.querySelectorAll(":scope > section.alir")].forEach((sec, i) => {
     kelas = sec.className;
     if (i > 0 && isi.children.length) isi = baru(); else isi.className = `isi ${kelas}`; // lampiran (dan bagian berikutnya) mulai dari atas lembar baru
@@ -3337,8 +3353,7 @@ async function paginasiA4(root) {
     K.forEach((blk, j) => { const sblm = isi; taruh(blk); const jd = K[j - 1]; // judul (h2/h3) tidak boleh tertinggal sendirian di bawah lembar
       if (awal !== sblm && jd && /^H[1-4]$/.test(jd.tagName) && sblm.lastElementChild === jd) awal.insertBefore(jd, awal.firstChild);
       // v.95: blok tanda tangan (.tahan) tidak boleh sendirian di lembar terakhir — bawa paragraf/tabel terakhir lembar sebelumnya
-      else if (awal !== sblm && blk.classList?.contains("tahan") && sblm.children.length > 1) { const p = sblm.lastElementChild; awal.insertBefore(p, awal.firstChild);
-        if (awal.scrollHeight > awal.clientHeight + 1) sblm.appendChild(p); } });
+      else if (awal !== sblm && blk.classList?.contains("tahan")) bawaKeTTD(sblm, awal); });
   });
   src.remove();
   hal.forEach((p, i) => (p.querySelector(".nohal").textContent = `Halaman ${i + 1} dari ${hal.length}`));
@@ -9856,7 +9871,7 @@ const ALASAN_STOP = ["Selesai — pemboran telah menembus batuan dasar (bedrock)
   "Dihentikan (STB) — kendala teknis peralatan bor.", "Dihentikan (STB) — atas instruksi pemberi kerja.", "Dihentikan (STB) — lubang dipindah / di-redrill."];
 const alasanStop = (st) => (st === "STB" ? ALASAN_STOP[2] : st ? ALASAN_STOP[0] : ""); // v.90: penanda tangan pihak PT Nusa Prima Gemilang di BA
 const BULAN_ROMAWI = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
-// v.169: nomor urut di depan nomor BA/BASTP ("07/BA-STOP/...") → 7; nomor tanpa urut → 0
+// v.169: nomor urut di depan nomor BA/BASTP ("07/BA-STB/...") → 7; nomor tanpa urut → 0
 const noUrutBA = (n) => { const m = /^(\d+)\//.exec(String(n ?? "").trim()); return m ? +m[1] : 0; };
 async function baView(v) {
   if (!online()) { v.innerHTML = `<div class="card"><h2>Berita Acara</h2><p class="muted">Perlu sinyal internet.</p></div>`; return; }
@@ -9908,10 +9923,11 @@ async function baView(v) {
   const kunciTTD = (I, r) => { if (r.jenis === "BA_STOP") { const w = WSG[I.bhid || r.bhid]; if (w) I.geologist = w; I.geologist_jabatan = "Wellsite Geologist"; }
     I.penerima = SITE_REP.nama; I.penerima_jabatan = SITE_REP.jabatan; I.penerima_pt = KOP.pemberi; return I; };
   const titikPeriode = (f, t) => bhs.filter((b) => !RDR[b]).filter((b) => { const r = ringkas(b); return selesai(b) && r.stop >= f && r.stop <= t; }).map(barisT);
-  // v.169: nomor berurut per jenis mulai 01 — 01/BA-STOP/T-GRAP/<titik>/<bulan romawi>/<tahun>, BASTP ikut pola yang sama (01/BASTP/T-GRAP/...)
-  const nomor = async (jenis, b) => { const d = new Date(), { data: ada } = await sb.from("berita_acara").select("nomor").eq("jenis", jenis);
+  // v.201: SATU urutan nomor untuk BA stop bor & BASTP (BASTP = nomor terakhir + 1); format seragam
+  // NN/BA-STB/T-GRAP/<bulan romawi>/<tahun> (EOH maupun STB) dan NN/BASTP/T-GRAP/<bulan romawi>/<tahun>
+  const nomor = async (jenis) => { const d = new Date(), { data: ada } = await sb.from("berita_acara").select("nomor");
     const urut = Math.max(0, ...(ada ?? []).map((x) => noUrutBA(x.nomor))) + 1;
-    return `${String(urut).padStart(2, "0")}/${jenis === "BASTP" ? "BASTP" : "BA-STOP"}/T-GRAP/${b ? b.replace(/\s+/g, "") + "/" : ""}${BULAN_ROMAWI[d.getMonth()]}/${d.getFullYear()}`; };
+    return `${String(urut).padStart(2, "0")}/${jenis === "BASTP" ? "BASTP" : "BA-STB"}/T-GRAP/${BULAN_ROMAWI[d.getMonth()]}/${d.getFullYear()}`; };
   const daftar = async () => { const { data } = await sb.from("berita_acara").select("id,jenis,nomor,bhid,dari,sampai,status,created_at,created_by,ba_signature(slot,signer_name,signer_id)").order("created_at", { ascending: false }).limit(100);
     const ttdK = (r) => { const S = Object.fromEntries((r.ba_signature ?? []).map((g) => [g.slot, g.signer_name])), sl = r.jenis === "BASTP" ? [["DIREKTUR", "Direktur"], ["SITE_REP", "Site Rep."]] : [["WELLSITE", "Wellsite"], ["SITE_REP", "Site Rep."]];
       return sl.map(([k, l]) => `${S[k] ? "✅" : "⬜"} ${l}${S[k] ? ` (${esc(S[k])})` : ""}`).join(" · "); };
@@ -9941,7 +9957,7 @@ async function baView(v) {
     : { geologist: WSG[b] ?? prof?.full_name ?? me?.full_name ?? "", geologist_jabatan: "Wellsite Geologist", penerima: SITE_REP.nama, penerima_jabatan: SITE_REP.jabatan, penerima_pt: KOP.pemberi, tempat: "Bungku Utara", tanggal: todayWIB() };
   $("#baBuat").onclick = async () => { const b = $("#baB").value; if (!b) return;
     const isi = { ...ringkas(b), ...ttdAwal("BA_STOP", b), catatan: "", pernyataan: "Pada hari ini telah dilakukan pemberhentian pemboran (stop bor) pada titik tersebut di atas dengan rincian sebagai berikut. Berita acara ini dibuat dengan sebenarnya untuk dipergunakan sebagaimana mestinya." };
-    const { data, error } = await sb.from("berita_acara").insert({ jenis: "BA_STOP", nomor: await nomor("BA_STOP", b), bhid: b, isi }).select("id").single(); if (error) return ($("#baE").textContent = error.message);
+    const { data, error } = await sb.from("berita_acara").insert({ jenis: "BA_STOP", nomor: await nomor("BA_STOP"), bhid: b, isi }).select("id").single(); if (error) return ($("#baE").textContent = error.message);
     await daftar(); edit(data.id); };
   $("#baBuat2").onclick = async () => { const f = $("#baF").value, t = $("#baT").value, t0 = t; if (!f || !t || f > t) return ($("#baE").textContent = "Isi periode dengan benar.");
     const titik = titikPeriode(f, t);
@@ -10371,7 +10387,7 @@ async function dokWord(html, nama, kabar = () => {}) {
   const teks = (el) => el.textContent.replace(/\s+/g, " ").trim();
   let putus = false; // halaman baru sebelum paragraf berikutnya (awal lampiran)
   const P = (o) => { const p = new D.Paragraph({ ...o, pageBreakBefore: putus || undefined }); putus = false; return p; };
-  const sela = () => new D.Paragraph({ spacing: { before: 0, after: 0, line: 160, lineRule: D.LineRuleType.EXACT }, children: [new D.TextRun({ text: "", size: 8 })] });
+  const sela = (ikut) => new D.Paragraph({ keepNext: ikut || undefined, spacing: { before: 0, after: 0, line: 160, lineRule: D.LineRuleType.EXACT }, children: [new D.TextRun({ text: "", size: 8 })] });
   const rata = (el, def) => { const a = (el.getAttribute("style") ?? "").match(/text-align:\s*(left|right|center|justify)/)?.[1];
     return { left: D.AlignmentType.LEFT, right: D.AlignmentType.RIGHT, center: D.AlignmentType.CENTER, justify: D.AlignmentType.JUSTIFIED }[a] ?? def; };
   // ---- tabel
@@ -10402,7 +10418,7 @@ async function dokWord(html, nama, kabar = () => {}) {
     else if (c.querySelector(".kosong")) out.push(new D.Paragraph({ keepNext: o.tahan || undefined, spacing: { before: 0, after: 0, line: 1290, lineRule: D.LineRuleType.EXACT }, children: [] }));
     else out.push(new D.Paragraph({ alignment: rata(c, o.rata), keepNext: o.tahan || undefined, spacing: { before: 0, after: 0, line: o.ttd ? 252 : 240, lineRule: D.LineRuleType.AUTO }, children: runs(c, o.gaya) }));
     return out; };
-  const tabel = async (t) => { const rows = [...t.rows]; if (!rows.length) return null;
+  const tabel = async (t, o2 = {}) => { const rows = [...t.rows]; if (!rows.length) return null;
     const ttd = t.classList.contains("ttdT"), polos = ttd || t.classList.contains("p"), kecil = t.classList.contains("d"), lebar = lebarKolom(t, TWP, t.classList.contains("d"));
     const kepala = (r) => [...r.cells].every((c) => c.tagName === "TH"), B = polos ? NIHIL : GARIS, out = [];
     for (const [ri, r] of rows.entries()) { const h = !polos && kepala(r); let i = 0; const sel = [];
@@ -10412,7 +10428,7 @@ async function dokWord(html, nama, kabar = () => {}) {
         if (ttd && c.classList.contains("kt")) gaya.size = 19;
         sel.push(new D.TableCell({ columnSpan: sp > 1 ? sp : undefined, width: { size: w, type: D.WidthType.DXA }, verticalAlign: ttd && c.classList.contains("hd") ? D.VerticalAlign.BOTTOM : h ? D.VerticalAlign.CENTER : D.VerticalAlign.TOP,
           shading: th ? { type: D.ShadingType.CLEAR, color: "auto", fill: h ? OLIVE : "EEECE1" } : undefined, margins: { left: polos && !ttd ? 40 : kecil ? 50 : 80, right: polos && !ttd ? 40 : kecil ? 50 : 80, top: 20, bottom: 20 },
-          children: await isiSel(c, { lebar: w, gaya, ttd, rata: ttd || h ? D.AlignmentType.CENTER : D.AlignmentType.LEFT, tahan: ttd && ri < rows.length - 1 }) })); }
+          children: await isiSel(c, { lebar: w, gaya, ttd, rata: ttd || h ? D.AlignmentType.CENTER : D.AlignmentType.LEFT, tahan: (ttd && ri < rows.length - 1) || (o2.ikut && ri === rows.length - 1) }) })); }
       out.push(new D.TableRow({ tableHeader: h || undefined, cantSplit: true, children: sel })); }
     return new D.Table({ width: { size: TWP, type: D.WidthType.DXA }, columnWidths: lebar, layout: D.TableLayoutType.FIXED,
       borders: { top: B, bottom: B, left: B, right: B, insideHorizontal: B, insideVertical: B }, rows: out }); };
@@ -10429,14 +10445,16 @@ async function dokWord(html, nama, kabar = () => {}) {
   const jalan = async (el, out, tahan = false) => { // tahan = blok tanda tangan: paragraf tetap satu halaman dengan tabel TTD
     for (const c of [...el.children]) { const tg = c.tagName, cl = c.classList;
       if (["STYLE", "SCRIPT", "BUTTON", "LINK"].includes(tg)) continue;
+      // v.201: elemen tepat sebelum blok tanda tangan (.tahan) ikut "keep with next" agar TTD tidak pernah sendirian di halaman berikutnya
+      const ikut = !tahan && !!c.nextElementSibling?.classList?.contains("tahan");
       if (tg === "H1") out.push(P({ alignment: D.AlignmentType.CENTER, spacing: { before: 120, after: 0 }, children: runs(c, { bold: true, underline: {}, size: 28 }) }));
       else if (tg === "H2") out.push(P({ alignment: D.AlignmentType.CENTER, keepNext: true, spacing: { before: 60, after: 0 }, children: runs(c, { bold: true, underline: {}, size: 26 }) }));
       else if (/^H[3-6]$/.test(tg)) out.push(P({ keepNext: true, spacing: { before: 160, after: 60 }, children: runs(c, { bold: true }) }));
       else if (tg === "DIV" && cl.contains("no")) out.push(P({ alignment: D.AlignmentType.CENTER, keepNext: true, spacing: { before: 0, after: 200 }, children: runs(c) }));
       else if (tg === "P") { const kg = cl.contains("fkg"), mm = cl.contains("m");
-        out.push(P({ alignment: rata(c, D.AlignmentType.JUSTIFIED), keepNext: tahan || undefined, spacing: { before: kg ? 0 : 60, after: kg ? 200 : 100, line: 264, lineRule: D.LineRuleType.AUTO },
+        out.push(P({ alignment: rata(c, D.AlignmentType.JUSTIFIED), keepNext: tahan || ikut || undefined, keepLines: ikut || undefined, spacing: { before: kg ? 0 : 60, after: kg ? 200 : 100, line: 264, lineRule: D.LineRuleType.AUTO },
           children: runs(c, kg ? { size: 19 } : mm ? { color: "666666" } : (c.getAttribute("style") ?? "").match(/font-size:\s*11px/) ? { size: 19 } : {}) })); }
-      else if (tg === "TABLE") { const t = await tabel(c); if (t) { if (putus) out.push(P({ spacing: { before: 0, after: 0 }, children: [] })); out.push(t, sela()); } }
+      else if (tg === "TABLE") { const t = await tabel(c, { ikut }); if (t) { if (putus) out.push(P({ spacing: { before: 0, after: 0 }, children: [] })); out.push(t, sela(ikut || tahan)); } }
       else if (tg === "DIV" && cl.contains("fr")) { kabar(`Menyusun foto lampiran ${++nFoto}/${totFoto}…`); const p = await barisFotoW(c); if (p) out.push(p); }
       else if (tg === "FIGURE" || tg === "IMG") { const im = tg === "IMG" ? c : c.querySelector("img"), g = im && (await gambarAsli(im.getAttribute("src")));
         if (g) { const w = Math.min(TPX, g.w), h = (w * g.h) / g.w; out.push(P({ alignment: D.AlignmentType.CENTER, children: [img(g, w, h)] })); } }
