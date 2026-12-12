@@ -441,7 +441,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-12.199";
+const APP_VERSION = "2026-12-12.200";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -3883,6 +3883,17 @@ async function laporanWord(st, kabar = () => {}) {
       const out = [], ph = Math.round(im.naturalWidth * tinggiHal); for (let y = 0; y < im.naturalHeight - 10; y += ph) { const c = document.createElement("canvas"); c.width = im.naturalWidth; c.height = Math.min(ph, im.naturalHeight - y);
         c.getContext("2d").drawImage(im, 0, -y); out.push({ data: b64(c.toDataURL("image/jpeg", 0.82)), type: "jpg", w: c.width / 1.6, h: c.height / 1.6 }); } return out; };
     const pImg = (g, o = {}) => new D.Paragraph({ alignment: D.AlignmentType.CENTER, keepNext: !!o.keepNext, spacing: { before: 60, after: 60, line: 240, lineRule: D.LineRuleType.AUTO }, children: [new D.ImageRun({ type: g.type ?? "png", data: g.data, transformation: ukur(g.w, g.h, o.maxW, o.maxH) })] });
+    // v.200: field Word asli. Token ⟦F:instruksi¦hasil⟧ / ⟦BS:nama⟧ / ⟦BE:nama⟧ diganti XML field & bookmark saat paket dirapikan,
+    // sehingga nomor bab/subbab (daftar bernomor Heading), nomor tabel/gambar (SEQ), rujukan di teks (REF) dan daftar isi (TOC) ikut diperbarui di Word.
+    const FLD = (instr, hasil) => `⟦F:${instr}¦${hasil}⟧`, teksBersih = (el) => el.textContent.replace(/\s+/g, " ").trim();
+    const pakaiNomor = (() => { const c = [0, 0, 0];
+      for (const h of [...doc.querySelectorAll("#isi h2, #isi h3, #isi h4")].filter((h) => !h.closest(".depan,.dkL,.cv,.fig"))) { const t = teksBersih(h);
+        if (h.classList.contains("bab")) { const m = t.match(/^BAB\s+(\d+)/); if (m) { c[0]++; c[1] = c[2] = 0; if (+m[1] !== c[0]) return false; } continue; }
+        const m = t.match(/^(\d+(?:\.\d+)+)\s/); if (!m) continue; const ps = m[1].split(".").map(Number); if (ps.length > 3) return false;
+        if (ps.length === 2) { c[1]++; c[2] = 0; } else c[2]++; if ((ps.length === 2 ? [c[0], c[1]] : c).join(".") !== m[1]) return false; }
+      return c[0] > 0; })();
+    const tanpaNo = (el) => { const k = el.cloneNode(true), w = doc.createTreeWalker(k, NodeFilter.SHOW_TEXT); let n;
+      while ((n = w.nextNode())) { if (!n.textContent.trim()) continue; n.textContent = n.textContent.replace(/^\s*\d+(?:\.\d+)+\s*/, ""); break; } return k; };
     // ---- teks inline → TextRun
     const runs = (node, gaya = {}) => { const out = [];
       for (const c of node.childNodes) {
@@ -3890,11 +3901,11 @@ async function laporanWord(st, kabar = () => {}) {
         if (c.nodeType !== 1) continue; const tg = c.tagName;
         if (tg === "BR") { out.push(new D.TextRun({ text: "", break: 1 })); continue; }
         if (["STYLE", "SCRIPT", "SVG", "IMG", "BUTTON"].includes(tg)) continue;
+        if (tg === "SPAN" && c.classList.contains("xref") && c.dataset.ref) { out.push(new D.TextRun({ text: FLD(`REF _Ref_${c.dataset.ref} \\h`, c.textContent.trim()), ...gaya })); continue; }
         const g2 = { ...gaya }; if (tg === "B" || tg === "STRONG" || tg === "TH") g2.bold = true; if (tg === "I" || tg === "EM") g2.italics = true; if (tg === "MARK") g2.highlight = "yellow";
         if (tg === "SUP") g2.superScript = true; if (tg === "SUB") g2.subScript = true; if (tg === "SMALL") g2.size = 18;
         out.push(...runs(c, g2)); }
       return out; };
-    const teksBersih = (el) => el.textContent.replace(/\s+/g, " ").trim();
     // ---- tabel
     const tabel = (t) => { const rows = [...t.rows]; if (!rows.length) return null;
       const nKol = Math.max(...rows.map((r) => [...r.cells].reduce((s, c) => s + (c.colSpan || 1), 0)));
@@ -3911,7 +3922,13 @@ async function laporanWord(st, kabar = () => {}) {
     const out = { depan: [], isi: [] }; let sampul = null, ke = out.depan; const toc = (judul, o) => new D.TableOfContents(judul, { hyperlink: true, ...o });
     const PAR = (el, o = {}) => new D.Paragraph({ children: runs(el), ...o });
     const caption = (el, gaya) => { const b = el.querySelector("b"), lbl = b ? teksBersih(b) : "", sisa = teksBersih(el).slice(lbl.length).trim();
-      const st2 = /^Lampiran /.test(lbl) ? "KeteranganLampiran" : gaya; return new D.Paragraph({ style: st2, children: [new D.TextRun({ text: lbl, bold: true }), new D.TextRun({ text: st2 === "KeteranganTabel" ? " " : "\t" }), new D.TextRun(sisa)] }); };
+      const st2 = /^Lampiran /.test(lbl) ? "KeteranganLampiran" : gaya, m = lbl.match(/^(Tabel|Gambar|Lampiran)\s+(\d+|[A-Z])\.(\d+)$/), T = (text) => new D.TextRun({ text });
+      let lab = [T(lbl)];
+      // nomor bab ikut judul bab (STYLEREF), nomor urut per bab (SEQ … \s 1); halaman depan (0) dan lampiran (huruf) memakai deret sendiri
+      if (m) { const [, jenis, bab, n] = m, ikutBab = pakaiNomor && /^\d+$/.test(bab) && bab !== "0";
+        lab = [T(jenis + " "), T(ikutBab ? FLD("STYLEREF 1 \\s", bab) : bab), T("."), T(ikutBab ? FLD(`SEQ ${jenis} \\* ARABIC \\s 1`, n) : FLD(`SEQ ${jenis}_${bab} \\* ARABIC`, n))]; }
+      const bm = el.id ? `_Ref_${el.id}` : "";
+      return new D.Paragraph({ style: st2, children: [...(bm ? [T(`⟦BS:${bm}⟧`)] : []), ...lab, ...(bm ? [T(`⟦BE:${bm}⟧`)] : []), T(lbl ? "  " + sisa : sisa)] }); };
     let nEl = 0; const totalEl = doc.querySelectorAll("#isi > *, .depan > *").length || 1;
     const jalan = async (el, dalamDepan) => {
       for (const c of [...el.children]) {
@@ -3920,6 +3937,13 @@ async function laporanWord(st, kabar = () => {}) {
         if (cl.contains("depan")) { ke = out.depan; await jalan(c, true); continue; }
         if (c.id === "isi") { ke = out.isi; await jalan(c, false); continue; }
         if (++nEl % 5 === 0) kabar(`Menyusun Word… ${Math.min(99, Math.round((100 * nEl) / totalEl))} %`);
+        if (tg === "H2" && cl.contains("bab") && !dalamDepan && pakaiNomor && /^BAB\s+\d+/.test(teksBersih(c))) { const sp = doc.createElement("span"), bag = c.innerHTML.split(/<br\s*\/?>/i);
+          sp.innerHTML = bag.length > 1 ? bag.slice(1).join(" ") : c.innerHTML.replace(/^\s*BAB\s+\d+\s*/i, "");
+          ke.push(new D.Paragraph({ heading: D.HeadingLevel.HEADING_1, numbering: { reference: "judulBab", level: 0 }, pageBreakBefore: true, alignment: D.AlignmentType.CENTER, children: [new D.TextRun({ text: "", break: 1 }), ...runs(sp)] })); continue; }
+        if (/^H[234]$/.test(tg) && !dalamDepan && !cl.contains("bab")) { const m = teksBersih(c).match(/^(\d+(?:\.\d+)+)\s/), lv = m ? m[1].split(".").length - 1 : 0, HL = (l) => (l <= 1 ? D.HeadingLevel.HEADING_2 : D.HeadingLevel.HEADING_3);
+          if (m && pakaiNomor && lv <= 2) ke.push(new D.Paragraph({ heading: HL(lv), numbering: { reference: "judulBab", level: lv }, children: runs(tanpaNo(c)) }));
+          else ke.push(new D.Paragraph({ heading: m ? HL(lv) : tg === "H2" ? D.HeadingLevel.HEADING_2 : D.HeadingLevel.HEADING_3, children: runs(c) }));
+          continue; }
         if (tg === "H2" && cl.contains("bab")) { const lamp = /^LAMPIRAN/.test(teksBersih(c));
           ke.push(new D.Paragraph({ style: lamp ? "JudulLampiran" : undefined, heading: lamp ? undefined : D.HeadingLevel.HEADING_1, pageBreakBefore: true, alignment: D.AlignmentType.CENTER, children: runs(c) })); continue; }
         if (tg === "H2") { ke.push(new D.Paragraph({ heading: D.HeadingLevel.HEADING_2, children: runs(c) })); continue; }
@@ -3967,24 +3991,32 @@ async function laporanWord(st, kabar = () => {}) {
     sections.push({ properties: { page: { ...hal, pageNumbers: { start: 1, formatType: D.NumberFormat.DECIMAL } } }, headers: { default: header }, footers: { default: footer }, children: out.isi });
     const C = "Cambria", hitam = "000000";
     const dok = new D.Document({ creator: "X-Terra · " + KOP.pt, title: "Laporan Kegiatan Pemboran", features: { updateFields: true },
-      numbering: { config: [] },
+      numbering: { config: [{ reference: "judulBab", levels: [
+        { level: 0, format: D.LevelFormat.DECIMAL, text: "BAB %1", alignment: D.AlignmentType.CENTER, suffix: D.LevelSuffix.NOTHING, style: { paragraph: { indent: { left: 0, hanging: 0 } } } },
+        { level: 1, format: D.LevelFormat.DECIMAL, text: "%1.%2", alignment: D.AlignmentType.LEFT, suffix: D.LevelSuffix.SPACE, style: { paragraph: { indent: { left: 0, hanging: 0 } } } },
+        { level: 2, format: D.LevelFormat.DECIMAL, text: "%1.%2.%3", alignment: D.AlignmentType.LEFT, suffix: D.LevelSuffix.SPACE, style: { paragraph: { indent: { left: 0, hanging: 0 } } } }] }] },
       styles: { default: { document: { run: { font: C, size: 22, color: hitam }, paragraph: { spacing: { after: 120, line: 276, lineRule: D.LineRuleType.AUTO }, alignment: D.AlignmentType.JUSTIFIED } },
           heading1: { run: { font: C, size: 28, bold: true, color: hitam }, paragraph: { alignment: D.AlignmentType.CENTER, spacing: { before: 0, after: 360 }, keepNext: true } },
           heading2: { run: { font: C, size: 26, bold: true, color: hitam }, paragraph: { spacing: { before: 280, after: 120 }, keepNext: true } },
           heading3: { run: { font: C, size: 23, bold: true, color: hitam }, paragraph: { spacing: { before: 200, after: 80 }, keepNext: true } } },
         paragraphStyles: [
           { id: "JudulLampiran", name: "Judul Lampiran", basedOn: "Heading1", next: "Normal", quickFormat: true, run: { font: C, size: 28, bold: true, color: hitam }, paragraph: { alignment: D.AlignmentType.CENTER, outlineLevel: 0, spacing: { before: 0, after: 360 } } },
-          { id: "KeteranganGambar", name: "Keterangan Gambar", basedOn: "Normal", quickFormat: true, run: { size: 20 }, paragraph: { indent: { left: 1361, hanging: 1361 }, tabStops: [{ type: D.TabStopType.LEFT, position: 1361 }], spacing: { before: 40, after: 240 } } },
-          { id: "KeteranganTabel", name: "Keterangan Tabel", basedOn: "Normal", quickFormat: true, run: { size: 21 }, paragraph: { alignment: D.AlignmentType.CENTER, keepNext: true, spacing: { before: 200, after: 80 } } },
+          { id: "KeteranganGambar", name: "Keterangan Gambar", basedOn: "Normal", next: "Sumber", quickFormat: true, run: { font: C, size: 20, bold: false, color: hitam }, paragraph: { alignment: D.AlignmentType.LEFT, spacing: { before: 0, after: 100, line: 240, lineRule: D.LineRuleType.AUTO } } },
+          { id: "KeteranganTabel", name: "Keterangan Tabel", basedOn: "Normal", quickFormat: true, run: { font: C, size: 20, bold: false, color: hitam }, paragraph: { alignment: D.AlignmentType.LEFT, keepNext: true, spacing: { before: 200, after: 100, line: 240, lineRule: D.LineRuleType.AUTO } } },
           { id: "KeteranganLampiran", name: "Keterangan Lampiran", basedOn: "Normal", quickFormat: true, run: { size: 20 }, paragraph: { alignment: D.AlignmentType.CENTER, spacing: { before: 60, after: 240 } } },
-          { id: "Sumber", name: "Sumber", basedOn: "Normal", run: { size: 18, italics: true, color: "444444" }, paragraph: { alignment: D.AlignmentType.LEFT, spacing: { before: 40, after: 200 } } },
+          { id: "Sumber", name: "Sumber", basedOn: "Normal", run: { size: 20, italics: true, color: hitam }, paragraph: { alignment: D.AlignmentType.JUSTIFIED, spacing: { before: 0, after: 200 } } },
           { id: "Catatan", name: "Catatan", basedOn: "Normal", run: { size: 20, italics: true }, paragraph: { spacing: { after: 160 } } }] },
       sections });
     let blob = await D.Packer.toBlob(dok);
     try { // rapikan paket: tanpa entri folder (agar bisa dibuka lewat OneDrive/Drive), tanpa fontTable yatim & highlightCs
       await muatJS("vendor/jszip.min.js", () => window.JSZip); const z0 = await JSZip.loadAsync(blob), z = new JSZip();
       for (const [n, f] of Object.entries(z0.files)) { if (f.dir || n === "word/fontTable.xml") continue; let d = await f.async(/\.(xml|rels)$/.test(n) ? "string" : "uint8array");
-        if (n === "word/document.xml") d = d.replace(/<w:highlightCs [^>]*\/>/g, ""); if (n === "[Content_Types].xml") d = d.replace(/<Override PartName="\/word\/fontTable\.xml"[^>]*\/>/, "");
+        if (n === "word/document.xml") { d = d.replace(/<w:highlightCs [^>]*\/>/g, ""); const bm = {}; let bid = 9000;
+          d = d.replace(/<w:r>((?:(?!<\/w:r>).)*?)<w:t(?: [^>]*)?>⟦(F|BS|BE):([^⟧]*)⟧<\/w:t><\/w:r>/gs, (m0, pre, k, v) => { const rp = (pre.match(/<w:rPr>.*?<\/w:rPr>/s) ?? [""])[0];
+            if (k === "BS") return `<w:bookmarkStart w:id="${(bm[v] ??= bid++)}" w:name="${v}"/>`; if (k === "BE") return `<w:bookmarkEnd w:id="${bm[v] ?? bid++}"/>`;
+            const [ins, has] = v.split("¦"), r = (x) => `<w:r>${rp}${x}</w:r>`;
+            return r(`<w:fldChar w:fldCharType="begin"/>`) + r(`<w:instrText xml:space="preserve"> ${ins} </w:instrText>`) + r(`<w:fldChar w:fldCharType="separate"/>`) + r(`<w:t xml:space="preserve">${has ?? ""}</w:t>`) + r(`<w:fldChar w:fldCharType="end"/>`); });
+          d = d.replace(/⟦F:[^¦⟧]*¦([^⟧]*)⟧/g, "$1").replace(/⟦B[SE]:[^⟧]*⟧/g, ""); } if (n === "[Content_Types].xml") d = d.replace(/<Override PartName="\/word\/fontTable\.xml"[^>]*\/>/, "");
         z.file(n, d, { createFolders: false }); }
       blob = await z.generateAsync({ type: "blob", compression: "DEFLATE", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }); } catch (e) { console.warn("rapikan docx", e); }
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `Laporan_Pemboran_${st.proj || "T-Grap"}_${st.from}_${st.to}.docx`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 60000);
@@ -4318,9 +4350,9 @@ function cssLaporanAkhir(PJ, N, W) {
   body{font-family:Cambria,Georgia,"Times New Roman",serif;font-size:12.5px;line-height:1.5} p{margin:0 0 8px}
   h2.bab{font-size:15pt;text-align:center;margin:0 0 22px;border:0;color:#000;line-height:1.3} h2:not(.bab){font-size:13pt;color:#000;border:0;margin:18px 0 8px} h3{font-size:11.5pt;color:#000;margin:12px 0 4px} h4{font-size:10.5pt;font-style:italic;margin:8px 0 4px}
   table{font-family:Arial,sans-serif;font-size:9px} th{background:#E3EFE8} td,th{border-color:#9AB8A8}
-  .ctb{text-align:center;font-weight:400;margin:10px 0 4px;font-size:10.5pt} .ctb b,.cgb b{font-weight:700}
-  .cgb{display:grid;grid-template-columns:24mm 1fr;gap:2mm;font-style:italic;text-align:justify;font-size:10pt;margin:4px 0 14px} .cgb b{font-style:normal}
-  .fig{margin:6px 0 0;break-inside:avoid} .sb{font-size:9pt;font-style:italic;color:#444;margin:2px 0 12px} p.nar{text-align:justify} .fig svg{max-width:100%;height:auto} .depan h2.bab{margin-bottom:14px}
+  .ctb{text-align:left;font-weight:400;margin:10px 0 4px;font-size:10pt} .ctb b,.cgb b{font-weight:400}
+  .cgb{display:block;font-style:normal;text-align:left;font-size:10pt;margin:4px 0 5px} .cgb b{font-style:normal}
+  .fig{margin:6px 0 0;break-inside:avoid} .sb{font-size:10pt;font-style:italic;color:#000;text-align:justify;margin:0 0 12px} p.nar{text-align:justify} .fig svg{max-width:100%;height:auto} .depan h2.bab{margin-bottom:14px}
   ol.dl{list-style:none;margin:0;padding:0} ol.dl li{display:block;padding:2px 0;border-bottom:1px dotted #bbb;text-align:left} ol.dl li a{display:grid;grid-template-columns:var(--kol,24mm) 1fr} ol.dl li.b{font-weight:700;margin-top:4px} ol.dl li.b a{grid-template-columns:1fr} ol.dl a span.w{grid-column:1/-1} ol.dl li.l2{padding-left:8mm} ol.dl li.l3{padding-left:16mm}
   ol.dl a{color:inherit;text-decoration:none} .rk h3{font-size:11pt;margin:10px 0 3px}`;
 }
@@ -4355,20 +4387,20 @@ async function depanLaporanAkhir({ PJ, N, st, LB, HR, W, extra }) {
 // penomoran Gambar/Tabel per bab (1-1, R-1, A-1) dan isi daftar — dijalankan di jendela laporan
 const SKRIP_PENOMORAN = `<script>(function(){if(document.body.dataset.nomor)return;document.body.dataset.nomor=1;var rom={I:1,II:2,III:3,IV:4,V:5,VI:6,VII:7,VIII:8,IX:9,X:10};var isi=document.getElementById("isi");if(!isi)return;var bab="",nt={},ng={},nl={},T=[],G=[],L=[],H=[],k=0;
 function teks(e){return (e.textContent||"").replace(/\\s+/g," ").trim()}function id(e){if(!e.id)e.id="h"+(++k);return e.id}
-var hs=isi.querySelectorAll("h2.bab, h2, h3, table, .fig, .ctb, .cgb, .clp");var judulTerakhir="",sec="",K={};function kunci(t,k,lb){if(k&&!K[t+":"+k])K[t+":"+k]=lb}function sumber(tb){var n=tb.nextElementSibling;if(!(n&&n.classList&&(n.classList.contains("sb")||/^Sumber|^Rumus|^Catatan|^SELESAI/.test(n.textContent||"")))){var s=document.createElement("p");s.className="sb";s.textContent="Sumber: database aplikasi X-Terra.";tb.parentNode.insertBefore(s,tb.nextSibling)}}
+var hs=isi.querySelectorAll("h2.bab, h2, h3, table, .fig, .ctb, .cgb, .clp");var judulTerakhir="",sec="",K={};function kunci(t,k,lb,el){if(k&&!K[t+":"+k])K[t+":"+k]=[lb,el?id(el):""]}function sumber(tb){var n=tb.nextElementSibling;if(!(n&&n.classList&&(n.classList.contains("sb")||/^Sumber|^Rumus|^Catatan|^SELESAI/.test(n.textContent||"")))){var s=document.createElement("p");s.className="sb";s.textContent="Sumber: database aplikasi X-Terra.";tb.parentNode.insertBefore(s,tb.nextSibling)}}
 for(var i=0;i<hs.length;i++){var e=hs[i];if(e.closest(".dkL"))continue;if(e.closest(".cv")||e.closest(".fig")&&!e.classList.contains("fig"))continue;
  if(e.matches("h2.bab")){var t=teks(e),m=t.match(/^BAB\\s+([IVX]+|\\d+)\\s+(.*)$/i),ml=t.match(/^LAMPIRAN\\s+([A-Z])\\b[.\\s]*(.*)$/i);
   if(m){bab=String(rom[m[1].toUpperCase()]||m[1]);e.innerHTML="BAB "+bab+"<br>"+m[2].toUpperCase();H.push([1,"BAB "+bab+"  "+m[2].toUpperCase(),id(e)]);}
   else if(ml){bab=ml[1].toUpperCase();H.push([1,"LAMPIRAN "+bab+"  "+ml[2].toUpperCase(),id(e)]);L.push([1,"LAMPIRAN "+bab+"  "+ml[2].toUpperCase(),id(e)]);}
-  else{bab=e.closest("#ringkasan")?"R":bab;if(!/DAFTAR ISI|LEMBAR KONTROL/.test(t))H.push([1,t,id(e)]);}judulTerakhir="";sec="";continue;}
+  else{bab=e.closest("#ringkasan")?"0":bab;if(!/DAFTAR ISI|LEMBAR KONTROL/.test(t))H.push([1,t,id(e)]);}judulTerakhir="";sec="";continue;}
  if(e.matches("h2,h3")){if(e.closest(".depan"))continue;var tt=teks(e),ms=tt.match(/^(\\d+(\\.\\d+)+)/);if(ms)sec=ms[1];judulTerakhir=tt.replace(/^[\\d.]+\\s*/,"");H.push([e.tagName==="H2"?2:3,tt,id(e)]);continue;}
- var pf=bab||"R";
- if(e.classList.contains("clp")){nl[pf]=(nl[pf]||0)+1;var lb="Lampiran "+pf+"-"+nl[pf],tx=teks(e);e.innerHTML="<b>"+lb+"</b><span>"+tx+"</span>";e.className="cgb";L.push([2,lb+"\\t"+tx,id(e)]);continue;}
- if(e.classList.contains("ctb")){var tb=e.nextElementSibling;if(tb&&tb.tagName==="TABLE")tb.dataset.cap=1;nt[pf]=(nt[pf]||0)+1;var lb2="Tabel "+pf+"-"+nt[pf],tx2=teks(e);e.innerHTML="<b>"+lb2+"</b> "+tx2;T.push([2,lb2+"\\t"+tx2,id(e)]);if(tb&&tb.tagName==="TABLE"){kunci("T",tb.dataset.key||sec,lb2);if(!e.closest(".depan"))sumber(tb)}continue;}
- if(e.tagName==="TABLE"){if(e.dataset.cap||e.classList.contains("lay")||e.closest(".depan")&&!e.closest("#ringkasan"))continue;nt[pf]=(nt[pf]||0)+1;var c=document.createElement("p");c.className="ctb";var lb3="Tabel "+pf+"-"+nt[pf];c.innerHTML="<b>"+lb3+"</b> "+(judulTerakhir||"Data");e.parentNode.insertBefore(c,e);T.push([2,lb3+"\\t"+(judulTerakhir||"Data"),id(c)]);kunci("T",e.dataset.key||sec,lb3);sumber(e);continue;}
- if(e.classList.contains("cgb")){ng[pf]=(ng[pf]||0)+1;var lb4="Gambar "+pf+"-"+ng[pf],tx4=teks(e).replace(/^Gambar\\s+[\\d.\\-]+\\s*/,"");e.innerHTML="<b>"+lb4+"</b><span>"+tx4+"</span>";G.push([2,lb4+"\\t"+tx4,id(e)]);kunci("G",e.dataset.key||sec,lb4);continue;}
- if(e.classList.contains("fig")){var nx=e.nextElementSibling;if(nx&&nx.classList&&nx.classList.contains("cgb"))continue;ng[pf]=(ng[pf]||0)+1;var lb5="Gambar "+pf+"-"+ng[pf],tx5=e.dataset.cap||judulTerakhir;var c2=document.createElement("div");c2.className="cgb";c2.innerHTML="<b>"+lb5+"</b><span>"+tx5+". Sumber: database aplikasi X-Terra.</span>";e.parentNode.insertBefore(c2,e.nextSibling);G.push([2,lb5+"\\t"+tx5,id(c2)]);kunci("G",e.dataset.key||sec,lb5);}}
-var nr=isi.querySelectorAll(".nar");for(var j=0;j<nr.length;j++)nr[j].innerHTML=nr[j].innerHTML.replace(/\\[\\[(G|T):([^\\]]+)\\]\\]/g,function(m,t,k){return K[t+":"+k]||(t==="G"?"gambar berikut":"tabel berikut")});
+ var pf=bab||"0";function sb2(el,t){var q=document.createElement("p");q.className="sb";q.textContent=t;el.parentNode.insertBefore(q,el.nextSibling)}function pisah(t){var i=t.search(/\\s*Sumber\\s*:/);return i<0?[t.replace(/[.\\s]+$/,""),""]:[t.slice(0,i).replace(/[.\\s]+$/,""),t.slice(i).replace(/^\\s+/,"")]}
+ if(e.classList.contains("clp")){nl[pf]=(nl[pf]||0)+1;var lb="Lampiran "+pf+"."+nl[pf],tx=teks(e);e.innerHTML="<b>"+lb+"</b>&nbsp; <span>"+tx+"</span>";e.className="cgb";L.push([2,lb+"\\t"+tx,id(e)]);continue;}
+ if(e.classList.contains("ctb")){var tb=e.nextElementSibling;if(tb&&tb.tagName==="TABLE")tb.dataset.cap=1;nt[pf]=(nt[pf]||0)+1;var lb2="Tabel "+pf+"."+nt[pf],tx2=teks(e).replace(/[.\\s]+$/,"");e.innerHTML="<b>"+lb2+"</b>&nbsp; <span>"+tx2+"</span>";T.push([2,lb2+"\\t"+tx2,id(e)]);if(tb&&tb.tagName==="TABLE"){kunci("T",tb.dataset.key||sec,lb2,e);if(!e.closest(".depan"))sumber(tb)}continue;}
+ if(e.tagName==="TABLE"){if(e.dataset.cap||e.classList.contains("lay")||e.closest(".depan")&&!e.closest("#ringkasan"))continue;nt[pf]=(nt[pf]||0)+1;var c=document.createElement("p");c.className="ctb";var lb3="Tabel "+pf+"."+nt[pf];c.innerHTML="<b>"+lb3+"</b>&nbsp; <span>"+(judulTerakhir||"Data")+"</span>";e.parentNode.insertBefore(c,e);T.push([2,lb3+"\\t"+(judulTerakhir||"Data"),id(c)]);kunci("T",e.dataset.key||sec,lb3,c);sumber(e);continue;}
+ if(e.classList.contains("cgb")){ng[pf]=(ng[pf]||0)+1;var lb4="Gambar "+pf+"."+ng[pf],ps4=pisah(teks(e).replace(/^Gambar\\s+[\\dA-Z.\\-]+\\s*/,"")),tx4=ps4[0];e.innerHTML="<b>"+lb4+"</b>&nbsp; <span>"+tx4+"</span>";if(ps4[1]&&!(e.nextElementSibling&&e.nextElementSibling.classList.contains("sb")))sb2(e,ps4[1]);G.push([2,lb4+"\\t"+tx4,id(e)]);kunci("G",e.dataset.key||sec,lb4,e);continue;}
+ if(e.classList.contains("fig")){var nx=e.nextElementSibling;if(nx&&nx.classList&&nx.classList.contains("cgb"))continue;ng[pf]=(ng[pf]||0)+1;var lb5="Gambar "+pf+"."+ng[pf],tx5=String(e.dataset.cap||judulTerakhir).replace(/[.\\s]+$/,"");var c2=document.createElement("div");c2.className="cgb";c2.innerHTML="<b>"+lb5+"</b>&nbsp; <span>"+tx5+"</span>";e.parentNode.insertBefore(c2,e.nextSibling);sb2(c2,"Sumber: database aplikasi X-Terra.");G.push([2,lb5+"\\t"+tx5,id(c2)]);kunci("G",e.dataset.key||sec,lb5,c2);}}
+var nr=isi.querySelectorAll(".nar");for(var j=0;j<nr.length;j++)nr[j].innerHTML=nr[j].innerHTML.replace(/\\[\\[(G|T):([^\\]]+)\\]\\]/g,function(m,t,k){var r=K[t+":"+k];return r?'<span class="xref" data-ref="'+r[1]+'">'+r[0]+"</span>":(t==="G"?"gambar berikut":"tabel berikut")});
 function isiDaftar(el,xs,kol){if(!el)return;if(kol)el.style.setProperty("--kol",kol);el.innerHTML=xs.map(function(x){var p=x[1].split("\\t");return '<li class="'+(x[0]===1?"b":"l"+x[0])+'"><a href="#'+x[2]+'">'+(p.length>1?"<span>"+p[0]+"</span><span>"+p[1]+"</span>":"<span class=w>"+p[0]+"</span>")+"</a></li>"}).join("")||"<li>–</li>"}
 isiDaftar(document.getElementById("dIsi"),H.map(function(h){return [h[0],h[0]===1?h[1]:h[1].replace(/^([\\d.]+)\\s*/,"$1\\t"),h[2]]}),"14mm");isiDaftar(document.getElementById("dTabel"),T,"20mm");isiDaftar(document.getElementById("dGambar"),G,"22mm");isiDaftar(document.getElementById("dLamp"),L,"26mm");})();<\/script>`;
 
