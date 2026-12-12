@@ -431,7 +431,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-12.181";
+const APP_VERSION = "2026-12-12.182";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -3694,8 +3694,12 @@ async function naskahLaporan(code) {
   const gambarUI = async () => { const box = m.querySelector("#nkG"), sl = [...GBR.map(([k, j]) => [k, j, false]), ["lampiran_iup", "Lampiran · halaman SK IUP (urut)", true]];
     const U0 = sl.flatMap(([k]) => [].concat(LP[k] ?? [])), U = { ...(await signedUrls("dokumen", U0.filter((p) => !pathRepo(p)))), ...Object.fromEntries(U0.filter(pathRepo).map((p) => [p, p])) };
     box.className = ""; box.innerHTML = sl.map(([k, l, banyak]) => `<div style="border:1px solid #CFE3D8;border-radius:8px;padding:6px 8px;margin:6px 0"><b>${esc(l)}</b><div style="display:flex;gap:6px;flex-wrap:wrap;margin:4px 0">${[].concat(LP[k] ?? []).map((p, i) => `<span style="position:relative"><img src="${esc(U[p] ?? "")}" style="height:70px;border:1px solid #ccc"><button class="sec" data-hg="${k}" data-i="${i}" style="position:absolute;top:0;right:0;padding:0 5px;min-height:0">✕</button></span>`).join("") || `<span class="muted">belum ada</span>`}</div>
-      <input type="file" accept="image/*" ${banyak ? "multiple" : ""} data-ug="${k}" data-banyak="${banyak ? 1 : ""}"></div>`).join("");
-    box.querySelectorAll("[data-ug]").forEach((inp) => (inp.onchange = async () => { const k = inp.dataset.ug; try { inp.disabled = true; const ps = []; for (const f of inp.files) ps.push(await unggah(f)); LP[k] = inp.dataset.banyak ? [...(LP[k] ?? []), ...ps] : ps[0]; toast("✓ Gambar diunggah — tekan Simpan naskah"); gambarUI(); } catch (e) { alert(e.message); inp.disabled = false; } }));
+      <input type="file" accept="image/*,application/pdf,.pdf" ${banyak ? "multiple" : ""} data-ug="${k}" data-banyak="${banyak ? 1 : ""}"><div class="muted" style="font-size:11px">Gambar (JPG/PNG) atau PDF${banyak ? " — tiap halaman PDF jadi satu halaman lampiran" : " — halaman pertama PDF dipakai"}</div></div>`).join("");
+    box.querySelectorAll("[data-ug]").forEach((inp) => (inp.onchange = async () => { const k = inp.dataset.ug; try { inp.disabled = true; const ps = [];
+      // v.182: PDF diubah jadi gambar per halaman (pdf.js) agar tampil di laporan & ekspor Word; peta tunggal memakai halaman pertama
+      for (const f of inp.files) { if (/pdf$/i.test(f.type) || /\.pdf$/i.test(f.name)) { toast("Mengubah PDF jadi gambar…"); let hal = await pdfToJpegs(f); if (!inp.dataset.banyak) hal = hal.slice(0, 1);
+          const dasar = f.name.replace(/\.pdf$/i, ""); for (let i = 0; i < hal.length; i++) ps.push(await unggah(new File([hal[i]], `${dasar}_hal${i + 1}.jpg`, { type: "image/jpeg" }))); }
+        else ps.push(await unggah(f)); } LP[k] = inp.dataset.banyak ? [...(LP[k] ?? []), ...ps] : ps[0]; toast("✓ Gambar diunggah — tekan Simpan naskah"); gambarUI(); } catch (e) { alert(e.message); inp.disabled = false; } }));
     box.querySelectorAll("[data-hg]").forEach((b) => (b.onclick = () => { const k = b.dataset.hg; if (Array.isArray(LP[k])) LP[k] = LP[k].filter((_, i) => i !== +b.dataset.i); else delete LP[k]; gambarUI(); })); };
   gambarUI().catch((e) => (m.querySelector("#nkG").textContent = e.message));
   // pemilih foto dokumentasi
@@ -3931,7 +3935,9 @@ async function laporanView(v) {
     const PJ = pjR[0] ?? {}, L = PJ.laporan ?? {}, N = naskahIsi(PJ), LB = LB0.filter((x) => !pf || pf.bhids.includes(x.bhid) || x.status === "RENCANA");
     const sel = LB.filter((x) => ["EOH", "STB", "SELESAI"].includes(x.status)), tl = PJ.target_lubang || LB.length, selB = new Set(sel.map((x) => x.bhid));
     const lengkapi = NASKAH.filter(([k]) => /\[(lengkapi|sesuaikan)/i.test(String(N[k] ?? ""))).map(([, l]) => l.split(":")[0].split("(")[0].trim()).filter((x, i, a) => a.indexOf(x) === i);
-    const gbrK = GBR.filter(([k]) => !L[k]).map(([, j]) => j), baOk = BA.filter((b) => b.jenis === "BA_STOP" && selB.has(b.bhid ?? b.isi?.bhid)), baF = baOk.filter((b) => b.status === "FINAL").length, bastp = BA.filter((b) => b.jenis === "BASTP");
+    // v.182: peta kawasan hutan yang belum diunggah dibuat otomatis dari data kawasan hutan proyek → tidak dihitung kurang
+    const khAuto = !L.gbr_hutan && !!(await khStatis(cd));
+    const gbrK = GBR.filter(([k]) => !L[k] && !(k === "gbr_hutan" && khAuto)).map(([, j]) => j), baOk = BA.filter((b) => b.jenis === "BA_STOP" && selB.has(b.bhid ?? b.isi?.bhid)), baF = baOk.filter((b) => b.status === "FINAL").length, bastp = BA.filter((b) => b.jenis === "BASTP");
     const ddrS = DD.filter((d) => d.status === "SIGNED").length, nE = {}; for (const e of EV) nE[e.event_type] = (nE[e.event_type] ?? 0) + 1; nE.P2H = P2.length;
     const ok = (b) => `<span style="display:inline-block;min-width:22px;font-weight:700;color:${b === true ? "#1E7A4F" : b === false ? "#B45309" : "#6b7a72"}">${b === true ? "✓" : b === false ? "!" : "•"}</span>`;
     const baris = (b, judul, ket, tombol = "") => `<div style="display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #eef2ef">${ok(b)}<div style="flex:1"><b>${judul}</b><div class="muted" style="font-size:12.5px">${ket}</div></div>${tombol}</div>`;
@@ -3941,7 +3947,7 @@ async function laporanView(v) {
     const _x = 0; box.innerHTML = `<p class="muted" style="margin:0 0 4px;font-size:12.5px">Periode ${esc(s.from)} s/d ${esc(s.to)} · ${esc(PJ.nama ?? cd)}. Laporan selalu bisa dibuat; butir bertanda <b style="color:#B45309">!</b> tampil sebagai catatan kuning atau bagian kosong di laporan.</p>`
       + baris(sel.length >= tl, "Titik bor selesai", `${sel.length} dari ${tl} titik (EOH/STB)${sel.length < tl ? " · pekerjaan dinyatakan selesai bila seluruh titik dan datanya lengkap" : ""}`)
       + (staf ? baris(!lengkapi.length, "Naskah laporan (teks tetap)", lengkapi.length ? `Masih perlu dilengkapi: ${esc(lengkapi.join(", "))}` : "Semua bagian naskah sudah terisi", tb("nas", "✍️ Isi naskah")) : "")
-      + baris(!gbrK.length, "Peta dan gambar", gbrK.length ? `Belum diunggah: ${esc(gbrK.join(", "))}` : `${GBR.length} peta/gambar tersedia`, tb("nas", "Unggah"))
+      + baris(!gbrK.length, "Peta dan gambar", gbrK.length ? `Belum diunggah: ${esc(gbrK.join(", "))}` : `${GBR.length} peta/gambar tersedia${khAuto ? " (peta kawasan hutan dibuat otomatis)" : ""}`, tb("nas", "Unggah"))
       + baris((L.lampiran_iup ?? []).length > 0, "Lampiran SK IUP", (L.lampiran_iup ?? []).length ? `${L.lampiran_iup.length} halaman` : "Belum diunggah (Lampiran A)", tb("nas", "Unggah"))
       + baris((L.foto_kegiatan ?? []).length > 0 ? true : null, "Foto penerapan K3 (APD)", (L.foto_kegiatan ?? []).length ? `${L.foto_kegiatan.length} foto dipilih` : "Belum dipilih, laporan memakai foto otomatis", tb("nas", "Pilih foto"))
       + baris(keg.every(([k]) => nE[k]), "Dokumentasi per kegiatan (4.15)", keg.map(([k, t]) => `<span style="display:inline-block;margin:2px 4px 0 0;padding:1px 7px;border-radius:10px;background:${nE[k] ? "#E3EFE8" : "#FFF1C2"}">${t} ${nE[k] ?? 0}</span>`).join(""))
@@ -4198,7 +4204,7 @@ async function babAwalLaporan({ PJ, st, LB, HR, prof, T }) {
     <p>${LB.filter((x) => x.di_dalam_iup !== false).length} dari ${LB.length} titik bor berada di dalam batas wilayah IUP.</p>` : "";
   const GU = await gambarURL(PJ), gbr = async (k, no, judul, wajib = false) => { const u = GU[k];
     // v.181: peta kawasan hutan belum diunggah → dibuat otomatis dari data kawasan hutan tertanam/SIGAP + batas IUP + titik bor
-    if (!u && k === "gbr_hutan") { const kh = await khProyek().catch(() => null);
+    if (!u && k === "gbr_hutan") { const kh = (PJ?.code && PJ.code !== proyekAktif() ? null : sigapLokal()) ?? (await khStatis(PJ?.code || proyekAktif()));
       if (kh) return `<div class="fig peta">${await petaSVG(LB, { w: 1200, h: 820, kh: kh.fc, fokusIUP: true }).catch((e) => `<p>Peta kawasan hutan gagal dibuat: ${esc(e.message)}</p>`)}</div><p class="cgb" data-key="${k.slice(4)}">${esc(judul)}</p><p class="sb">Sumber kawasan hutan: ${esc(kh.statis ? kh.sumber : `SIGAP Kementerian Kehutanan, diambil ${fmtT(kh.waktu)}`)}</p>`; }
     return u ? `<div class="fig peta"><img src="${esc(u)}" style="width:100%;margin-top:6px"></div><p class="cgb" data-key="${k.slice(4)}">${esc(judul)}</p>` : wajib ? `<p class="kg"><mark>${esc(judul)} — unggah di ✍️ Naskah laporan</mark></p>` : ""; };
   const DI = ["BAB I PENDAHULUAN", "1.1 Latar belakang", "1.2 Maksud dan tujuan", "1.3 Lokasi dan koordinat wilayah IUP", "1.4 Lingkup pekerjaan", "1.5 Spesifikasi teknis SOW dan pelaksanaan", "1.6 Jadwal pelaksanaan", "1.7 Tanggung jawab para pihak", "1.8 Sistem pelaporan", "1.9 Periode, peralatan dan personil",
