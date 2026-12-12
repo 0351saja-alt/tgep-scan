@@ -441,7 +441,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-12.204";
+const APP_VERSION = "2026-12-12.205";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -5520,24 +5520,48 @@ function kelasLereng(deg) { const pc = Math.tan((deg * Math.PI) / 180) * 100, i 
 // grafik: kolom ketebalan per lubang diurutkan dari lereng paling landai, pita warna = kelas lereng, garis = kemiringan lereng
 function lerengTebalSVG(T, zw = {}) {
   if (!T?.length) return "";
-  const W = 640, H = 300, L = 46, R = 46, Tp = 26, B = 70, n = T.length, bw = Math.min(46, ((W - L - R) / n) * 0.55), X = (i) => L + ((i + 0.5) * (W - L - R)) / n;
-  const maxT = Math.max(...T.map((x) => x.LS + x.BD + x.BR), 1) * 1.1, Y = (v) => Tp + ((H - Tp - B) * v) / maxT, maxL = Math.max(...T.map((x) => x.ler), 1) * 1.15, YL = (v) => H - B - ((H - Tp - B) * v) / maxL;
-  const cz = (k, d) => zw[k]?.warna ?? d;
+  // v.205: tata letak anti-tumpang-tindih — garis lereng dipindah ke panel sendiri di bawah kolom, label sumbu-x dipecah per baris,
+  // label L+S dua baris selebar kolom, angka segmen hanya bila muat (tinggi & lebar), ukuran huruf menyesuaikan jumlah lubang, teks diberi halo putih
+  const W = 640, L = 46, R = 46, Tp = 26, n = T.length, cw = (W - L - R) / n, bw = Math.min(46, cw * 0.62), X = (i) => L + (i + 0.5) * cw;
+  const fs = Math.max(6.5, Math.min(9.5, cw / 4.1)); // ukuran huruf label menyesuaikan lebar kolom
+  const tw = (s, f = fs) => String(s).length * f * 0.56;
+  const Hb = Tp + 200, ruangLS = fs * 2.4 + 4; // panel kolom: Tp..Hb, sisakan ruang di bawah kolom terdalam untuk label L+S
+  const P0 = Hb + 12, P1 = P0 + 62; // panel garis lereng
+  const xr1 = P1 + 13, xr2 = xr1 + fs + 2, xr3 = xr2 + fs + 1, pita = xr3 + 5; // baris label sumbu-x: lubang, derajat, persen; pita kelas lereng
+  const maxT = Math.max(...T.map((x) => x.LS + x.BD + x.BR), 1), Y = (v) => Tp + ((Hb - ruangLS - Tp) * v) / maxT;
+  const maxL = Math.max(...T.map((x) => x.ler), 1) * 1.15, YL = (v) => P1 - 6 - ((P1 - P0 - 12) * v) / maxL;
+  const cz = (k, d) => zw[k]?.warna ?? d, halo = `paint-order="stroke" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"`;
   let g = `<text x="4" y="14" font-size="12" font-weight="700">Ketebalan zona laterit per lubang, diurutkan dari lereng paling landai</text>`;
-  T.forEach((x, i) => { const x0 = X(i) - ((W - L - R) / n) / 2; g += `<rect x="${x0}" y="${H - B + 30}" width="${(W - L - R) / n}" height="10" fill="${x.kl.warna}"/>`; });
-  for (const t of [0, 0.25, 0.5, 0.75, 1]) { const v = maxT * t; g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#eef2ef"/><text x="${L - 4}" y="${Y(v) + 3}" font-size="9.5" text-anchor="end" fill="#6b7a72">${v.toFixed(0)}</text><text x="${W - R + 4}" y="${YL(maxL * (1 - t)) + 3}" font-size="9.5" fill="#1E3A8A">${(maxL * (1 - t)).toFixed(0)}°</text>`; }
+  // grid & sumbu panel kolom
+  const st = maxT > 12 ? 5 : maxT > 6 ? 2 : 1;
+  for (let v = 0; v <= maxT + 1e-9; v += st) g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#eef2ef"/><text x="${L - 4}" y="${Y(v) + 3}" font-size="9.5" text-anchor="end" fill="#6b7a72">${v}</text>`;
   T.forEach((x, i) => { let y = 0; const seg = [["L", x.L, "#D62828"], ["S", x.S, "#9AAE3A"], ["BD", x.BD, "#3B82F6"], ["BR", x.BR, "#1E3A8A"]];
-    for (const [k, v, c] of seg) if (v > 0) { g += `<rect x="${X(i) - bw / 2}" y="${Y(y)}" width="${bw}" height="${Y(y + v) - Y(y)}" fill="${cz(k, c)}" stroke="#222" stroke-width=".5"><title>${esc(x.b)} ${k} ${v.toFixed(1)} m</title></rect>`; if (Y(y + v) - Y(y) > 11) g += `<text x="${X(i)}" y="${(Y(y) + Y(y + v)) / 2 + 3.5}" font-size="9" text-anchor="middle" fill="#fff">${angkaID(v)}</text>`; y += v; }
-    g += `<text x="${X(i)}" y="${Y(y) + 11}" font-size="9.5" text-anchor="middle" font-weight="700">L+S ${angkaID(x.LS)} m</text>`;
-    g += `<text x="${X(i)}" y="${H - B + 13}" font-size="9.5" text-anchor="middle">${esc(x.b.replace(/^DH-NPG\s*/, ""))}</text><text x="${X(i)}" y="${H - B + 25}" font-size="9" text-anchor="middle" fill="#1E3A8A">${angkaID(x.ler)}° · ${x.kl.pc.toFixed(0)} %</text>`; });
-  g += `<polyline points="${T.map((x, i) => `${X(i)},${YL(x.ler)}`).join(" ")}" fill="none" stroke="#1E3A8A" stroke-width="1.6"/>` + T.map((x, i) => `<circle cx="${X(i)}" cy="${YL(x.ler)}" r="3.2" fill="#fff" stroke="#1E3A8A" stroke-width="1.4"/>`).join("");
-  g += `<line x1="${L}" x2="${W - R}" y1="${Tp}" y2="${Tp}" stroke="#888"/><line x1="${L}" x2="${L}" y1="${Tp}" y2="${H - B}" stroke="#888"/><line x1="${W - R}" x2="${W - R}" y1="${Tp}" y2="${H - B}" stroke="#1E3A8A"/>`;
-  g += `<text x="12" y="${(Tp + H - B) / 2}" font-size="10.5" text-anchor="middle" transform="rotate(-90 12 ${(Tp + H - B) / 2})">kedalaman / tebal (m)</text><text x="${W - 8}" y="${(Tp + H - B) / 2}" font-size="10.5" text-anchor="middle" fill="#1E3A8A" transform="rotate(90 ${W - 8} ${(Tp + H - B) / 2})">kemiringan lereng (°)</text>`;
+    for (const [k, v, c] of seg) if (v > 0) { const h = Y(y + v) - Y(y), s = angkaID(v);
+      g += `<rect x="${X(i) - bw / 2}" y="${Y(y)}" width="${bw}" height="${h}" fill="${cz(k, c)}" stroke="#222" stroke-width=".5"><title>${esc(x.b)} ${k} ${v.toFixed(1)} m</title></rect>`;
+      const f2 = Math.min(fs, 9); if (h >= f2 + 3 && tw(s, f2) <= bw - 3) g += `<text x="${X(i)}" y="${Y(y) + h / 2 + f2 * 0.36}" font-size="${f2}" text-anchor="middle" fill="${k === "BD" ? "#0b1f4d" : "#fff"}">${s}</text>`;
+      y += v; }
+    g += `<text x="${X(i)}" y="${Y(y) + fs + 2}" font-size="${fs}" text-anchor="middle" font-weight="700" ${halo}><tspan x="${X(i)}">L+S</tspan><tspan x="${X(i)}" dy="${fs + 1}">${angkaID(x.LS)} m</tspan></text>`; });
+  g += `<line x1="${L}" x2="${W - R}" y1="${Tp}" y2="${Tp}" stroke="#888"/><line x1="${L}" x2="${L}" y1="${Tp}" y2="${Hb}" stroke="#888"/><line x1="${L}" x2="${W - R}" y1="${Hb}" y2="${Hb}" stroke="#ccd3ce"/>`;
+  g += `<text x="12" y="${(Tp + Hb) / 2}" font-size="10.5" text-anchor="middle" transform="rotate(-90 12 ${(Tp + Hb) / 2})">kedalaman / tebal (m)</text>`;
+  // panel garis lereng (terpisah agar titik & garis tidak menimpa kolom atau label)
+  g += `<rect x="${L}" y="${P0}" width="${W - L - R}" height="${P1 - P0}" fill="#f6f8fb" stroke="#d6dcea"/>`;
+  for (const t of [0, 0.5, 1]) { const v = maxL * t; g += `<line x1="${L}" x2="${W - R}" y1="${YL(v)}" y2="${YL(v)}" stroke="#e3e8f3"/><text x="${W - R + 4}" y="${YL(v) + 3}" font-size="9" fill="#1E3A8A">${v.toFixed(0)}°</text>`; }
+  g += `<text x="${W - 8}" y="${(P0 + P1) / 2}" font-size="9.5" text-anchor="middle" fill="#1E3A8A" transform="rotate(90 ${W - 8} ${(P0 + P1) / 2})">lereng (°)</text>`;
+  g += `<polyline points="${T.map((x, i) => `${X(i)},${YL(x.ler)}`).join(" ")}" fill="none" stroke="#1E3A8A" stroke-width="1.6"/>` + T.map((x, i) => `<circle cx="${X(i)}" cy="${YL(x.ler)}" r="3.2" fill="#fff" stroke="#1E3A8A" stroke-width="1.4"><title>${esc(x.b)} ${angkaID(x.ler)}° · ${x.kl.pc.toFixed(0)} %</title></circle>`).join("");
+  // label sumbu-x: nama lubang, derajat dan persen di baris terpisah; pita kelas lereng di bawahnya
+  T.forEach((x, i) => { const x0 = X(i) - cw / 2;
+    g += `<line x1="${X(i)}" x2="${X(i)}" y1="${P1}" y2="${P1 + 3}" stroke="#888"/>`;
+    g += `<text x="${X(i)}" y="${xr1}" font-size="${fs}" text-anchor="middle" font-weight="700">${esc(x.b.replace(/^DH-NPG\s*/, ""))}</text>`;
+    g += `<text x="${X(i)}" y="${xr2}" font-size="${fs * 0.95}" text-anchor="middle" fill="#1E3A8A">${angkaID(x.ler)}°</text><text x="${X(i)}" y="${xr3}" font-size="${fs * 0.95}" text-anchor="middle" fill="#6b7a72">${x.kl.pc.toFixed(0)} %</text>`;
+    g += `<rect x="${x0}" y="${pita}" width="${cw}" height="9" fill="${x.kl.warna}"/>`; });
+  g += `<text x="${L - 4}" y="${xr2}" font-size="${fs * 0.95}" text-anchor="end" fill="#1E3A8A">°</text><text x="${L - 4}" y="${xr3}" font-size="${fs * 0.95}" text-anchor="end" fill="#6b7a72">%</text>`;
   const kls = [...new Map(T.map((x) => [x.kl.i, x.kl])).values()].sort((a, b) => a.i - b.i);
   const leg = [["Limonit", cz("L", "#D62828")], ["Saprolit", cz("S", "#9AAE3A")], ["Boulder", cz("BD", "#3B82F6")], ["Batuan dasar", cz("BR", "#1E3A8A")]].map(([t, c]) => `<rect x="0" y="-8" width="10" height="10" fill="${c}"/><text x="13" y="1" font-size="9.5">${t}</text>`)
     .concat(kls.map((k) => `<rect x="0" y="-8" width="10" height="10" fill="${k.warna}"/><text x="13" y="1" font-size="9.5">${k.rentang} ${k.nama}</text>`)).concat([`<line x1="0" x2="12" y1="-3" y2="-3" stroke="#1E3A8A" stroke-width="1.6"/><circle cx="6" cy="-3" r="2.6" fill="#fff" stroke="#1E3A8A"/><text x="15" y="1" font-size="9.5">lereng collar</text>`]);
-  let lx = L, ly = H - 14; for (const it of leg) { const w = 26 + (it.match(/>([^<]*)<\/text>/)?.[1].length ?? 8) * 5.2; if (lx + w > W - 4) { lx = L; ly += 13; } g += `<g transform="translate(${lx},${ly})">${it}</g>`; lx += w; }
-  return `<svg viewBox="0 0 ${W} ${H + (ly > H - 14 ? 13 : 0)}" width="100%" style="font-family:Arial,sans-serif;background:#fbfcfb;border:1px solid #e3e8e1;border-radius:8px">${g}</svg>`;
+  const ly0 = pita + 9 + 16; let lx = L, ly = ly0;
+  for (const it of leg) { const w = 26 + (it.match(/>([^<]*)<\/text>/)?.[1].length ?? 8) * 5.6; if (lx + w > W - 4) { lx = L; ly += 14; } g += `<g transform="translate(${lx},${ly})">${it}</g>`; lx += w; }
+  // HP: lebar minimum 540 px + gulir horizontal agar huruf tidak mengecil sampai tak terbaca; cetak A4 (±680 px) tetap muat
+  return `<div style="overflow-x:auto;-webkit-overflow-scrolling:touch"><svg viewBox="0 0 ${W} ${ly + 8}" width="100%" style="display:block;box-sizing:border-box;min-width:540px;font-family:Arial,sans-serif;background:#fbfcfb;border:1px solid #e3e8e1;border-radius:8px">${g}</svg></div>`;
 }
 function lerengLateritHTML(A, prof, NR) {
   const T = A?.lerTab ?? []; if (T.length < 2) return "";
