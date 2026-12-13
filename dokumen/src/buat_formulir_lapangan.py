@@ -5,6 +5,8 @@ QR "TGEP|F-BOR|v3", 15 baris. Perubahan versi 3:
   * kolom baru "% LITO2" setelah LITO 2 (dulu dihitung sistem); lebar diambil dari kolom KOMENTAR;
   * kode zona SED dan kode litologi tambahan (v98) di legenda bawah;
   * tinggi baris 23,5 -> 22,5 pt agar legenda yang lebih panjang muat di atas kotak paraf.
+  * (13-12-2026, permintaan user) judul "(TGEP)" -> "(TERRA GRAPH)" dan logo Terra (dokumen/src/logo_terra.png) di kiri judul.
+    Isi QR tetap "TGEP|F-BOR|v3" karena dipakai pemindai; kolom dan posisi tabel tidak berubah.
 
 Pakai:  python3 buat_formulir_lapangan.py FOLDER_FONT_DEJAVU KELUARAN.pdf
 FOLDER_FONT_DEJAVU berisi DejaVuSans(-Bold).ttf dan DejaVuSansCondensed(-Bold).ttf
@@ -32,7 +34,7 @@ ZEBRA = (0.95, 0.96, 0.95)
 VERSI = 3
 
 c = canvas.Canvas(OUT, pagesize=(W, H))
-c.setTitle(f"Formulir Lapangan Drill Log TGEP v{VERSI} (1 lembar)")
+c.setTitle(f"Formulir Lapangan Drill Log Terra Graph v{VERSI} (1 lembar)")
 c.setAuthor("PT Terra Grapindo Eco Prima")
 y = lambda top: H - top  # koordinat dari atas (seperti hasil ukur v2)
 
@@ -41,10 +43,16 @@ for x0, t0 in [(17.0, 17.0), (802.2, 17.0), (17.0, 555.6), (802.2, 555.6)]:
     c.rect(x0, y(t0 + 22.7), 22.7, 22.7, stroke=0, fill=1)
 
 # judul
-c.setFillColorRGB(*HIJAU); c.setFont("DVB", 13); c.drawString(51.0, y(27.0 + 11.5), "FORMULIR LAPANGAN LUBANG BOR (TGEP)")
+LOGO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "logo_terra.png")
+c.drawImage(LOGO, 51.0, y(24.0 + 36.0), width=35.0, height=36.0, mask="auto")  # logo Terra di kiri judul (300 x 308 px)
+XJ = 91.0  # judul dan petunjuk digeser ke kanan logo
+c.setFillColorRGB(*HIJAU); c.setFont("DVB", 13); c.drawString(XJ, y(27.0 + 11.5), "FORMULIR LAPANGAN LUBANG BOR (TERRA GRAPH)")
 c.setFillColorRGB(0, 0, 0); c.setFont("DV", 7.2)
-c.drawString(51.0, y(44.7 + 6.5), "Desimal pakai KOMA (0,40). Satu nilai per kotak. Salah tulis: coret satu garis, tulis di sampingnya. Kosongkan bila tidak ada. Saat memotret, keempat")
-c.drawString(51.0, y(53.2 + 6.5), "kotak hitam harus terlihat.")
+PET = ["Desimal pakai KOMA (0,40). Satu nilai per kotak. Salah tulis: coret satu garis, tulis di sampingnya. Kosongkan bila tidak ada.",
+       "Saat memotret, keempat kotak hitam harus terlihat."]
+for i, t in enumerate(PET):
+    c.drawString(XJ, y(44.7 + 8.5 * i + 6.5), t)
+    assert XJ + pdfmetrics.stringWidth(t, "DV", 7.2) < 733.0 - pdfmetrics.stringWidth("PT Terra Grapindo Eco Prima", "DV", 6.5) - 12, "petunjuk menabrak teks kanan"
 c.setFont("DVB", 9); c.drawRightString(733.0, y(30.0 + 8), "F-BOR")
 c.setFont("DV", 6.5)
 c.drawRightString(733.0, y(46.0 + 5.5), "PT Terra Grapindo Eco Prima")
