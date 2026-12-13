@@ -1,4 +1,4 @@
--- v101 (13/12/2026): bucket PRIVAT "peta" — semua file folder peta/ (lapisan GeoJSON, gambar peta, citra, DEM, kontur, laporan)
+-- v104 (13/12/2026): bucket PRIVAT "peta" — semua file folder peta/ (lapisan GeoJSON, gambar peta, citra, DEM, kontur, laporan)
 --   pindah dari situs GitHub Pages (terbuka untuk umum) ke Supabase Storage. Hanya pengguna TERDAFTAR (punya peran di X-Terra)
 --   yang bisa mengunduh; client tidak bisa membuka tracking 2022 (data pribadi). Hanya admin (General admin/Owner/Database) yang bisa menulis.
 -- Jalankan di SQL Editor: https://supabase.com/dashboard/project/ytrvezripgkzuwyjvmnb/sql/new

@@ -7,7 +7,7 @@ self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) =
 const LUAR = /(^|\.)(arcgisonline\.com|tile\.openstreetmap\.org)$/;
 const MAKS_LUAR = 6000;
 async function rapikanLuar() { const c = await caches.open("tgep-peta-luar"), k = await c.keys(); if (k.length > MAKS_LUAR) for (const r of k.slice(0, k.length - MAKS_LUAR)) await c.delete(r); }
-// v.209: file peta (folder peta/) disimpan di bucket PRIVAT Supabase "peta" (SQL v101) — hanya bisa diunduh dengan login pengguna terdaftar.
+// v.209: file peta (folder peta/) disimpan di bucket PRIVAT Supabase "peta" (SQL v104) — hanya bisa diunduh dengan login pengguna terdaftar.
 // Aplikasi mengirim token login ke sini (postMessage); token disimpan di cache "tgep-auth" agar tetap ada saat service worker dihidupkan ulang.
 const SB_URL = "https://ytrvezripgkzuwyjvmnb.supabase.co", SB_KEY = "sb_publishable__JSdlRPPSMJT9buYOgayZQ_X0rjwdLx";
 let TOKEN = null;
