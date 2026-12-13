@@ -63,5 +63,15 @@
   "project": "DSN",
   "nama": "Penampang jalan L3: gabungan simpang → Camp FC DSN (A3)",
   "file": "peta/dokumen/DSN/08c_Penampang_Jalan_Gabungan_Simpang_CampFC_DSN_A3.jpg"
+ },
+ {
+  "project": "DSN",
+  "nama": "Peta rencana blok mapping S2 (14 blok, 2 tim) A3",
+  "file": "peta/dokumen/DSN/09_Peta_Rencana_Blok_Mapping_DSN_A3.jpg"
+ },
+ {
+  "project": "DSN",
+  "nama": "Peta blok mapping di atas geologi regional A3",
+  "file": "peta/dokumen/DSN/09a_Peta_Blok_Mapping_DSN_Geologi_Regional_A3.jpg"
  }
 ]

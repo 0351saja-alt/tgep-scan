@@ -453,7 +453,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-12.207";
+const APP_VERSION = "2026-12-13.208";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -8772,6 +8772,19 @@ async function mappingView(v) {
   const antre = (await qAll()).filter((x) => x.kind === "mapping" && x.row?.project === proj);
   const ringkas = () => {
     const M = SOW.filter((s) => s.jenis === "mapping"), km = D.reduce((a, x) => a + Number(x.panjang_km ?? 0), 0), nt = D.reduce((a, x) => a + (x.n_titik ?? 0), 0), hari = new Set(D.map((x) => x.tanggal)).size, ng = D.filter((x) => x.jenis === "Gambar").length;
+    // v.208: SOW mapping dipecah per blok (mis. DSN 14 blok, SQL v103) → ringkasan total + tabel per blok; unggahan dihitung per sow_id
+    if (M.length > 1 && M.every((s) => /km/i.test(s.satuan ?? ""))) {
+      const tg = M.reduce((a, s) => a + Number(s.target ?? 0), 0), ts = M.reduce((a, s) => a + Number(s.target_sampel ?? 0), 0), prT = tg ? Math.min(100, (km / tg) * 100) : null, tanpa = D.filter((x) => !M.some((s) => s.id === x.sow_id));
+      const bar = (p, h = 8) => `<div style="height:${h}px;background:#E5ECE8;border-radius:4px;margin-top:3px"><div style="height:${h}px;width:${p}%;background:#1ABA7F;border-radius:4px"></div></div>`;
+      $("#mpS").innerHTML = `<div style="margin:6px 0"><b>${esc(M[0].stage ? M[0].stage + " · " : "")}Pemetaan per blok (${M.length} blok)</b>
+        <div>Lintasan <b>${fmtNm(km, 2)} km</b>${tg ? ` dari target ${fmtNm(tg, 1)} km (${prT.toFixed(0)} %)` : ""} · titik/stasiun <b>${fmtNm(nt)}</b> · <b>${hari}</b> hari kerja · ${D.length} file${ng ? ` (${ng} gambar)` : ""}${ts ? ` · sampel analisis target ${ts}` : ""}${antre.length ? ` · <span class="err">${antre.length} di antrean HP</span>` : ""}</div>${prT != null ? bar(prT) : ""}</div>
+        <div style="overflow-x:auto"><table class="tbl" style="width:100%;font-size:12px"><tr><th>Blok</th><th>Keterangan</th><th>Target</th><th>Lintasan</th><th>File</th><th>Status</th></tr>
+        ${M.map((s) => { const Ds = D.filter((x) => x.sow_id === s.id), k = Ds.reduce((a, x) => a + Number(x.panjang_km ?? 0), 0), p = s.target ? Math.min(100, (k / s.target) * 100) : null;
+          return `<tr><td><b>${esc(s.nama)}</b></td><td>${esc(String(s.catatan ?? "").slice(0, 70))}</td><td>${s.target ? fmtNm(s.target, 1) + " km" : "-"}</td><td>${fmtNm(k, 2)} km${p != null ? bar(p, 5) : ""}</td><td>${Ds.length || "-"}</td><td><span class="pill">${esc(s.status ?? "")}</span></td></tr>`; }).join("")}</table></div>
+        ${tanpa.length ? `<div class="muted" style="margin-top:4px">${tanpa.length} file belum ditandai blok (dihitung di total saja).</div>` : ""}`
+        + (SOW.some((s) => s.jenis !== "mapping") ? `<div class="muted" style="margin-top:4px">SOW lain di proyek ini: ${SOW.filter((s) => s.jenis !== "mapping").map((s) => `${esc(s.stage ?? "")} ${esc(JENIS_SOW[s.jenis] ?? s.jenis)}${s.target ? ` (${fmtNm(s.target)} ${esc(s.satuan ?? "")})` : ""}`).join(" · ")}</div>` : "");
+      return;
+    }
     $("#mpS").innerHTML = (M.length ? M : [{ nama: "Mapping" }]).map((s) => { const pakaiKm = /km/i.test(s.satuan ?? ""), cap = pakaiKm ? km : /hari/i.test(s.satuan ?? "") ? hari : nt, pr = s.target ? Math.min(100, (cap / s.target) * 100) : null;
       return `<div style="margin:6px 0"><b>${esc(s.stage ? s.stage + " · " : "")}${esc(s.nama)}</b> ${s.status ? `<span class="pill">${esc(s.status)}</span>` : ""}${s.mulai ? ` <span class="muted">${esc(s.mulai)} s.d. ${esc(s.selesai ?? "…")}</span>` : ""}
         <div>Lintasan <b>${fmtNm(km, 2)} km</b> · titik/stasiun <b>${fmtNm(nt)}</b> · <b>${hari}</b> hari kerja · ${D.length} file${ng ? ` (${ng} gambar)` : ""}${s.target ? ` · target ${fmtNm(s.target)} ${esc(s.satuan ?? "")} (${pr.toFixed(0)} %)` : s.jenis ? " · <span class='muted'>target belum diisi</span>" : ""}${s.target_sampel ? ` · sampel analisis target ${s.target_sampel}` : ""}${antre.length ? ` · <span class="err">${antre.length} di antrean HP</span>` : ""}</div>
@@ -8803,7 +8816,7 @@ async function mappingView(v) {
       <p class="muted" style="margin-top:0">GPX/KML/KMZ/GeoJSON/CSV/SHP(.zip) dibaca otomatis menjadi lintasan & titik di peta. Gambar/PDF (screenshot Avenza, peta ploting) disimpan sebagai lampiran.</p>
       <div id="uI"></div>
       <div class="row"><label style="flex:1">Tanggal kegiatan<input id="uT" type="date" value="${todayWIB()}"></label><label style="flex:1">Tim<input id="uTm" value="${esc(localStorage.getItem("mapTim") || "")}" placeholder="mis. Tim 1"></label>
-        ${sowM.length > 1 ? `<label style="flex:1">SOW<select id="uSw">${sowM.map((y) => `<option value="${y.id}">${esc(y.stage ?? "")} ${esc(y.nama)}</option>`).join("")}</select></label>` : ""}</div>
+        ${sowM.length > 1 ? `<label style="flex:1">Blok / SOW<select id="uSw">${sowM.map((y) => `<option value="${y.id}">${esc(y.stage ?? "")} ${esc(y.nama)}</option>`).join("")}</select></label>` : ""}</div>
       <label>Catatan (lokasi, kendala, jumlah sampel, dll.)<textarea id="uC" rows="2"></textarea></label>
       <div class="row"><button class="sec" id="uX">Batal</button><button id="uOk" disabled>Unggah</button></div>`);
     let P = [];
@@ -8904,7 +8917,7 @@ async function mappingStasiun(el, proj, pj, SOW) {
   if (D === null) { $("#stL", el).innerHTML = `<p class="err">Tabel stasiun belum ada di server. Jalankan SQL v93 dulu.</p>`; $("#stB", el).disabled = true; return; }
   const antre = (await qAll()).filter((x) => x.kind === "stasiun" && x.row?.project === proj);
   const semua = () => [...antre.map((x) => ({ ...x.row, _antre: true, _err: x.error, foto: [] })), ...D];
-  const ns = D.filter((x) => x.sampel_kode).length, na = D.filter((x) => x.sampel_analisis).length, ts = sowM.find((y) => y.target_sampel)?.target_sampel;
+  const ns = D.filter((x) => x.sampel_kode).length, na = D.filter((x) => x.sampel_analisis).length, ts = sowM.reduce((t, y) => t + Number(y.target_sampel ?? 0), 0) || null; // v.208: jumlah semua blok
   $("#stR", el).innerHTML = `Stasiun <b>${D.length}</b> · sampel diambil <b>${ns}</b> · untuk analisis lab <b>${na}</b>${ts ? ` / ${ts} (${Math.min(100, (na / ts) * 100).toFixed(0)} %)` : ""}${antre.length ? ` · <span class="err">${antre.length} di antrean HP</span>` : ""}`;
   const daftar = () => { const f = $("#stF", el).value.trim().toLowerCase(), L = semua().filter((x) => !f || [x.kode, x.litologi, x.satuan_batuan, x.sampel_kode, x.tim].some((y) => String(y ?? "").toLowerCase().includes(f)));
     $("#stL", el).innerHTML = L.length ? `<div style="overflow-x:auto"><table class="tbl" style="width:100%;font-size:13px"><tr><th>Kode</th><th>Tanggal</th><th>Tim</th><th>X / Y (UTM)</th><th>Litologi</th><th>Struktur</th><th>Sampel</th><th>Foto</th><th>Status</th></tr>
@@ -8920,7 +8933,7 @@ async function mappingStasiun(el, proj, pj, SOW) {
     const e = !!x, s = x ?? { kode: kodeBerikut(), tanggal: todayWIB(), tim: localStorage.getItem("mapTim") || "", jenis_pengamatan: "Singkapan" };
     const m = modal(`<h3 style="margin-top:0">${e ? "Ubah stasiun" : "Stasiun baru"} · ${esc(proj)}</h3>
       <div class="row"><label style="flex:1">Kode stasiun<input id="fK" value="${esc(s.kode)}" ${e ? "disabled" : ""}></label><label style="flex:1">Tanggal<input id="fT" type="date" value="${esc(s.tanggal)}"></label></div>
-      <div class="row"><label style="flex:1">Tim<input id="fTm" value="${esc(s.tim ?? "")}" placeholder="mis. Tim 1"></label>${sowM.length > 1 ? `<label style="flex:1">SOW<select id="fSw">${sowM.map((y) => `<option value="${y.id}" ${s.sow_id === y.id ? "selected" : ""}>${esc(y.stage ?? "")} ${esc(y.nama)}</option>`).join("")}</select></label>` : ""}</div>
+      <div class="row"><label style="flex:1">Tim<input id="fTm" value="${esc(s.tim ?? "")}" placeholder="mis. Tim 1"></label>${sowM.length > 1 ? `<label style="flex:1">Blok / SOW<select id="fSw">${sowM.map((y) => `<option value="${y.id}" ${s.sow_id === y.id ? "selected" : ""}>${esc(y.stage ?? "")} ${esc(y.nama)}</option>`).join("")}</select></label>` : ""}</div>
       <div class="card" style="padding:8px;background:#F3F7F5"><div class="row" style="align-items:end"><label style="flex:1">X (UTM 51S)<input id="fX" inputmode="decimal" value="${s.x_utm ?? ""}"></label><label style="flex:1">Y<input id="fY" inputmode="decimal" value="${s.y_utm ?? ""}"></label>
         <label style="flex:0 0 80px">Elev (m)<input id="fE" inputmode="decimal" value="${s.elev ?? ""}"></label></div><button class="sec" id="fG" style="width:100%">📍 Ambil GPS sekarang</button><div id="fGi" class="muted">${s.akurasi ? `akurasi ±${fmtNm(s.akurasi)} m` : ""}</div></div>
       <div class="row"><label style="flex:1">Jenis pengamatan<select id="fJ">${MAP_JENIS.map((y) => `<option ${s.jenis_pengamatan === y ? "selected" : ""}>${y}</option>`).join("")}</select></label>
