@@ -33,13 +33,41 @@
   "catatan": "Sesar, sesar naik, antiklin, sinklin dari P3G 1:250.000."
  },
  {
+  "id": "dsn_blok_mapping",
+  "project": "DSN",
+  "nama": "Blok pemetaan S2 (Tim A A1–A7, Tim B B1–B7)",
+  "warna": "#1f6fd1",
+  "labelPoligon": "kode",
+  "popup": {
+   "kode": "Blok",
+   "tim": "Tim",
+   "luas_ha": "Luas (ha)",
+   "lintasan_km": "Lintasan indikatif (km)",
+   "satuan": "Satuan / kontak",
+   "titik_bor": "Titik bor rencana",
+   "jarak_camp_terra_km": "Jarak ke Camp Terra (km)"
+  },
+  "file": "peta/lapisan/DSN/blok_mapping_dsn.geojson",
+  "catatan": "14 blok ±108 ha (Voronoi berbobot, disetujui user 13 Des 2026), 7 blok per tim tanpa jadwal harian; nomor blok hanya penanda. Garis putus = lintasan indikatif W–E spasi 350 m + ruas kontak (total 51,6 km). Kontak dari peta regional 1:250.000.",
+  "dokumen": [
+   {
+    "nama": "Peta blok A3 (topo, kontur 5 m)",
+    "file": "peta/dokumen/DSN/09_Peta_Rencana_Blok_Mapping_DSN_A3.jpg"
+   },
+   {
+    "nama": "Peta blok A3 (geologi regional)",
+    "file": "peta/dokumen/DSN/09a_Peta_Blok_Mapping_DSN_Geologi_Regional_A3.jpg"
+   }
+  ]
+ },
+ {
   "id": "dsn_camp",
   "project": "DSN",
-  "nama": "Camp (BRM & FC DSN)",
+  "nama": "Camp (Terra, DSN & BRM)",
   "warna": "#ffd400",
   "label": "⛺",
   "file": "peta/lapisan/DSN/camp_dsn.geojson",
-  "catatan": "Camp BRM (UTM 51S ±365601 E, 9731619 N; di luar WIUP, ±6,1 km utara-barat laut camp FC) dan Camp FC DSN (±367220 E, 9725249 N; di dalam WIUP). Digitasi dari Peta Aksesbilitas (2 Des 2026), akurasi ±20–35 m."
+  "catatan": "Camp Terra (±366986 E, 9726106 N; basis tim TERRA, koordinat dari user 13 Des 2026), Camp DSN (±367220 E, 9725249 N; dahulu ditulis Camp FC DSN) dan Camp BRM (±365601 E, 9731619 N; di luar WIUP). Camp DSN & BRM digitasi dari Peta Aksesbilitas (2 Des 2026), akurasi ±20–35 m."
  },
  {
   "id": "dsn_trk_brm",
