@@ -5,7 +5,8 @@ berubah karena Formulir F-BOR versi 3 / kode v98 (12-12-2026):
   * Gambar 1 = Formulir F-BOR versi 3 (kolom % LITO2 setelah LITO 2);
   * % LITO2 ditulis geologist (bagian 6, 7, 8, 13, 16);
   * kode zona SED dan kode litologi tambahan v98 (bagian 6, 8, 13, 15, 16);
-  * tabel contoh "Deskripsi geologi" diberi kolom % LITO2 dan lebar kolom diatur agar judul kolom tidak terpotong.
+  * tabel contoh "Deskripsi geologi" diberi kolom % LITO2 dan lebar kolom diatur agar judul kolom tidak terpotong;
+  * (13-12-2026) logo Terra di judul, formulir berjudul "(TERRA GRAPH)".
 
 Pakai:  python3 buat_panduan_form_logging.py FOLDER_FONT_DEJAVU FOLDER_GAMBAR KELUARAN.pdf
 FOLDER_FONT_DEJAVU berisi DejaVuSans.ttf, DejaVuSans-Bold.ttf, DejaVuSans-Oblique.ttf.
@@ -94,7 +95,11 @@ def bagian(judul, sumber):
 
 
 isi = []
-isi += [P("Panduan Pengisian Form Logging (F-BOR)", "judul"),
+LOGO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "logo_terra.png")
+_kop = Table([[Image(LOGO, width=40, height=41), [P("Panduan Pengisian Form Logging (F-BOR)", "judul"), P("Terra Graph · PT Terra Grapindo Eco Prima", "sub")]]],
+             colWidths=[50, LEBAR - 50], style=[("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                                                ("TOPPADDING", (0, 0), (-1, -1), 0), ("BOTTOMPADDING", (0, 0), (-1, -1), 0)])
+isi += [_kop, Spacer(1, 4),
         P(f"Lembar lapangan logging + density · versi formulir {VERSI} · untuk geologist / wellsite, logger dan verifier", "sub"),
         P("Form Logging diisi di lokasi bor dengan pulpen hitam, satu baris per conto, 15 conto per lembar. Isi kolom dari kiri ke kanan sesuai urutan "
           "di bawah; urutan ini sama dengan urutan kolom di lembar.")]
@@ -102,7 +107,7 @@ isi += kotak("Panduan ini disusun dari dua dokumen: <b>SOP Pengisian Aplikasi &a
              "kesalahan umum, lampiran kode) dan <b>SOP Percontohan Core Nikel Laterit &amp; Pengisian Drill Log</b> PT Terra Grapindo Eco Prima "
              "(penyusunan core, koordinat, density, sampling, timbang, validasi data dan contoh isian). Kalimat diambil dari kedua dokumen; sumber tiap "
              "bagian ditulis di bawah judulnya. Formulir kosong untuk dicetak: <i>TGEP_Formulir_Lapangan_1Lembar_v3.pdf</i> di menu Dokumen. "
-             "Di lembar tercetak judul <b>FORMULIR LAPANGAN LUBANG BOR (TGEP)</b> dengan kode <b>F-BOR</b>; di aplikasi lembar ini disebut <b>Form Logging</b>.")
+             "Di lembar tercetak judul <b>FORMULIR LAPANGAN LUBANG BOR (TERRA GRAPH)</b> dan logo Terra, dengan kode <b>F-BOR</b>; di aplikasi lembar ini disebut <b>Form Logging</b>.")
 isi += kotak("<b>Perubahan versi 3 (12/12/2026):</b> kolom <b>% LITO2</b> kini ditulis geologist di lembar, tepat setelah LITO 2 (dulu dihitung sistem); "
              "kode zona <b>SED</b> dan kode litologi sedimen serta batuan ultramafik tambahan (kode v98) masuk ke baris kode di bawah tabel. "
              "Ciri lapangan setiap kode baru ada di <i>TGEP_Adendum_Kode_Logging_v98.pdf</i>. Lembar versi 2 yang sudah terisi tetap terbaca: "
