@@ -1,15 +1,35 @@
-const CACHE = "tgep-scan-v330";
+const CACHE = "tgep-scan-v331";
 const SHELL = ["./", "index.html", "daftar.html", "daftar.js", "vendor/fonts/great-vibes-latin-400-normal.woff2", "vendor/fonts/dancing-script-latin-400-normal.woff2", "vendor/fonts/sacramento-latin-400-normal.woff2", "vendor/fonts/allura-latin-400-normal.woff2", "app.js", "config.js", "vendor/supabase.js", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL))); self.skipWaiting(); });
-self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE && !k.startsWith("tgep-dokumen") && k !== "tgep-peta" && k !== "tgep-peta-luar").map((k) => caches.delete(k))))); self.clients.claim(); });
+self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE && !k.startsWith("tgep-dokumen") && k !== "tgep-auth" && k !== "tgep-peta" && k !== "tgep-peta-luar").map((k) => caches.delete(k))))); self.clients.claim(); });
 // Peta & pustaka: disimpan di cache tetap "tgep-peta" (tidak terhapus saat aplikasi diperbarui) begitu pernah tampil,
 // sehingga saat offline otomatis tersedia. Ubin luar (citra satelit Esri, OSM) disimpan di "tgep-peta-luar" (dibatasi jumlahnya).
 const LUAR = /(^|\.)(arcgisonline\.com|tile\.openstreetmap\.org)$/;
 const MAKS_LUAR = 6000;
 async function rapikanLuar() { const c = await caches.open("tgep-peta-luar"), k = await c.keys(); if (k.length > MAKS_LUAR) for (const r of k.slice(0, k.length - MAKS_LUAR)) await c.delete(r); }
+// v.209: file peta (folder peta/) disimpan di bucket PRIVAT Supabase "peta" (SQL v101) — hanya bisa diunduh dengan login pengguna terdaftar.
+// Aplikasi mengirim token login ke sini (postMessage); token disimpan di cache "tgep-auth" agar tetap ada saat service worker dihidupkan ulang.
+const SB_URL = "https://ytrvezripgkzuwyjvmnb.supabase.co", SB_KEY = "sb_publishable__JSdlRPPSMJT9buYOgayZQ_X0rjwdLx";
+let TOKEN = null;
+const KUNCI_TOKEN = new Request("/__tgep_token__");
+async function ambilToken() { if (TOKEN) return TOKEN; try { const r = await (await caches.open("tgep-auth")).match(KUNCI_TOKEN); TOKEN = r ? await r.text() : null; } catch {} return TOKEN; }
+self.addEventListener("message", (e) => {
+  const d = e.data || {};
+  if (d.t === "token") { TOKEN = d.v || null; e.waitUntil(caches.open("tgep-auth").then((c) => (TOKEN ? c.put(KUNCI_TOKEN, new Response(TOKEN)) : c.delete(KUNCI_TOKEN)))); }
+  if (d.t === "keluar") { TOKEN = null; e.waitUntil(Promise.all([caches.delete("tgep-auth"), caches.delete("tgep-peta")])); } // keluar akun: file peta di HP ikut dihapus
+});
+// Ambil satu file peta: dari bucket privat (dengan token). Selama masa peralihan, bila belum ada di bucket, ambil dari situs (yang nanti dikosongkan).
+async function ambilPeta(req, u) {
+  const tok = await ambilToken(), jalur = decodeURIComponent(u.pathname.slice(u.pathname.indexOf("/peta/") + 6));
+  if (tok) { try { const r = await fetch(`${SB_URL}/storage/v1/object/authenticated/peta/${jalur.split("/").map(encodeURIComponent).join("/")}`, { headers: { Authorization: "Bearer " + tok, apikey: SB_KEY }, cache: "no-store" });
+    if (r.ok) { const tipe = /\.json$|\.geojson$/.test(jalur) ? "application/json" : r.headers.get("Content-Type") || "application/octet-stream";
+      return new Response(await r.blob(), { status: 200, headers: { "Content-Type": tipe } }); } } catch {} }
+  return fetch(req, { cache: "no-cache" });
+}
 self.addEventListener("fetch", (e) => {
   const u = new URL(e.request.url);
   if (e.request.method !== "GET") return;
+  if (u.origin === location.origin && u.pathname.includes("/peta/") && u.searchParams.has("asli")) return; // alat pemindahan Owner: ambil file asli dari situs, tanpa cache
   if (u.origin !== location.origin) {
     if (!LUAR.test(u.hostname)) return; // panggilan Supabase dll. tidak di-cache
     e.respondWith(caches.open("tgep-peta-luar").then(async (c) => { const ada = await c.match(e.request); if (ada) return ada;
@@ -19,13 +39,13 @@ self.addEventListener("fetch", (e) => {
   // v.175: daftar lapisan/dokumen/citra peta (index.json, area.json) selalu ambil versi terbaru dulu (network-first), cache hanya cadangan offline —
   // sebelumnya stale-while-revalidate membuat lapisan baru (mis. Camp DSN) baru muncul setelah aplikasi dibuka dua kali
   if (/\/peta\/.*(index|area)\.json$/.test(u.pathname)) {
-    e.respondWith(caches.open("tgep-peta").then((c) => fetch(e.request, { cache: "no-cache" }).then((r) => { if (r.ok) c.put(e.request, r.clone()); return r; })
+    e.respondWith(caches.open("tgep-peta").then((c) => ambilPeta(e.request, u).then((r) => { if (r.ok) c.put(e.request, r.clone()); return r; })
       .catch(() => c.match(e.request).then((x) => x || new Response("[]", { status: 200, headers: { "Content-Type": "application/json" } })))));
     return;
   }
   if (/\/(peta|vendor)\//.test(u.pathname)) { // stale-while-revalidate ke cache tetap
     e.respondWith(caches.open("tgep-peta").then(async (c) => { const ada = await c.match(e.request);
-      const baru = fetch(e.request, { cache: "no-cache" }).then((r) => { if (r.ok) c.put(e.request, r.clone()); return r; }).catch(() => null);
+      const baru = (/\/peta\//.test(u.pathname) ? ambilPeta(e.request, u) : fetch(e.request, { cache: "no-cache" })).then((r) => { if (r.ok) c.put(e.request, r.clone()); return r; }).catch(() => null);
       return ada ?? (await baru) ?? caches.match(e.request).then((x) => x || new Response("", { status: 504 })); }));
     return;
   }
