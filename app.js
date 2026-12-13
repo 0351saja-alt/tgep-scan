@@ -453,7 +453,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-13.208";
+const APP_VERSION = "2026-12-13.209";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -1856,6 +1856,25 @@ async function resetSandiAdmin(uid, nama) {
     m.querySelector("#rso").onclick = () => { m.remove(); selesai(true); };
   });
 }
+// v.209: alat sekali jalan (Owner) — salin file peta/ dari situs ke bucket privat "peta" (SQL v104). Progres disimpan di HP agar bisa dilanjutkan.
+async function migrasiPeta(info, btn) {
+  if (!me?.is_owner) return alert("Hanya Owner.");
+  btn.disabled = true; const tipe = (p) => ({ json: "application/json", geojson: "application/json", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", tif: "image/tiff", pdf: "application/pdf" })[p.split(".").pop().toLowerCase()] ?? "application/octet-stream";
+  try {
+    const daftar = await (await fetch("migrasi_peta.json", { cache: "no-store" })).json(), selesai = new Set(JSON.parse(localStorage.getItem("migPetaSelesai") || "[]")), gagal = [];
+    const sisa = daftar.filter((p) => !selesai.has(p)); let n = daftar.length - sisa.length;
+    const tulis = () => (info.textContent = `${n} / ${daftar.length} file${gagal.length ? ` · gagal ${gagal.length}` : ""}`); tulis();
+    const kerja = async () => { while (sisa.length) { const p = sisa.shift();
+      try { const r = await fetch(p + "?asli=1", { cache: "no-store" }); if (!r.ok) throw new Error("HTTP " + r.status);
+        const { error } = await sb.storage.from("peta").upload(p.replace(/^peta\//, ""), await r.blob(), { upsert: true, contentType: tipe(p), cacheControl: "3600" }); if (error) throw error;
+        selesai.add(p); n++; if (n % 20 === 0) localStorage.setItem("migPetaSelesai", JSON.stringify([...selesai])); } catch (e) { gagal.push(`${p}: ${e.message ?? e}`); } tulis(); } };
+    await Promise.all([kerja(), kerja(), kerja(), kerja()]);
+    localStorage.setItem("migPetaSelesai", JSON.stringify([...selesai]));
+    info.innerHTML = gagal.length ? `<span class="err">${n} / ${daftar.length} berhasil, ${gagal.length} gagal. Tekan lagi untuk mengulang yang gagal.</span><br><small>${esc(gagal.slice(0, 5).join(" | "))}</small>` : `✅ Selesai: ${n} / ${daftar.length} file sudah di penyimpanan privat.`;
+  } catch (e) { info.innerHTML = `<span class="err">${esc(e.message ?? String(e))}</span>`; }
+  btn.disabled = false;
+}
+
 async function usersView(v) {
   const { data: rq, error } = await sb.from("registration_request").select("*").order("created_at", { ascending: false });
   if (error) return (v.innerHTML = `<p class="err">${esc(error.message)}</p>`);
@@ -1890,6 +1909,7 @@ async function usersView(v) {
     <p class="muted">Pendaftar tidak bisa melihat atau mengirim data sampai disetujui. Periksa nama, perusahaan dan nomor HP sebelum menyetujui — email belum diverifikasi otomatis.</p></div>
     ${(rs ?? []).length ? `<div class="card" style="background:#FFF4D6"><h3>Permintaan lupa kata sandi (${rs.length})</h3><p class="muted">Pengguna sudah meminta link reset ke email. Bila emailnya tidak sampai, buat kata sandi sementara lalu kirim ke orangnya langsung (WA/telepon), jangan lewat grup.</p><ul class="list">${rs.map((x) => `<li style="flex-wrap:wrap"><span style="flex:1"><b>${esc(x.nama)}</b> · ${esc(x.email)}<br><span class="muted">${esc(x.peran)} · diminta ${new Date(x.diminta_at).toLocaleString("id-ID")}${x.jumlah > 1 ? ` · ${x.jumlah}×` : ""}</span></span><button data-rpw="${x.user_id}" data-nm="${esc(x.nama)}" style="flex:0">🔑 Buat kata sandi sementara</button></li>`).join("")}</ul></div>` : ""}
     <div class="card"><h3>Menunggu persetujuan (${pend.length})</h3><p class="muted">Pemohon tanpa HP/email aktif: cetak <a href="dokumen/TGEP_Formulir_Pendaftaran_Pengguna_XTerra_v1.pdf" target="_blank" rel="noopener">formulir pendaftaran (PDF)</a> · <a href="dokumen/TGEP_Formulir_Pendaftaran_Pengguna_XTerra_v1.docx" download>Word</a>. Admin mendaftarkannya di halaman Daftar memakai email pemohon dan sandi sementara, lalu pemohon membuat sandi sendiri lewat “Lupa kata sandi”.</p><ul class="list">${pend.map((r) => row(r, true)).join("") || `<li class="muted">Tidak ada.</li>`}</ul></div>
+    ${me?.is_owner ? `<div class="card" id="migPeta"><h3>🔒 Pindahkan file peta ke penyimpanan privat</h3><p class="muted" style="font-size:13px">Sekali jalan (Owner). Semua file folder peta/ (lapisan, gambar peta, citra, DEM, kontur) disalin ke bucket privat Supabase "peta", sehingga hanya pengguna terdaftar yang bisa membukanya. Jalankan SQL v104 dulu. Bisa dilanjutkan bila terputus.</p><button id="migMulai" style="width:auto">Mulai / lanjutkan</button> <span id="migInfo" class="muted"></span></div>` : ""}
     <div class="card"><h3>Semua pengguna</h3><ul class="list">${rest.map((r) => row(r, false)).join("") || `<li class="muted">-</li>`}</ul></div>
     ${dihapus.length ? `<details class="card"><summary><b>Akun dihapus (${dihapus.length})</b> <span class="muted">— tidak bisa masuk; data yang pernah dikirim tetap tersimpan atas nama mereka</span></summary><ul class="list">${dihapus.map((r) => `<li><span style="flex:1"><b>${esc(r.full_name)}</b> · ${esc(r.email)}<br><span class="muted">dihapus ${new Date(auOf[r.user_id].dihapus_at).toLocaleString("id-ID")}${auOf[r.user_id].nonaktif_alasan ? " · " + esc(auOf[r.user_id].nonaktif_alasan) : ""}</span></span></li>`).join("")}</ul><p class="muted">Bila orang ini perlu masuk lagi, ia mendaftar ulang (email yang sama boleh) dan menunggu persetujuan.</p></details>` : ""}
     <div class="card" id="akc"></div>`;
@@ -1901,6 +1921,7 @@ async function usersView(v) {
     const { error } = await sb.rpc("admin_set_user", { p_user: uid, p_role: role, p_note: note || null });
     if (error) alert(error.message); else usersView(v);
   };
+  v.querySelector("#migMulai")?.addEventListener("click", () => migrasiPeta(v.querySelector("#migInfo"), v.querySelector("#migMulai")));
   v.querySelectorAll("[data-ok]").forEach((b) => (b.onclick = () => act(b.dataset.ok, v.querySelector(`[data-role="${b.dataset.ok}"]`).value)));
   v.querySelectorAll("[data-pjt]").forEach((c) => (c.onchange = () => { const n = v.querySelector(`[data-pjn="${c.dataset.pjt}"]`); if (n) n.textContent = v.querySelectorAll(`[data-pjt="${c.dataset.pjt}"]:checked`).length; }));
   v.querySelectorAll("details.ddTb").forEach((d) => d.addEventListener("toggle", () => { if (d.open) v.querySelectorAll("details.ddTb[open]").forEach((o) => o !== d && (o.open = false)); }));
@@ -9018,7 +9039,10 @@ async function lapisanStasiun() {
     geojson: { type: "FeatureCollection", features: D.filter((x) => x.lon != null).map((x) => ({ type: "Feature", geometry: { type: "Point", coordinates: [x.lon, x.lat] }, properties: { nama: x.kode, litologi: x.litologi, struktur: x.struktur ? `${x.struktur}${x.strike != null ? ` N${x.strike}°E/${x.dip}°` : ""}` : null, sampel: x.sampel_kode, tanggal: x.tanggal, status: x.status } })) } };
 }
 
+// v.209: token login dikirim ke service worker → file peta diambil dari bucket privat Supabase (hanya pengguna terdaftar)
+function tokenKeSW(s, keluar = false) { try { navigator.serviceWorker?.ready.then((r) => r.active?.postMessage(keluar ? { t: "keluar" } : { t: "token", v: s?.access_token ?? null })); } catch {} }
 sb.auth.onAuthStateChange(async (e, s) => {
+  if (s?.access_token) tokenKeSW(s); else if (e === "SIGNED_OUT" && (localStorage.getItem("manualLogout") || navigator.onLine)) tokenKeSW(null, true);
   if (s) localStorage.setItem("lastUser", JSON.stringify({ id: s.user.id, email: s.user.email }));
   if (!s && e === "SIGNED_OUT" && navigator.onLine) { localStorage.removeItem("lastUser"); localStorage.removeItem("me"); } // sesi ditolak server saat online (akun dihapus/diblokir): mode offline ikut ditutup
   session = s ?? (e === "SIGNED_OUT" && !localStorage.getItem("manualLogout") ? offlineSession() : null);
@@ -9028,7 +9052,7 @@ sb.auth.onAuthStateChange(async (e, s) => {
 });
 addEventListener("online", async () => { const { data } = await sb.auth.getSession(); if (data.session) { session = data.session; render(); sync(); } else if (session?.offline) { session = null; render(); } });
 const { data: s0 } = await sb.auth.getSession().catch(() => ({ data: { session: null } }));
-session = s0?.session ?? offlineSession(); await loadMe(); render(); sync();
+session = s0?.session ?? offlineSession(); if (s0?.session) tokenKeSW(s0.session); await loadMe(); render(); sync();
 
 // =====================================================================================================
 // ---------- ADMIN LAPANGAN: keuangan lapangan (nota, bukti transfer/pembayaran) + absensi tim berangkat/pulang ----------
