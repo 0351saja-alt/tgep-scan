@@ -453,7 +453,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-17.214";
+const APP_VERSION = "2026-12-17.215";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -8062,7 +8062,7 @@ async function petaView(v) {
   const buka = (() => { try { return new Set(JSON.parse(localStorage.getItem("petaBuka") || '["g_sgp","g_imp","g_bor","g_dasar"]')); } catch { return new Set(); } })();
   const simpanBuka = () => localStorage.setItem("petaBuka", JSON.stringify([...buka]));
   // v.171: tujuan titik (twin/infill/block test) — daftar, jumlah titik & meter rencana
-  const warnaMode = () => localStorage.getItem("petaWarnaLb") || "status";
+  const warnaMode = () => localStorage.getItem("petaWarnaLb") || "tujuan"; // v.215: bawaan warna Twin/Infill (bila titik punya tujuan) di semua akun, bukan hanya yang pernah menekan 🎯
   const daftarTujuan = () => { const semua = L.map((f) => f.properties.tj).filter(Boolean), m = new Map();
     for (const f of L) { const t = f.properties.tj; if (!t && !semua.length) continue; const k = kunciTujuan(t), o = m.get(k) ?? { k, nama: t || "Tanpa tujuan", n: 0, m: 0, warna: warnaTujuan(t, semua) }; o.n++; o.m += Number(f.properties.rk) || 0; m.set(k, o); }
     return semua.length ? [...m.values()].sort((a, b) => (a.k === "-") - (b.k === "-") || a.nama.localeCompare(b.nama)) : []; };
