@@ -453,7 +453,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-14.212";
+const APP_VERSION = "2026-12-17.213";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -6200,6 +6200,12 @@ async function waProgresClient(st0) {
     .map((x) => ({ bhid: x.bhid || d.bhid || "-", rig: d.rig, tgl: d.report_date, from: +x.from, to: +x.to, m: +x.to - +x.from, core: x.jenis === "coring" && x.core != null ? +x.core : null, coring: x.jenis === "coring" }));
   const KENDALA = ["WEATHER/UNSAVE CONDITION", "WAITING WATER", "WAITING ACCESS", "SERVICE/MAINTENANCE", "HOLE CONDITION/CEMENTING", "RUNNING/PULL UP/STUCK ROD", "DRILL SITE PREPARATION"];
   const NAMA_K = { "WEATHER/UNSAVE CONDITION": "Cuaca / kondisi tidak aman", "WAITING WATER": "Menunggu air", "WAITING ACCESS": "Menunggu akses", "SERVICE/MAINTENANCE": "Servis / perbaikan rig", "HOLE CONDITION/CEMENTING": "Kondisi lubang / cementing", "RUNNING/PULL UP/STUCK ROD": "Stang terjepit / tarik stang", "DRILL SITE PREPARATION": "Persiapan drill site" };
+  // v.213: keterangan lanjutan untuk client — ada rig yang moving/setting (tanpa meter bor di tanggal laporan, atau lubangnya selesai)
+  // → "Continue moving, setting and drilling"; semua rig sedang mengebor → "Continue drilling".
+  const selesaiPada = (b, to) => { const h = D.hl.find((x) => x.bhid === b); if (h?.stop_date) return h.stop_date.slice(0, 10) <= to; return ["EOH", "STB"].includes(D.LB.find((x) => x.bhid === b)?.status); };
+  const rigMoving = (r, to, semua) => { const xs = semua.filter((x) => x.rig === r && x.tgl === to); if (!xs.length) return true; const akhir = xs.reduce((a, x) => (x.to >= a.to ? x : a)); return selesaiPada(akhir.bhid, to); };
+  const ketLanjut = () => { const { to, dd } = D, semua = dd.flatMap(barisDDR), rigs = [...new Set(dd.filter((d) => d.report_date === to).map((d) => d.rig).filter(Boolean))];
+    if (!rigs.length) return ""; return rigs.some((r) => rigMoving(r, to, semua)) ? "Continue moving, setting and drilling" : "Continue drilling"; };
   // v.147: baris sample terkirim / belum terkirim (per titik bor yang sudah dibor)
   const barisKirim = (dibor, nConto, gaya) => {
     const kp = D.kp; if (!kp) return [];
@@ -6232,20 +6238,18 @@ async function waProgresClient(st0) {
         const xs = xsR.filter((x) => x.bhid === b), mm = xs.reduce((s, x) => s + x.m, 0), asal = asalRedrill(b), rc = rec(xs);
         mHari += mm; const nc = xs.length ? nConto(b) : 0;
         L.push(`*${r} – ${b}*${asal ? ` (REDRILL dari ${asal})` : ""}`);
-        L.push(`• Kedalaman : ${xs.length ? `${f2(Math.min(...xs.map((x) => x.from)))} → ${f2(Math.max(...xs.map((x) => x.to)))} m (+${f2(mm)} m)` : "belum ada meter di DDR"}`);
-        if (o.conto) { L.push(`• Recovery : ${rc != null ? fm(rc, 0) + "%" : "–"}`); L.push(`• Jumlah sampel : ${nc || "– (logging belum masuk)"}`); }
-        L.push(`• Status : ${stat(b)}${["EOH", "STB"].includes(stat(b)) ? ` (${f2(dalam(b))} m)` : ""}`);
+        L.push(`• Kedalaman : ${xs.length ? `${f2(Math.min(...xs.map((x) => x.from)))} → ${f2(Math.max(...xs.map((x) => x.to)))} m (+${f2(mm)} m)` : "– (moving & setting rig)"}`);
+        if (o.conto) { L.push(`• Recovery : ${rc != null ? fm(rc, 0) + "%" : "–"}`); L.push(`• Jumlah sampel : ${nc || "–"}`); }
+        const sl = xs.length && ["EOH", "STB"].includes(stat(b)) ? `${stat(b)} (${f2(dalam(b))} m) · ` : "", mv = rigMoving(r, to, semua);
+        L.push(`• Status : ${sl}${mv ? "Continue moving, setting and drilling" : "Continue drilling"}`);
         if (o.kendala) { L.push(`• Standby : ${sbT || "–"}`); L.push(`• Kendala : ${catatan || "–"}`); }
         if (asal && o.conto) { const xa = semua.filter((x) => x.bhid === asal), ra = rec(xa);
           L.push(`• Recovery ${asal} (lubang awal, ${f2(dalam(asal))} m) : ${ra != null ? fm(ra, 1) + "%" : "–"}`); }
         L.push("");
       }
     }
-    if (!rigs.length) L.push("Belum ada DDR untuk tanggal ini.", "");
-    const DDRbelum = harian ? (JSON.parse(localStorage.getItem("projects") || "[]").find((p) => p.code === PJ?.code)?.rigs ?? []).filter((r) => (!st0.rig || r === st0.rig) && !ddPer.some((d) => d.rig === r)) : [];
     cHari = [...new Set(per.map((x) => x.bhid))].reduce((s, b) => s + nConto(b), 0);
     L.push(`*${harian ? "HARI INI" : "PERIODE INI"} : ${f2(mHari)} m | ${cHari || "–"} sampel | ${rigs.length} rig aktif*`);
-    if (DDRbelum.length) L.push(`DDR belum masuk: ${DDRbelum.join(", ")}`);
     if (o.kum) {
       const sampai = semua.filter((x) => x.tgl <= to), dibor = [...new Set(sampai.map((x) => x.bhid))].sort((a, b) => a.localeCompare(b, "id", { numeric: true }));
       const mCum = sampai.reduce((s, x) => s + x.m, 0), selesai = dibor.filter((b) => !dibor.some((x) => asalRedrill(x) === b) && ["EOH", "STB", "SELESAI"].includes(stat(b)) && recLolos(HL[b]?.recovery_pct ?? rec(sampai.filter((x) => x.bhid === b)))), red = dibor.filter((b) => asalRedrill(b));
@@ -6255,7 +6259,7 @@ async function waProgresClient(st0) {
         L.push(`   – ${b} : ${f2(dalam(b))} m (${punyaRedrill ? `redrill → ${punyaRedrill}` : st === "LANJUT" ? "lanjut" : st.toLowerCase()}${asal ? `, redrill dari ${asal}` : ""}${o.conto && r != null ? `, recovery ${fm(r, 1)}%` : ""})`); }
       L.push(`• Titik selesai (EOH/STB) : ${selesai.length}${nRen ? ` dari ${nRen} titik rencana (${Math.round((100 * selesai.length) / nRen)}%)` : ""}`);
       L.push(`• Titik sedang dibor : ${dibor.filter((b) => stat(b) === "LANJUT" && !dibor.some((x) => asalRedrill(x) === b)).length} | Redrill : ${red.length}${red.length ? ` (${red.map((b) => asalRedrill(b)).join(", ")})` : ""}`);
-      if (o.conto) { if (nc) L.push(`• Total sampel (logging masuk database) : ${nc}`); L.push(...barisKirim(dibor, nConto, "rig")); if (rc != null) L.push(`• Rata-rata recovery semua lubang : ${fm(rc, 1)}%`); }
+      if (o.conto) { if (nc) L.push(`• Total sampel : ${nc}`); L.push(...barisKirim(dibor, nConto, "rig")); if (rc != null) L.push(`• Rata-rata recovery semua lubang : ${fm(rc, 1)}%`); }
     }
     const ren = $m("#waR").value.trim(), cat = $m("#waC").value.trim();
     L.push("", `Rencana besok : ${ren ? ren.replace(/\n+/g, "; ") : "–"}`);
@@ -6280,8 +6284,6 @@ async function waProgresClient(st0) {
     L.push(`📍 *${harian ? "Hari ini" : "Periode ini"}*`);
     L.push(`• Meter bor: *${fm(mPer)} m*${rigs.length > 1 ? ` (${rigs.map((r) => `${r} ${fm(perRig[r] ?? 0)} m`).join(" · ")})` : ""}`);
     if (!harian) { const hari = new Set(per.map((x) => x.tgl)).size; L.push(`• Hari bor aktif: ${hari} · rata-rata ${hari ? fm(mPer / hari) : "0"} m/hari`); }
-    const DDRbelum = harian ? (JSON.parse(localStorage.getItem("projects") || "[]").find((p) => p.code === PJ?.code)?.rigs ?? []).filter((r) => (!st0.rig || r === st0.rig) && !ddPer.some((d) => d.rig === r)) : [];
-    if (DDRbelum.length) L.push(`• DDR belum masuk: ${DDRbelum.join(", ")}`);
     // per titik (gabungan 2 rig): kedalaman, meter periode, recovery, conto, status
     const titik = [...new Set(per.map((x) => x.bhid))].sort((a, b) => a.localeCompare(b, "id", { numeric: true }));
     if (o.lubang && titik.length) {
@@ -6312,9 +6314,11 @@ async function waProgresClient(st0) {
       L.push(`⏸️ *Standby / kendala*`, ...(top.length ? top.map(([k, x]) => `• ${k}: ${fm(x.m / 60)} jam${rigs.length > 1 ? ` · ${[...x.r].join("/")}` : ""}`) : ["• Tidak ada kendala berarti"]), "");
     }
     const ren = $m("#waR").value.trim(), cat = $m("#waC").value.trim();
+    const lanjut = ren ? "" : ketLanjut();
     if (ren) L.push(`🗓️ *Rencana berikutnya*`, ...ren.split(/\n+/).map((x) => `• ${x.replace(/^[•\-–*]\s*/, "")}`), "");
+    else if (lanjut) L.push(`🗓️ *Rencana berikutnya*`, `• ${lanjut}`, "");
     if (cat) L.push(`📝 *Catatan*`, ...cat.split(/\n+/).map((x) => `• ${x.replace(/^[•\-–*]\s*/, "")}`), "");
-    L.push("Demikian disampaikan, terima kasih.", "", `Salam,`, `*${$m("#waP").value.trim() || "Tim lapangan"}*`, "PT Terra Grapindo Eco Prima", `_Data X-Terra per ${new Date().toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}; angka hari berjalan dapat bertambah setelah semua laporan masuk._`);
+    L.push("Demikian disampaikan, terima kasih.", "", `Salam,`, `*${$m("#waP").value.trim() || "Tim lapangan"}*`, "PT Terra Grapindo Eco Prima", `_Data X-Terra per ${new Date().toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}_`);
     return L.join("\n");
   };
   const pasang = (teks) => { $m("#waX").value = teks; $m("#waW").href = "https://wa.me/?text=" + encodeURIComponent(teks); diubah = false;

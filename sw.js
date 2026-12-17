@@ -1,4 +1,4 @@
-const CACHE = "tgep-scan-v334";
+const CACHE = "tgep-scan-v335";
 const SHELL = ["./", "index.html", "daftar.html", "daftar.js", "vendor/fonts/great-vibes-latin-400-normal.woff2", "vendor/fonts/dancing-script-latin-400-normal.woff2", "vendor/fonts/sacramento-latin-400-normal.woff2", "vendor/fonts/allura-latin-400-normal.woff2", "app.js", "config.js", "vendor/supabase.js", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE && !k.startsWith("tgep-dokumen") && k !== "tgep-auth" && k !== "tgep-peta" && k !== "tgep-peta-luar").map((k) => caches.delete(k))))); self.clients.claim(); });
@@ -10,7 +10,7 @@ async function rapikanLuar() { const c = await caches.open("tgep-peta-luar"), k 
 // v.209: file peta (folder peta/) disimpan di bucket PRIVAT Supabase "peta" (SQL v104) — hanya bisa diunduh dengan login pengguna terdaftar.
 // Aplikasi mengirim token login ke sini (postMessage); token disimpan di cache "tgep-auth" agar tetap ada saat service worker dihidupkan ulang.
 const SB_URL = "https://ytrvezripgkzuwyjvmnb.supabase.co", SB_KEY = "sb_publishable__JSdlRPPSMJT9buYOgayZQ_X0rjwdLx";
-let TOKEN = null;
+let TOKEN = null, BUCKET_KOSONG = 0;
 const KUNCI_TOKEN = new Request("/__tgep_token__");
 async function ambilToken() { if (TOKEN) return TOKEN; try { const r = await (await caches.open("tgep-auth")).match(KUNCI_TOKEN); TOKEN = r ? await r.text() : null; } catch {} return TOKEN; }
 self.addEventListener("message", (e) => {
@@ -21,9 +21,11 @@ self.addEventListener("message", (e) => {
 // Ambil satu file peta: dari bucket privat (dengan token). Selama masa peralihan, bila belum ada di bucket, ambil dari situs (yang nanti dikosongkan).
 async function ambilPeta(req, u) {
   const tok = await ambilToken(), jalur = decodeURIComponent(u.pathname.slice(u.pathname.indexOf("/peta/") + 6));
-  if (tok) { try { const r = await fetch(`${SB_URL}/storage/v1/object/authenticated/peta/${jalur.split("/").map(encodeURIComponent).join("/")}`, { headers: { Authorization: "Bearer " + tok, apikey: SB_KEY }, cache: "no-store" });
+  // v.213: bucket "peta" masih kosong (file belum dipindahkan) → setelah satu kali "tidak ada", lewati bucket 10 menit agar peta tidak lambat (tiap ubin diminta dua kali)
+  if (tok && Date.now() - BUCKET_KOSONG > 10 * 60e3) { try { const r = await fetch(`${SB_URL}/storage/v1/object/authenticated/peta/${jalur.split("/").map(encodeURIComponent).join("/")}`, { headers: { Authorization: "Bearer " + tok, apikey: SB_KEY }, cache: "no-store" });
     if (r.ok) { const tipe = /\.json$|\.geojson$/.test(jalur) ? "application/json" : r.headers.get("Content-Type") || "application/octet-stream";
-      return new Response(await r.blob(), { status: 200, headers: { "Content-Type": tipe } }); } } catch {} }
+      return new Response(await r.blob(), { status: 200, headers: { "Content-Type": tipe } }); }
+    if ((r.status === 400 || r.status === 404) && /(^|\/)(index|area)\.json$/.test(jalur)) BUCKET_KOSONG = Date.now(); } catch {} }
   return fetch(req, { cache: "no-cache" });
 }
 self.addEventListener("fetch", (e) => {
