@@ -6165,7 +6165,7 @@ async function waProgresClient(st0) {
       <div style="flex:1 1 130px" id="waFw"><label>Dari</label><input type="date" id="waF" value="${esc(st0.from)}"></div>
       <div style="flex:1 1 130px"><label id="waTl">Tanggal</label><input type="date" id="waT" value="${esc(st0.to)}"></div></div>
     <div class="row" style="flex-wrap:wrap"><div style="flex:1 1 140px"><label>Sapaan</label><input id="waS" value="${esc(S.salam)}"></div><div style="flex:1 1 160px"><label>Nama pengirim</label><input id="waP" value="${esc(S.pengirim)}"></div></div>
-    <label>Rencana kerja berikutnya (opsional)</label><textarea id="waR" rows="2" placeholder="Kosongkan = otomatis: ada rig moving → Continue moving, setting and drilling; semua rig ngebor → Continue drilling"></textarea>
+    <label>Rencana kerja berikutnya (opsional)</label><textarea id="waR" rows="2" placeholder="mis. RIG 1 lanjut TG-014, RIG 2 pindah ke TG-021"></textarea>
     <label>Catatan lain (opsional)</label><textarea id="waC" rows="2" placeholder="mis. akses jalan ke blok B diperbaiki"></textarea>
     <div style="display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 0;font-size:13px">${[["lubang", "Rincian per lubang"], ["kum", "Kumulatif vs target"], ["conto", "Conto & recovery (data geologi)"], ["kendala", "Kendala / standby"]].map(([k, l]) => `<label style="display:flex;gap:4px;align-items:center;margin:0"><input type="checkbox" data-wa="${k}" ${S[k] ? "checked" : ""} style="width:auto">${l}</label>`).join("")}</div>
     <label>Pratinjau pesan (boleh diubah)</label><textarea id="waX" rows="14" style="font-family:ui-monospace,monospace;font-size:12.5px">Menyusun…</textarea>
@@ -6240,7 +6240,8 @@ async function waProgresClient(st0) {
         L.push(`*${r} – ${b}*${asal ? ` (REDRILL dari ${asal})` : ""}`);
         L.push(`• Kedalaman : ${xs.length ? `${f2(Math.min(...xs.map((x) => x.from)))} → ${f2(Math.max(...xs.map((x) => x.to)))} m (+${f2(mm)} m)` : "– (moving & setting rig)"}`);
         if (o.conto) { L.push(`• Recovery : ${rc != null ? fm(rc, 0) + "%" : "–"}`); L.push(`• Jumlah sampel : ${nc || "–"}`); }
-        L.push(`• Status : ${!xs.length ? "MOVING & SETTING" : stat(b)}${xs.length && ["EOH", "STB"].includes(stat(b)) ? ` (${f2(dalam(b))} m)` : ""}`);
+        const sl = xs.length && ["EOH", "STB"].includes(stat(b)) ? `${stat(b)} (${f2(dalam(b))} m) · ` : "", mv = rigMoving(r, to, semua);
+        L.push(`• Status : ${sl}${mv ? "Continue moving, setting and drilling" : "Continue drilling"}`);
         if (o.kendala) { L.push(`• Standby : ${sbT || "–"}`); L.push(`• Kendala : ${catatan || "–"}`); }
         if (asal && o.conto) { const xa = semua.filter((x) => x.bhid === asal), ra = rec(xa);
           L.push(`• Recovery ${asal} (lubang awal, ${f2(dalam(asal))} m) : ${ra != null ? fm(ra, 1) + "%" : "–"}`); }
@@ -6261,7 +6262,7 @@ async function waProgresClient(st0) {
       if (o.conto) { if (nc) L.push(`• Total sampel : ${nc}`); L.push(...barisKirim(dibor, nConto, "rig")); if (rc != null) L.push(`• Rata-rata recovery semua lubang : ${fm(rc, 1)}%`); }
     }
     const ren = $m("#waR").value.trim(), cat = $m("#waC").value.trim();
-    L.push("", `Rencana besok : ${ren ? ren.replace(/\n+/g, "; ") : ketLanjut() || "–"}`);
+    L.push("", `Rencana besok : ${ren ? ren.replace(/\n+/g, "; ") : "–"}`);
     if (cat) L.push(`Catatan : ${cat.replace(/\n+/g, "; ")}`);
     L.push(`Pelapor : ${$m("#waP").value.trim() || "Tim lapangan"}`, "", `_Sumber: DDR X-Terra per ${new Date().toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}_`);
     return L.join("\n");
