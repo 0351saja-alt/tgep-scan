@@ -453,7 +453,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-17.214";
+const APP_VERSION = "2026-12-18.216";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -6849,7 +6849,9 @@ async function muatDaftarBH() {
 // v.54: semua unit rig yang terdaftar + datalist dlRig + <select> rig untuk filter
 function semuaRig() {
   const ls = (k) => { try { return JSON.parse(localStorage.getItem(k) || "[]"); } catch { return []; } };
-  const L = isClient() && (myTugas?.rigs ?? []).length ? myTugas.rigs : [...daftarRig(), ...ls("daftarRig"), ...ls("daftarRigDB"), ...(myTugas?.rigs ?? [])];
+  // v.214: client di proyek tambahan (mis. DSN) memakai rig proyek itu, bukan rig proyek utamanya
+  const pa = proyekAktif(), rigKlien = pa && pa !== tugasPj() ? (daftarProyek().find((p) => p.code === pa)?.rigs ?? []) : (myTugas?.rigs ?? []);
+  const L = isClient() && rigKlien.length ? rigKlien : [...daftarRig(), ...ls("daftarRig"), ...ls("daftarRigDB"), ...(myTugas?.rigs ?? [])];
   return [...new Set(L.map((x) => String(x).trim().toUpperCase()).filter(Boolean))].sort(urutBH);
 }
 // "1" / "rig1" / "Rig 01" → "RIG 1" (bila ada di daftar); selain itu huruf besar apa adanya
@@ -8121,7 +8123,7 @@ async function petaView(v) {
   const buka = (() => { try { return new Set(JSON.parse(localStorage.getItem("petaBuka") || '["g_sgp","g_imp","g_bor","g_dasar"]')); } catch { return new Set(); } })();
   const simpanBuka = () => localStorage.setItem("petaBuka", JSON.stringify([...buka]));
   // v.171: tujuan titik (twin/infill/block test) — daftar, jumlah titik & meter rencana
-  const warnaMode = () => localStorage.getItem("petaWarnaLb") || "status";
+  const warnaMode = () => localStorage.getItem("petaWarnaLb") || "tujuan"; // v.215: bawaan warna Twin/Infill (bila titik punya tujuan) di semua akun, bukan hanya yang pernah menekan 🎯
   const daftarTujuan = () => { const semua = L.map((f) => f.properties.tj).filter(Boolean), m = new Map();
     for (const f of L) { const t = f.properties.tj; if (!t && !semua.length) continue; const k = kunciTujuan(t), o = m.get(k) ?? { k, nama: t || "Tanpa tujuan", n: 0, m: 0, warna: warnaTujuan(t, semua) }; o.n++; o.m += Number(f.properties.rk) || 0; m.set(k, o); }
     return semua.length ? [...m.values()].sort((a, b) => (a.k === "-") - (b.k === "-") || a.nama.localeCompare(b.nama)) : []; };
