@@ -453,7 +453,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-18.217";
+const APP_VERSION = "2026-12-18.218";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -523,7 +523,8 @@ async function syncCore(it) {
     const up = await sb.storage.from("core-photos").upload(p, b, { contentType: "image/jpeg", upsert: false });
     if (up.error && !/exists|Duplicate/i.test(up.error.message)) { it.error = up.error.message; await qPut(it); return; }
   }
-  const ins = await sb.from("core_photo").upsert({ client_uuid: it.client_uuid, bhid: it.bhid, box_no: it.box_no, depth_from: it.depth_from, depth_to: it.depth_to,
+  // v.218: kirim proyek (pemilik Hole ID / proyek aktif) — pengirim tanpa penugasan (Owner/admin) dulu menyimpan project NULL → foto DSN tidak tampil di proyek DSN
+  const ins = await sb.from("core_photo").upsert({ client_uuid: it.client_uuid, project: it.project || proyekUntukBH(it.bhid), bhid: it.bhid, box_no: it.box_no, depth_from: it.depth_from, depth_to: it.depth_to,
     photo_type: it.photo_type, file_name: it.file_name, photo_path: `${base}.jpg`, preview_path: `${base}_preview.jpg`, local_check: it.local_check, captured_at: it.captured_at },
     { onConflict: "client_uuid", ignoreDuplicates: true });
   if (ins.error) { it.error = ins.error.message; await qPut(it); return; }
@@ -1264,7 +1265,7 @@ async function coreView(v) {
     if (lc.sharpness < 25 || lc.brightness < 45) return ($("#e").textContent = `Ditolak sebelum dikirim: ${lc.sharpness < 25 ? "foto terlalu buram" : "foto terlalu gelap"}. Ambil ulang di tempat teduh yang terang dan HP tidak bergoyang.`);
     const save = async () => {
       const fn = `${bhid}_K${box}_${fmtD(f)}-${fmtD(to)}_${type}.jpg`;
-      await qPut({ kind: "core", client_uuid: crypto.randomUUID(), bhid, box_no: box, depth_from: f, depth_to: to, photo_type: type, file_name: fn,
+      await qPut({ kind: "core", client_uuid: crypto.randomUUID(), project: proyekUntukBH(bhid), bhid, box_no: box, depth_from: f, depth_to: to, photo_type: type, file_name: fn,
         blob: await dpi300(await toJpeg(bmp, 4961, 0.92)), preview: await toJpeg(bmp, 1600, 0.85), local_check: { ...lc, dpi: 300, cetak_a4_dpi: Math.round(Math.min(4961, Math.max(lc.width, lc.height)) / 11.69) }, captured_at: new Date().toISOString() });
       const H = JSON.parse(localStorage.getItem("coreHist") || "{}"), k = `${type}|${bhid}`;
       H[k] = { box: Math.max(H[k]?.box ?? 0, box ?? 0), to: Math.max(Number(H[k]?.to ?? 0), to) }; localStorage.setItem("coreHist", JSON.stringify(H));
