@@ -453,7 +453,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-17.215";
+const APP_VERSION = "2026-12-18.216";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -4904,12 +4904,14 @@ async function mosaikUbin(tpl, bb, lebarPx = 2400, maksUbin = 140) {
   let url; try { url = c.toDataURL("image/jpeg", 0.9); } catch { return null; }
   return { url, bb: [lonT(X0), latT(Y1 + 1), lonT(X1 + 1), latT(Y0)], z, lengkap: ada === nx * ny };
 }
-const SKALA_A3 = [500, 1000, 2000, 2500, 5000, 7500, 10000, 12500, 15000, 20000, 25000, 30000, 40000, 50000, 75000, 100000, 150000, 200000, 250000];
+// v.214: skala peta kelipatan 5.000 (otomatis); 500–2.500 tetap bisa dipilih manual untuk area sangat kecil
+const SKALA_AUTO = [...Array.from({ length: 20 }, (_, i) => (i + 1) * 5000), 125000, 150000, 200000, 250000];
+const SKALA_A3 = [500, 1000, 2000, 2500, ...SKALA_AUTO];
 // Bingkai A3 di atas peta tab Peta: geser peta untuk memilih posisi, pilih skala (zoom/cubit ikut membulat ke skala standar).
-// Bingkai = area peta di PDF (279 × 257 mm). Mengembalikan {pusat:[lon,lat], skala} atau null bila batal.
+// Bingkai = area peta di PDF (318 × 273 mm, template v.214). Mengembalikan {pusat:[lon,lat], skala} atau null bila batal.
 function aturBingkaiA3(map, { skala, pusat, L = [] } = {}) {
   return new Promise((selesai) => {
-    const FWmm = 279, FHmm = 257, wadah = map.getContainer(), lama = { pitch: map.getPitch(), bearing: map.getBearing() };
+    const FWmm = 318, FHmm = 273, wadah = map.getContainer(), lama = { pitch: map.getPitch(), bearing: map.getBearing() };
     const ov = document.createElement("div");
     ov.id = "bingkaiA3";
     ov.style.cssText = "position:absolute;inset:0;z-index:40;pointer-events:none;font:13px system-ui,sans-serif";
@@ -4922,13 +4924,13 @@ function aturBingkaiA3(map, { skala, pusat, L = [] } = {}) {
         <span id="bfI" style="flex:1 1 100%;font-size:12px;color:#555"></span></div>`;
     wadah.appendChild(ov); wadah.scrollIntoView({ block: "start", behavior: "smooth" });
     const F = ov.querySelector("#bfF"), sel = ov.querySelector("#bfS"), inf = ov.querySelector("#bfI"), bar = ov.querySelector("#bfBar");
-    // ukuran bingkai: rasio 279:257, sebesar mungkin di bawah bilah alat
+    // ukuran bingkai: rasio 318:273, sebesar mungkin di bawah bilah alat
     let fr = null;
     const tata = () => { const W = wadah.clientWidth, H = wadah.clientHeight, atas = bar.offsetHeight + 18, bawah = 30;
       const aw = W - 24, ah = Math.max(80, H - atas - bawah), w = Math.min(aw, ah * FWmm / FHmm), h = w * FHmm / FWmm;
       fr = { x: (W - w) / 2, y: atas + (ah - h) / 2, w, h }; Object.assign(F.style, { left: fr.x + "px", top: fr.y + "px", width: w + "px", height: h + "px" }); };
     const tengahPx = () => [fr.x + fr.w / 2, fr.y + fr.h / 2];
-    // meter per piksel MapLibre (ubin 512) ↔ skala kertas: lebar bingkai (px) mewakili 279 mm di kertas
+    // meter per piksel MapLibre (ubin 512) ↔ skala kertas: lebar bingkai (px) mewakili 318 mm di kertas
     const MPP0 = 40075016.686 / 512, cosd = (lat) => Math.cos((lat * Math.PI) / 180);
     const skalaDariZoom = () => MPP0 * cosd(map.unproject(tengahPx()).lat) / 2 ** map.getZoom() * fr.w * 1000 / FWmm;
     const zoomUntuk = (S, lat) => Math.log2(MPP0 * cosd(lat) / (FWmm / 1000 * S / fr.w));
@@ -4958,7 +4960,7 @@ function aturBingkaiA3(map, { skala, pusat, L = [] } = {}) {
       const q = L.filter((p) => Number.isFinite(+p.lon) && Number.isFinite(+p.lat)); if (!q.length) return;
       const x0 = Math.min(...q.map((p) => +p.lon)), x1 = Math.max(...q.map((p) => +p.lon)), y0 = Math.min(...q.map((p) => +p.lat)), y1 = Math.max(...q.map((p) => +p.lat)), lat = (y0 + y1) / 2;
       const gw = (x1 - x0) * 111320 * cosd(lat) * 1.08 + 300, gh = (y1 - y0) * 110574 * 1.08 + 300;
-      const t = SKALA_A3.find((s) => gw <= FWmm / 1000 * s && gh <= FHmm / 1000 * s) ?? 250000; sel.value = String(t); ke(t, { lng: (x0 + x1) / 2, lat }); hitung(); };
+      const t = SKALA_AUTO.find((s) => gw <= FWmm / 1000 * s && gh <= FHmm / 1000 * s) ?? 250000; sel.value = String(t); ke(t, { lng: (x0 + x1) / 2, lat }); hitung(); };
     const tutup = (hasil) => { map.off("moveend", akhir); window.removeEventListener("resize", rz); ov.remove();
       if (putar.r) map.dragRotate.enable(); map.touchZoomRotate.enableRotation?.();
       if (!hasil && lama.pitch > 0) map.easeTo({ pitch: lama.pitch, bearing: lama.bearing, duration: 400 }); selesai(hasil); };
@@ -4993,7 +4995,19 @@ async function hillshadeKanvas(bb, o = {}) {
 // Unduh langsung PDF (tanpa dialog cetak): halaman HTML → gambar 240 dpi → PDF satu halaman ukuran kertas yang diminta
 async function htmlKePdf(html, nama, o = {}) {
   const wmm = o.wmm ?? 420, hmm = o.hmm ?? 297, { jpg, W, H } = await htmlKeJpeg(html, o);
+  // v.214: lembar peta yang membawa data-geo (zona UTM, batas bingkai) → PDF berkoordinat (GeoPDF) agar terbaca Avenza Maps / PitWise / QGIS
+  if (!o.geo) try { const g = new DOMParser().parseFromString(html, "text/html").querySelector("[data-geo]")?.dataset.geo; if (g) o = { ...o, geo: JSON.parse(g) }; } catch {}
   return jpegKePdf(jpg, W, H, wmm, hmm, nama, o);
+}
+// v.214: kamus GeoPDF ISO 32000 (/VP Viewport + /Measure /GEO) untuk bingkai peta UTM WGS84; GPTS = lat/lon 4 sudut bingkai
+function geoPdfVP(geo, hmm) {
+  const { z, s, E: [Ea, Na, Eb, Nb], F: [FX, FY, FW, FH] } = geo, U = buatUTM(z, s), pt = (v) => ((v / 25.4) * 72).toFixed(3);
+  const epsg = (s ? 32700 : 32600) + z, nm = `WGS 84 / UTM zone ${z}${s ? "S" : "N"}`;
+  const wkt = `PROJCS["${nm}",GEOGCS["WGS 84",DATUM["WGS_1984",SPHEROID["WGS 84",6378137,298.257223563,AUTHORITY["EPSG","7030"]],AUTHORITY["EPSG","6326"]],PRIMEM["Greenwich",0,AUTHORITY["EPSG","8901"]],UNIT["degree",0.0174532925199433,AUTHORITY["EPSG","9122"]],AUTHORITY["EPSG","4326"]],PROJECTION["Transverse_Mercator"],PARAMETER["latitude_of_origin",0],PARAMETER["central_meridian",${z * 6 - 183}],PARAMETER["scale_factor",0.9996],PARAMETER["false_easting",500000],PARAMETER["false_northing",${s ? 10000000 : 0}],UNIT["metre",1,AUTHORITY["EPSG","9001"]],AXIS["Easting",EAST],AXIS["Northing",NORTH],AUTHORITY["EPSG","${epsg}"]]`;
+  // urutan sudut mengikuti LPTS: kiri-bawah, kiri-atas, kanan-atas, kanan-bawah
+  const gp = [[Ea, Na], [Ea, Nb], [Eb, Nb], [Eb, Na]].map(([e, n]) => { const [lon, lat] = U.dari(e, n); return `${lat.toFixed(9)} ${lon.toFixed(9)}`; }).join(" ");
+  const x0 = pt(FX), x1 = pt(FX + FW), y0 = pt(hmm - FY - FH), y1 = pt(hmm - FY);
+  return `/VP[<</Type/Viewport/BBox[${x0} ${y0} ${x1} ${y1}]/Name(Peta)/Measure<</Type/Measure/Subtype/GEO/Bounds[0 0 0 1 1 1 1 0]/LPTS[0 0 0 1 1 1 1 0]/GPTS[${gp}]/PDU[/M/SQM/DEG]/GCS<</Type/PROJCS/EPSG ${epsg}/WKT(${wkt})>>>>>>]`;
 }
 // v.184: halaman HTML (lembar peta A3) → gambar JPEG; dipakai ekspor PDF dan gambar peta di laporan
 async function htmlKeJpeg(html, o = {}) {
@@ -5021,7 +5035,7 @@ async function jpegKePdf(jpg, W, H, wmm, hmm, nama, o = {}) {
   const pw = ((wmm / 25.4) * 72).toFixed(2), ph = ((hmm / 25.4) * 72).toFixed(2), isiHal = `q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`;
   tulis("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
   obj(1, () => tulis("<</Type/Catalog/Pages 2 0 R>>")); obj(2, () => tulis("<</Type/Pages/Kids[3 0 R]/Count 1>>"));
-  obj(3, () => tulis(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${pw} ${ph}]/Resources<</XObject<</Im0 4 0 R>>>>/Contents 5 0 R>>`));
+  obj(3, () => tulis(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${pw} ${ph}]/Resources<</XObject<</Im0 4 0 R>>>>/Contents 5 0 R${o.geo ? geoPdfVP(o.geo, hmm) : ""}>>`));
   obj(4, () => { tulis(`<</Type/XObject/Subtype/Image/Width ${W}/Height ${H}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jb.length}>>\nstream\n`); tulis(jb); tulis("\nendstream"); });
   obj(5, () => tulis(`<</Length ${isiHal.length}>>\nstream\n${isiHal}\nendstream`));
   obj(6, () => tulis(`<</Title(${String(o.judul ?? nama).replace(/[()\\]/g, "")})/Producer(X-Terra)/CreationDate(D:${new Date().toISOString().replace(/[-:T]/g, "").slice(0, 14)})>>`));
@@ -5033,7 +5047,7 @@ async function jpegKePdf(jpg, W, H, wmm, hmm, nama, o = {}) {
 // ---------- Ekspor peta lokasi titik bor A3 lanskap (template lampiran: peta + panel keterangan, skala bulat sebenarnya) ----------
 const PETA_A3_DEF = {
   perusahaan: "PT NUSA PRIMA GEMILANG", judul: "PETA LOKASI TITIK BOR EKSPLORASI", sub: "", lampiran: "Lampiran Laporan Kegiatan Eksplorasi Nikel Laterit",
-  nomor: "-", tanggal: "-", kota: "", jabatan: "Kepala Teknik Tambang", nama: "",
+  nomor: "-", tanggal: "", kota: "", dibuat: "", diperiksa: "", disetujui: "", jabatan: "Kepala Teknik Tambang", nama: "",
   dasar: "", catatan: "1. Posisi titik bor dari GPS collar / Mulai bor; titik rencana dari daftar rencana lubang.\n2. Kedalaman sesuai laporan harian (Progres bor & DDR) di aplikasi X-Terra.",
 };
 function petaA3Dialog(L, mode = {}) {
@@ -5044,16 +5058,18 @@ function petaA3Dialog(L, mode = {}) {
   if (!S.sub) S.sub = (Wl[0]?.nama ? Wl[0].nama.toUpperCase() + " · " : "") + "TAHUN " + new Date().getFullYear();
   const f = (k, l, ph = "") => `<label>${l}</label><input data-k="${k}" value="${esc(S[k] ?? "")}" placeholder="${esc(ph)}">`;
   const m = modal(`<h3>${mode.g3d ? "Peta 3D bawah permukaan" : "Peta lokasi"} PDF (A3 lanskap)</h3>
-    <p class="muted">Isian disimpan di HP ini untuk ekspor berikutnya. ${mode.peta ? "Posisi dan skala bisa diatur sendiri lewat tombol 📐 sebelum mengunduh." : "Skala dipilih otomatis (bulat) agar semua titik bor dan batas IUP masuk."}</p>
+    <p class="muted">Isian disimpan di HP ini untuk ekspor berikutnya. ${mode.g3d ? "" : "<b>⬇ Unduh PDF A3</b> menghasilkan PDF berkoordinat (GeoPDF) yang bisa dibuka di Avenza Maps; PDF dari Pratinjau → cetak tidak berkoordinat. "}${mode.peta ? "Posisi dan skala bisa diatur sendiri lewat tombol 📐 sebelum mengunduh." : "Skala dipilih otomatis (bulat) agar semua titik bor dan batas IUP masuk."}</p>
     <label>Logo perusahaan (PNG/JPG)</label><div class="row" style="align-items:center"><span id="paLg" style="flex:0 0 90px;height:44px;display:flex;align-items:center;justify-content:center;border:1px dashed #9aa;border-radius:6px;overflow:hidden"><img src="${logo || "logo-npg-peta.png"}" style="max-height:42px;max-width:88px"></span><input id="paLf" type="file" accept="image/*" style="flex:1"></div>
-    ${f("perusahaan", "Nama perusahaan (judul & kaki panel)")}${mode.g3d ? "" : `<label>Tema peta</label><select data-k="tema"><option value="">Lokasi titik bor</option><option value="hutan" ${mode.tema === "hutan" ? "selected" : ""}>Kawasan hutan (fungsi kawasan + batas IUP + titik bor)</option></select>`}${f("judul", "Judul peta")}${f("sub", "Sub-judul (proyek · tahun)")}
+    ${mode.g3d ? f("perusahaan", "Nama perusahaan (judul & kaki panel)") : ""}${mode.g3d ? "" : `<label>Tema peta</label><select data-k="tema"><option value="">Lokasi titik bor</option><option value="hutan" ${mode.tema === "hutan" ? "selected" : ""}>Kawasan hutan (fungsi kawasan + batas IUP + titik bor)</option></select>`}${f("judul", "Judul peta")}${f("sub", "Sub-judul (proyek · tahun)")}
     <div ${mode.g3d ? 'style="display:none"' : ""}><label>Cakupan peta</label><select data-k="cakupan">${mode.peta ? `<option value="atur" ${S.cakupan === "atur" ? "selected" : ""}>Posisi & skala yang saya atur (bingkai 📐)</option>` : ""}${mode.tampilan ? `<option value="layar" ${!["bor", "iup", "atur"].includes(S.cakupan) ? "selected" : ""}>Sesuai tampilan peta di layar</option>` : ""}<option value="bor" ${S.cakupan === "bor" || (!mode.tampilan && S.cakupan !== "iup") ? "selected" : ""}>Area pemboran saja (skala lebih besar)</option><option value="iup" ${S.cakupan === "iup" ? "selected" : ""}>Seluruh batas IUP</option></select>
     <label>Skala peta</label><select data-k="skala"><option value="">Otomatis (semua isi cakupan masuk)</option>${SKALA_A3.map((v) => `<option value="${v}" ${+S.skala === v ? "selected" : ""}>1 : ${v.toLocaleString("id-ID")}</option>`).join("")}</select>
     ${mode.peta ? `<button class="sec" id="paAtur" style="width:100%;margin:6px 0">📐 Atur posisi & skala di peta (lihat bingkai A3)</button><p class="muted" id="paAi" style="font-size:12px;margin:0 0 6px"></p>` : ""}
     ${mode.tampilan ? `<p class="muted" style="font-size:12px;margin:2px 0 6px">Isi peta mengikuti tampilan di layar: latar ${({ sat: "citra satelit", osm: "peta jalan OSM", none: "tanpa latar" })[mode.tampilan.basemap] ?? ""}, lapisan yang dicentang, status lubang yang tampil${mode.tampilan.vis.hs ? ", bayangan relief" : ""}${mode.tampilan.vis.kontur ? ", kontur" : ""}. Ubah lewat tombol Lapisan sebelum mengekspor.</p>` : ""}
     <label ${mode.tampilan ? 'style="display:none"' : ""}>Bayangan relief (hillshade)</label><select data-k="hillshade" ${mode.tampilan ? 'style="display:none"' : ""}><option value="ya" ${S.hillshade !== "tidak" ? "selected" : ""}>Tampilkan (kesan 3D)</option><option value="tidak" ${S.hillshade === "tidak" ? "selected" : ""}>Tidak</option></select></div>
-    ${f("lampiran", "Keterangan lampiran")}<div class="row"><div>${f("nomor", "Nomor")}</div><div>${f("tanggal", "Tanggal")}</div></div>
-    <div class="row"><div>${f("kota", "Kota (tanda tangan)", "mis. Bungku Utara")}</div><div>${f("jabatan", "Jabatan penandatangan")}</div></div>${f("nama", "Nama penandatangan", me?.full_name ?? "")}
+    ${mode.g3d ? `${f("lampiran", "Keterangan lampiran")}<div class="row"><div>${f("nomor", "Nomor")}</div><div>${f("tanggal", "Tanggal")}</div></div>
+    <div class="row"><div>${f("kota", "Kota (tanda tangan)", "mis. Bungku Utara")}</div><div>${f("jabatan", "Jabatan penandatangan")}</div></div>${f("nama", "Nama penandatangan", me?.full_name ?? "")}`
+    : `<div class="row"><div>${f("tanggal", "Tanggal", "kosong = hari ini")}</div><div>${f("dibuat", "Dibuat oleh", me?.full_name ?? "")}</div></div>
+    <div class="row"><div>${f("diperiksa", "Diperiksa oleh")}</div><div>${f("disetujui", "Disetujui oleh")}</div></div>`}
     <label>Dasar / sumber tambahan (satu per baris, opsional)</label><textarea data-k="dasar" rows="3" placeholder="mis. SK IUP OP No. ...">${esc(S.dasar)}</textarea>
     <label>Catatan</label><textarea data-k="catatan" rows="3">${esc(S.catatan)}</textarea>
     <p class="err" id="pae"></p><p class="muted" id="pap"></p><div class="row"><button class="sec" id="pab">Batal</button><button class="sec" id="pav">Pratinjau</button><button id="pak">⬇ Unduh PDF A3</button></div>`);
@@ -5188,13 +5204,13 @@ async function petaA3HTML(L, O) {
   const layar = O.cakupan === "layar" && T?.bounds ? [UTM.ke(T.bounds[0], T.bounds[1]), UTM.ke(T.bounds[2], T.bounds[3]), UTM.ke(T.bounds[0], T.bounds[3]), UTM.ke(T.bounds[2], T.bounds[1])] : null;
   const fokus = layar ?? (O.cakupan !== "iup" && pts.length ? pts.map((p) => p.u) : semua);
   // bingkai peta (mm) dan skala bulat
-  const FX = 20, FY = 20, FW = 279, FH = 257;
+  const FX = 12, FY = 12, FW = 318, FH = 273; // v.214: bingkai peta template baru (kolom keterangan x 339–413 mm)
   let e0 = Math.min(...fokus.map((c) => c[0])), e1 = Math.max(...fokus.map((c) => c[0])), n0 = Math.min(...fokus.map((c) => c[1])), n1 = Math.max(...fokus.map((c) => c[1]));
   const tepi = fokus === semua || layar ? 0 : 150; // ruang 150 m di sekeliling titik bor
   const gw = Math.max(300, (e1 - e0) * (layar ? 1 : 1.08) + 2 * tepi), gh = Math.max(300, (n1 - n0) * (layar ? 1 : 1.08) + 2 * tepi);
   let Ec = (e0 + e1) / 2, Nc = (n0 + n1) / 2;
   if (atur) [Ec, Nc] = UTM.ke(atur[0], atur[1]); // pusat bingkai yang diatur pengguna
-  const S = +O.skala > 0 ? +O.skala : SKALA_A3.find((s) => gw <= (FW / 1000) * s && gh <= (FH / 1000) * s) ?? 250000; // skala pilihan pengguna atau otomatis
+  const S = +O.skala > 0 ? +O.skala : SKALA_AUTO.find((s) => gw <= (FW / 1000) * s && gh <= (FH / 1000) * s) ?? 250000; // skala pilihan pengguna atau otomatis
   const mm = 1000 / S; // mm per meter
   const X = (E) => FX + FW / 2 + (E - Ec) * mm, Y = (N) => FY + FH / 2 - (N - Nc) * mm;
   const Ea = Ec - FW / 2 / mm, Eb = Ec + FW / 2 / mm, Na = Nc - FH / 2 / mm, Nb = Nc + FH / 2 / mm;
@@ -5237,99 +5253,144 @@ async function petaA3HTML(L, O) {
     LAY = (await daftarLapisan()).filter((l) => !T || (T.lapisan ?? []).includes(String(l.id))); if (LAY.length) g += svgLapisan(LAY, (c) => PL(c[0], c[1]), 0.9).replace(/stroke-width="2"/g, 'stroke-width=".35"');
   } catch {}
   g += khSVG(); g += gK;
-  // grid geografis (biru muda) — interval mengikuti luas peta
-  const dLon = bbLL[2] - bbLL[0], gI = [5, 10, 15, 30, 60, 120, 300, 600].map((s) => s / 3600).find((s) => dLon / s <= 6) ?? 0.25;
-  const dms = (v, pos, neg) => { const a = Math.abs(v), d = Math.floor(a + 1e-9), mn = Math.floor((a - d) * 60 + 1e-7), sc = Math.round(((a - d) * 60 - mn) * 60); return `${d}° ${mn}' ${sc}" ${v >= 0 ? pos : neg}`; };
+  // v.214: template peta A3 baru (acuan peta DSN 17 Des): grid ganda — garis geografis abu-abu + label DMS, silang UTM + label merah
+  const dLon = bbLL[2] - bbLL[0], gI = [5, 10, 15, 30, 60, 120, 300, 600].map((s) => s / 3600).find((s) => dLon / s <= 7) ?? 0.25;
+  const dms = (v, pos, neg) => { const a = Math.abs(v), d = Math.floor(a + 1e-9), mn = Math.floor((a - d) * 60 + 1e-7), sc = Math.round(((a - d) * 60 - mn) * 60); return `${d}°${mn}'${sc}"${v >= 0 ? pos : neg}`; };
   let grid = "", lab = "";
-  for (let lon = Math.ceil(bbLL[0] / gI) * gI; lon <= bbLL[2]; lon += gI) { const ln = []; for (let k = 0; k <= 20; k++) ln.push(PL(lon, bbLL[1] + ((bbLL[3] - bbLL[1]) * k) / 20)); grid += `<polyline points="${ln.join(" ")}" fill="none" stroke="#8cc8ee" stroke-width=".22"/>`;
+  const LU = 2.6, LG = 6.4; // jarak label UTM (dekat bingkai) dan geografis (luar) dari tepi bingkai, mm
+  for (let lon = Math.ceil(bbLL[0] / gI) * gI; lon <= bbLL[2]; lon += gI) { const ln = []; for (let k = 0; k <= 20; k++) ln.push(PL(lon, bbLL[1] + ((bbLL[3] - bbLL[1]) * k) / 20)); grid += `<polyline points="${ln.join(" ")}" fill="none" stroke="#6f6f6f" stroke-width=".18"/>`;
     const xt = X(UTM.ke(lon, UTM.dari(Ec, Nb)[1])[0]), xb = X(UTM.ke(lon, UTM.dari(Ec, Na)[1])[0]);
-    if (xt > FX + 4 && xt < FX + FW - 4) lab += `<text x="${xt}" y="${FY - 7.5}" font-size="2.3" text-anchor="middle">${dms(lon, "BT", "BB")}</text><text x="${xb}" y="${FY + FH + 9.8}" font-size="2.3" text-anchor="middle">${dms(lon, "BT", "BB")}</text>`; }
-  for (let lat = Math.ceil(bbLL[1] / gI) * gI; lat <= bbLL[3]; lat += gI) { const ln = []; for (let k = 0; k <= 20; k++) ln.push(PL(bbLL[0] + ((bbLL[2] - bbLL[0]) * k) / 20, lat)); grid += `<polyline points="${ln.join(" ")}" fill="none" stroke="#8cc8ee" stroke-width=".22"/>`;
+    if (xt > FX + 6 && xt < FX + FW - 6) lab += `<text x="${xt}" y="${FY - LG}" font-size="2" text-anchor="middle">${dms(lon, "E", "W")}</text><text x="${xb}" y="${FY + FH + LG + 1.6}" font-size="2" text-anchor="middle">${dms(lon, "E", "W")}</text>`; }
+  for (let lat = Math.ceil(bbLL[1] / gI) * gI; lat <= bbLL[3]; lat += gI) { const ln = []; for (let k = 0; k <= 20; k++) ln.push(PL(bbLL[0] + ((bbLL[2] - bbLL[0]) * k) / 20, lat)); grid += `<polyline points="${ln.join(" ")}" fill="none" stroke="#6f6f6f" stroke-width=".18"/>`;
     const y = Y(UTM.ke(UTM.dari(Ea, Nc)[0], lat)[1]);
-    if (y > FY + 4 && y < FY + FH - 4) lab += `<text transform="translate(${FX - 7},${y}) rotate(-90)" font-size="2.3" text-anchor="middle">${dms(lat, "LU", "LS")}</text><text transform="translate(${FX + FW + 7},${y}) rotate(90)" font-size="2.3" text-anchor="middle">${dms(lat, "LU", "LS")}</text>`; }
-  // grid UTM: tanda di tepi + label mT/mU, silang di dalam peta
-  const gs = [100, 200, 250, 500, 1000, 2000, 2500, 5000, 10000].find((s) => (Eb - Ea) / s <= 6) ?? 20000, ribu = (v) => Math.round(v).toLocaleString("id-ID");
-  for (let E = Math.ceil(Ea / gs) * gs; E < Eb; E += gs) { const x = X(E); lab += `<line x1="${x}" y1="${FY}" x2="${x}" y2="${FY - 2}" stroke="#111" stroke-width=".2"/><line x1="${x}" y1="${FY + FH}" x2="${x}" y2="${FY + FH + 2}" stroke="#111" stroke-width=".2"/><text x="${x}" y="${FY - 2.8}" font-size="2" text-anchor="middle">${ribu(E)} mT</text><text x="${x}" y="${FY + FH + 4.6}" font-size="2" text-anchor="middle">${ribu(E)} mT</text>`;
-    for (let N = Math.ceil(Na / gs) * gs; N < Nb; N += gs) { const y = Y(N); grid += `<path d="M${x - 1.6},${y}H${x + 1.6}M${x},${y - 1.6}V${y + 1.6}" stroke="#111" stroke-width=".22"/>`; } }
-  for (let N = Math.ceil(Na / gs) * gs; N < Nb; N += gs) { const y = Y(N); lab += `<line x1="${FX}" y1="${y}" x2="${FX - 2}" y2="${y}" stroke="#111" stroke-width=".2"/><line x1="${FX + FW}" y1="${y}" x2="${FX + FW + 2}" y2="${y}" stroke="#111" stroke-width=".2"/><text transform="translate(${FX - 2.8},${y}) rotate(-90)" font-size="2" text-anchor="middle">${ribu(N)} mU</text><text transform="translate(${FX + FW + 2.8},${y}) rotate(90)" font-size="2" text-anchor="middle">${ribu(N)} mU</text>`; }
+    if (y > FY + 6 && y < FY + FH - 6) lab += `<text transform="translate(${FX - LG},${y}) rotate(-90)" font-size="2" text-anchor="middle">${dms(lat, "N", "S")}</text><text transform="translate(${FX + FW + LG},${y}) rotate(90)" font-size="2" text-anchor="middle">${dms(lat, "N", "S")}</text>`; }
+  const gs = [100, 200, 250, 500, 1000, 2000, 2500, 5000, 10000].find((s) => (Eb - Ea) / s <= 9) ?? 20000, ang = (v) => String(Math.round(v));
+  for (let E = Math.ceil(Ea / gs) * gs; E < Eb; E += gs) { const x = X(E); lab += `<line x1="${x}" y1="${FY}" x2="${x}" y2="${FY - 1.4}" stroke="#111" stroke-width=".2"/><line x1="${x}" y1="${FY + FH}" x2="${x}" y2="${FY + FH + 1.4}" stroke="#111" stroke-width=".2"/><text x="${x}" y="${FY - LU}" font-size="1.9" fill="#c00000" text-anchor="middle">${ang(E)}</text><text x="${x}" y="${FY + FH + LU + 1.4}" font-size="1.9" fill="#c00000" text-anchor="middle">${ang(E)}</text>`;
+    for (let N = Math.ceil(Na / gs) * gs; N < Nb; N += gs) { const y = Y(N); grid += `<path d="M${x - 1.5},${y}H${x + 1.5}M${x},${y - 1.5}V${y + 1.5}" stroke="#111" stroke-width=".25"/>`; } }
+  for (let N = Math.ceil(Na / gs) * gs; N < Nb; N += gs) { const y = Y(N); lab += `<line x1="${FX}" y1="${y}" x2="${FX - 1.4}" y2="${y}" stroke="#111" stroke-width=".2"/><line x1="${FX + FW}" y1="${y}" x2="${FX + FW + 1.4}" y2="${y}" stroke="#111" stroke-width=".2"/><text transform="translate(${FX - LU},${y}) rotate(-90)" font-size="1.9" fill="#c00000" text-anchor="middle">${ang(N)}</text><text transform="translate(${FX + FW + LU},${y}) rotate(90)" font-size="1.9" fill="#c00000" text-anchor="middle">${ang(N)}</text>`; }
   // batas IUP
-  for (const p of poly) g += `<polygon points="${p.u.map(PU).join(" ")}" fill="none" stroke="#e01b1b" stroke-width=".9"/>`;
+  for (const p of poly) g += `<polygon points="${p.u.map(PU).join(" ")}" fill="none" stroke="#fff" stroke-width="1.5"/><polygon points="${p.u.map(PU).join(" ")}" fill="none" stroke="#e01b1b" stroke-width=".8"/>`;
   if (!V || V.iupno) for (const p of poly) p.u.forEach((c, k) => { const [x, y] = PU(c).split(",").map(Number); if (x < FX || x > FX + FW || y < FY || y > FY + FH) return;
     g += `<circle cx="${x}" cy="${y}" r=".55" fill="#e01b1b"/><text x="${x + 0.9}" y="${y - 0.7}" font-size="1.8" fill="#b00" stroke="#fff" stroke-width=".45" paint-order="stroke">${esc(String(p.titik[k]?.no ?? k + 1))}</text>`; });
   // titik bor
   const rT = Math.max(0.9, Math.min(1.6, 8 / Math.sqrt(Math.max(1, pts.length)))), fT = Math.max(1.6, Math.min(2.6, rT * 1.7));
   for (const p of [...pts].sort((a, b) => (a.status === "RENCANA" ? 0 : 1) - (b.status === "RENCANA" ? 0 : 1))) { const x = X(p.u[0]), y = Y(p.u[1]), r = p.status === "RENCANA" ? rT * 0.8 : rT;
     g += `<circle cx="${x}" cy="${y}" r="${r}" fill="${WARNA_STATUS[p.status] ?? "#999"}" stroke="${p.di_dalam_iup === false ? "#e00" : "#111"}" stroke-width="${p.di_dalam_iup === false ? 0.5 : 0.22}"/>${!V || V.lbl ? `<text x="${x + r + 0.6}" y="${y + fT * 0.35}" font-size="${fT}" font-weight="700" stroke="#fff" stroke-width=".55" paint-order="stroke">${esc(p.bhid)}</text>` : ""}`; }
-  // rekap di pojok kiri bawah peta
   const nS = (k) => pts.filter((p) => (k === "EOH" ? ["EOH", "STB"].includes(p.status) : p.status === k)).length;
   const mBor = pts.reduce((s, p) => s + (+p.kedalaman || +p.kd || 0), 0), mRk = pts.reduce((s, p) => s + (+p.rencana_kedalaman || +p.rk || 0), 0);
-  const tb = [["Rencana", nS("RENCANA")], ["Progres (sedang dibor)", nS("PROGRES")], ["Selesai (EOH / STB)", nS("EOH")], ["Total titik", pts.length]];
-  const tx = FX + 3, ty = FY + FH - 30;
-  g += `<rect x="${tx}" y="${ty}" width="72" height="27" fill="#fff" stroke="#111" stroke-width=".25"/><text x="${tx + 36}" y="${ty + 4}" font-size="2.4" font-weight="700" text-anchor="middle">REKAP TITIK BOR</text>
-    ${tb.map(([a, b], i) => `<text x="${tx + 2}" y="${ty + 8.5 + i * 3.4}" font-size="2.2"${i === 3 ? ' font-weight="700"' : ""}>${a}</text><text x="${tx + 70}" y="${ty + 8.5 + i * 3.4}" font-size="2.2" text-anchor="end"${i === 3 ? ' font-weight="700"' : ""}>${b}</text>`).join("")}
-    <text x="${tx + 2}" y="${ty + 23.2}" font-size="2.2">Meter dibor / rencana</text><text x="${tx + 70}" y="${ty + 23.2}" font-size="2.2" text-anchor="end">${mBor.toLocaleString("id-ID", { maximumFractionDigits: 1 })} / ${mRk ? mRk.toLocaleString("id-ID", { maximumFractionDigits: 1 }) : "–"} m</text>`;
+  const f1 = (v) => v.toLocaleString("id-ID", { maximumFractionDigits: 1 });
   // luas IUP (UTM, rumus shoelace)
   const luas = poly.reduce((s, p) => { let a = 0; for (let i = 0, n = p.u.length; i < n; i++) { const [x1, y1] = p.u[i], [x2, y2] = p.u[(i + 1) % n]; a += x1 * y2 - x2 * y1; } return s + Math.abs(a) / 2; }, 0) / 1e4;
-  // batang skala (≈ 80 mm, bulat)
-  const sbM = [50, 100, 200, 250, 400, 500, 800, 1000, 1500, 2000, 2500, 4000, 5000, 10000, 20000].filter((v) => v * mm <= 82).pop() ?? 100, sbW = sbM * mm;
-  const skalaSVG = `<svg viewBox="0 0 ${sbW + 12} 13" style="width:${sbW + 12}mm;height:13mm;display:block;margin:0 auto">${[0, 1, 2, 3].map((i) => `<rect x="${6 + (i * sbW) / 4}" y="4" width="${sbW / 4}" height="1.4" fill="${i % 2 ? "#fff" : "#111"}" stroke="#111" stroke-width=".15"/>`).join("")}
-    ${[0, 1, 2, 3, 4].map((i) => `<text x="${6 + (i * sbW) / 4}" y="2.8" font-size="2" text-anchor="middle">${((i * sbW) / 4 / 10).toLocaleString("id-ID", { maximumFractionDigits: 1 })}</text><text x="${6 + (i * sbW) / 4}" y="9" font-size="2" text-anchor="middle">${((i * sbM) / 4).toLocaleString("id-ID")}</text>`).join("")}<text x="${sbW + 9}" y="2.8" font-size="2">cm</text><text x="${sbW + 9}" y="9" font-size="2">m</text></svg>`;
+  // skala batang gaya ArcGIS: ruas pertama dibelah dua, lalu 4 ruas; panjang ≤ 60 mm, angka bulat
+  const sbM = [100, 200, 250, 400, 500, 800, 1000, 1500, 2000, 2500, 4000, 5000, 8000, 10000, 15000, 20000].filter((v) => v * mm <= 60).pop() ?? 100, sbW = sbM * mm, sg = sbW / 5;
+  const tk = [0, sg / 2, sg, 2 * sg, 3 * sg, 4 * sg, 5 * sg], tv = [0, sbM / 10, sbM / 5, (2 * sbM) / 5, (3 * sbM) / 5, (4 * sbM) / 5, sbM], ox = (68 - sbW) / 2;
+  const skalaSVG = `<svg viewBox="0 0 68 10" style="width:68mm;height:10mm;display:block;margin:0 auto">${[[0, sg / 2], [sg / 2, sg / 2], [sg, sg], [2 * sg, sg], [3 * sg, sg], [4 * sg, sg]].map(([x, w], i) => `<rect x="${ox + x}" y="4.2" width="${w}" height="1.1" fill="${i % 2 ? "#fff" : "#111"}" stroke="#111" stroke-width=".15"/>`).join("")}
+    ${tk.map((x, i) => `<text x="${ox + x}" y="3.2" font-size="1.7" text-anchor="middle">${tv[i].toLocaleString("id-ID")}</text>`).join("")}<text x="34" y="8.2" font-size="1.8" text-anchor="middle">Meter</text></svg>`;
   const [lc, la] = UTM.dari(Ec, Nc);
-  const { inset, situasiKet, IW, IH } = await petaSituasi(lc, la, UTM.dari(Ea, Nb), UTM.dari(Eb, Na), khKelas.length ? 33 : 50);
-  const zonaTxt = `Universal Transverse Mercator (UTM) Zona ${ZU.zona} ${ZU.selatan ? "Selatan" : "Utara"}`;
+  const SIT = await petaSituasi2(lc, la, UTM.dari(Ea, Nb), UTM.dari(Eb, Na));
   const sumber = [
-    ...poly.map((x) => `Batas IUP: ${x.nama ?? "wilayah"}${x.nomor_sk ? " — " + x.nomor_sk : ""}`),
+    ...poly.map((x) => `Batas IUP: ${x.nama ?? "wilayah"}${x.nomor_sk ? " (" + x.nomor_sk + ")" : ""}`),
     ...(khKelas.length ? [`Kawasan hutan: ${O.khSumber || "fungsi kawasan hutan KLHK/Kemenhut (SIGAP)"}`] : []),
-    `Titik bor: database X-Terra, keadaan ${new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}`, ...catSumber,
+    `Titik bor: database X-Terra, ${pts.length} titik (${nS("EOH")} selesai, ${nS("PROGRES")} progres, ${nS("RENCANA")} rencana), ${f1(mBor)}${mRk ? " / " + f1(mRk) : ""} m dibor${mRk ? " / rencana" : ""}`, ...catSumber,
     ...(latarKurang ? ["Sebagian latar peta tidak termuat (belum pernah dibuka saat ada sinyal)"] : []),
-    ...(LAY.length ? [`Lapisan peta: ${LAY.map((l) => l.nama).join(", ")}`] : []), "Peta situasi: © kontributor OpenStreetMap",
+    ...(LAY.length ? [`Lapisan: ${LAY.map((l) => l.nama).join(", ")}`] : []), "Peta situasi: © kontributor OpenStreetMap",
     ...String(O.dasar || "").split("\n").map((s) => s.trim()).filter(Boolean)];
-  const leg = (sym, t) => `<div style="display:flex;align-items:center;gap:2mm;margin:.6mm 0"><span style="flex:0 0 9mm;display:flex;justify-content:center">${sym}</span><span>${t}</span></div>`;
-  const dot = (c, r = 1.6) => `<svg viewBox="0 0 4 4" style="width:${r * 2}mm;height:${r * 2}mm"><circle cx="2" cy="2" r="1.7" fill="${c}" stroke="#111" stroke-width=".3"/></svg>`;
-  const garis = (c, w = 0.6, da = "") => `<svg viewBox="0 0 9 2" style="width:9mm;height:2mm"><line x1="0" y1="1" x2="9" y2="1" stroke="${c}" stroke-width="${w}" ${da ? `stroke-dasharray="${da}"` : ""}/></svg>`;
-  const thn = new Date().getFullYear(), tglTtd = new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
-  return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(O.judul)}</title><style>
-    body{margin:0;font-family:Arial,Helvetica,sans-serif;color:#111}
-    .sheet{position:relative;width:420mm;height:297mm;background:#fff;overflow:hidden;box-sizing:border-box}
-    .pn{position:absolute;left:313mm;top:8mm;width:99mm;height:281mm;border:.35mm solid #111;box-sizing:border-box;display:flex;flex-direction:column;font-size:2.6mm}
-    .pn>div{border-bottom:.25mm solid #111;padding:1.6mm 2.2mm}.pn>div:last-child{border-bottom:0}
-    .c{text-align:center}.b{font-weight:700}.kv{display:grid;grid-template-columns:30mm 3mm 1fr;row-gap:.4mm}
-    ol{margin:.5mm 0 0 4mm;padding:0}li{margin:.2mm 0}h4{margin:0 0 1mm;font-size:2.9mm;text-align:center}
-  </style></head><body><div class="sheet">
-  <svg viewBox="0 0 420 297" style="position:absolute;left:0;top:0;width:420mm;height:297mm;font-family:Arial,Helvetica,sans-serif">
-    <rect x="4" y="4" width="412" height="289" fill="none" stroke="#111" stroke-width=".5"/>
+  const leg = (sym, t) => `<div class="lg"><span class="ls">${sym}</span><span>${t}</span></div>`, grp = (t) => `<div class="lh">${t}</div>`;
+  const dot = (c, r = 1.5) => `<svg viewBox="0 0 4 4" style="width:${r * 2}mm;height:${r * 2}mm"><circle cx="2" cy="2" r="1.7" fill="${c}" stroke="#111" stroke-width=".3"/></svg>`;
+  const garis = (c, w = 0.6, da = "", putih = 0) => `<svg viewBox="0 0 9 2" style="width:8mm;height:2mm">${putih ? `<line x1="0" y1="1" x2="9" y2="1" stroke="#fff" stroke-width="${w + putih}"/>` : ""}<line x1="0" y1="1" x2="9" y2="1" stroke="${c}" stroke-width="${w}" ${da ? `stroke-dasharray="${da}"` : ""}/></svg>`;
+  const kotak = (bg, br = "#777") => `<span style="display:inline-block;width:6mm;height:2.8mm;background:${bg};border:.15mm solid ${br}"></span>`;
+  const tgl = (() => { const t = String(O.tanggal || "").trim(); return t && t !== "-" ? t : new Date().toLocaleDateString("id-ID", { day: "2-digit", month: "2-digit", year: "numeric" }).replace(/\//g, "-"); })();
+  const legBor = [!V || V.st?.RENCANA !== false ? leg(dot(WARNA_STATUS.RENCANA, 1.25), "Titik rencana pemboran") : "", !V || V.st?.PROGRES !== false ? leg(dot(WARNA_STATUS.PROGRES), "Titik bor progres (sedang dibor)") : "",
+    !V || V.st?.EOH !== false || V.st?.STB !== false ? leg(dot(WARNA_STATUS.EOH), "Titik bor selesai (EOH / STB)") : "",
+    pts.some((p) => p.di_dalam_iup === false) ? leg(`<svg viewBox="0 0 4 4" style="width:3mm;height:3mm"><circle cx="2" cy="2" r="1.6" fill="#fff" stroke="#e00" stroke-width=".6"/></svg>`, "Titik di luar batas IUP") : ""].join("");
+  const legBatas = [...poly.map((p, i) => leg(kotak("transparent", "#e01b1b;border-width:.45mm"), `Batas ${esc(p.nama ?? "IUP")}${i === 0 && luas && poly.length === 1 ? ` (±${Math.round(luas).toLocaleString("id-ID")} ha)` : ""}`)),
+    poly.length && (!V || V.iupno) ? leg(`<svg viewBox="0 0 4 4" style="width:2.2mm;height:2.2mm"><circle cx="2" cy="2" r="1.4" fill="#e01b1b"/></svg>`, "Titik koordinat batas IUP (nomor)") : "",
+    ...LAY.map((l) => leg(garis(esc(l.warna || "#00b7ff"), 0.6), esc(l.nama)))].join("");
+  const legKH = khKelas.map((x) => leg(`<span style="display:inline-block;width:6mm;height:2.8mm;background:${esc(x.warna)};opacity:.75;border:.15mm solid #5a3d00"></span>`, `${esc(x.nama || x.kelas)}${x.nama && x.nama !== x.kelas ? ` (${esc(x.kelas)})` : ""}`)).join("");
+  const legTopo = [adaKontur ? leg(garis("#7a4a25", 0.5), `Kontur indeks (${_konturCache.kp.indeks} m)`) + leg(garis("#a87a52", 0.25), `Kontur antara (${_konturCache.kp.iv} m)`) : "",
+    adaElev ? leg(kotak("linear-gradient(90deg,#26734d,#e9d48a,#b5651d,#f5f5f5)"), "Warna elevasi (DEMNAS)") : "", adaLereng ? leg(kotak("linear-gradient(90deg,#2e8b57,#d4e157,#ff9800,#c62828)"), "Kemiringan lereng (datar → sangat curam)") : "",
+    adaHS ? leg(kotak("linear-gradient(135deg,#fff,#9a9a9a 55%,#444)"), "Bayangan relief (hillshade)") : "", latar === "sat" ? leg(kotak("linear-gradient(90deg,#4b5b3a,#8a8f6a,#5d6b4a)"), "Citra satelit") : latar === "osm" ? leg(kotak("#f2efe9"), "Peta dasar OpenStreetMap") : "",
+    adaCitra ? leg(kotak("linear-gradient(90deg,#6b7f4a,#9aa77a)"), "Citra drone") : ""].join("");
+  const legGrid = leg(garis("#6f6f6f", 0.3), `Grid geografis (${gI >= 1 / 60 ? Math.round(gI * 60) + "'" : Math.round(gI * 3600) + '"'})`) + leg(`<svg viewBox="0 0 4 4" style="width:2.8mm;height:2.8mm"><path d="M0,2H4M2,0V4" stroke="#111" stroke-width=".4"/></svg>`, `Grid UTM (${gs.toLocaleString("id-ID")} m)`);
+  const sub2 = [O.sub, SIT.wilayah].filter((x, i, A) => x && A.indexOf(x) === i);
+  const FONT = await fontPetaCSS(), logo2 = await logoTerra();
+  const SERIF = "Cambria,Caladea,Georgia,'Times New Roman',serif";
+  const PX = 339, PW = 74;
+  return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(O.judul)}</title><style>${FONT}
+    body{margin:0;font-family:${SERIF};color:#111}
+    .sheet{position:relative;width:420mm;height:297mm;background:#fff;overflow:hidden;box-sizing:border-box;font-family:${SERIF}}
+    .pn{position:absolute;left:${PX}mm;top:${FY}mm;width:${PW}mm;height:${FH}mm;border:.35mm solid #111;box-sizing:border-box;display:flex;flex-direction:column;font-size:2.3mm}
+    .pn>.s{border-bottom:.25mm solid #111;padding:1.3mm 2mm}.pn>.s:last-child{border-bottom:0}
+    .c{text-align:center}.b{font-weight:700}.lg{display:flex;align-items:center;gap:1.6mm;margin:.35mm 0;line-height:1.15}.ls{flex:0 0 8mm;display:flex;justify-content:center}
+    .lh{font-weight:700;font-size:2.6mm;margin:1mm 0 .3mm}.kv{display:grid;grid-template-columns:21mm 2.5mm 1fr;font-style:italic;font-weight:700;font-size:1.85mm;row-gap:.2mm}
+    .ket{flex:1 1 auto;overflow:hidden}.kol{display:grid;grid-template-columns:1fr 1fr}.kol>div{padding:1.1mm 2mm;font-size:1.9mm}.kol>div+div{border-left:.25mm solid #111}
+  </style></head><body><div class="sheet" data-geo='${JSON.stringify({ z: UTM.zona, s: UTM.selatan, E: [Ea, Na, Eb, Nb], F: [FX, FY, FW, FH] })}'>
+  <svg viewBox="0 0 420 297" style="position:absolute;left:0;top:0;width:420mm;height:297mm;font-family:${SERIF}">
+    <rect x="3" y="3" width="414" height="291" fill="none" stroke="#111" stroke-width=".35"/>
     <defs><clipPath id="pk"><rect x="${FX}" y="${FY}" width="${FW}" height="${FH}"/></clipPath></defs>
     <rect x="${FX}" y="${FY}" width="${FW}" height="${FH}" fill="#f7f4ec"/>
     <g clip-path="url(#pk)">${g}${grid}</g>
-    <rect x="${FX}" y="${FY}" width="${FW}" height="${FH}" fill="none" stroke="#111" stroke-width=".4"/>
-    <rect x="${FX - 10.5}" y="${FY - 10.5}" width="${FW + 21}" height="${FH + 21}" fill="none" stroke="#111" stroke-width=".3"/>
+    <rect x="${FX}" y="${FY}" width="${FW}" height="${FH}" fill="none" stroke="#111" stroke-width=".45"/>
     ${lab}
   </svg>
   <div class="pn">
-    <div style="font-size:2.4mm">${esc(O.lampiran)}<div class="kv" style="grid-template-columns:14mm 3mm 1fr;margin-top:.8mm"><span>Nomor</span><span>:</span><span>${esc(O.nomor)}</span><span>Tanggal</span><span>:</span><span>${esc(O.tanggal)}</span></div></div>
-    <div class="c">${O.logo ? `<img src="${O.logo}" style="max-height:16mm;max-width:60mm;display:block;margin:0 auto 1.5mm">` : ""}<div class="b" style="font-size:3.6mm;line-height:1.3">${esc(O.judul)}</div><div class="b" style="font-size:3mm;margin-top:.6mm">${esc(O.sub)}</div></div>
-    <div><div class="kv"><span>Jumlah titik bor</span><span>:</span><span>${pts.length} titik (${nS("EOH")} selesai, ${nS("PROGRES")} progres, ${nS("RENCANA")} rencana)</span>${luas ? `<span>Luas IUP</span><span>:</span><span>${luas.toLocaleString("id-ID", { maximumFractionDigits: 2 })} Ha</span>` : ""}<span>Meter dibor</span><span>:</span><span>${mBor.toLocaleString("id-ID", { maximumFractionDigits: 1 })} m</span>${khKelas.length ? (() => { const rk = rekapKH(O.kh, Wl); return rk ? `<span>Fungsi kawasan dalam IUP</span><span>:</span><span>${rk.map((x) => `${esc(x.kelas)} ${x.pct.toFixed(1).replace(".", ",")} %${luas ? ` (±${Math.round((x.pct * luas) / 100).toLocaleString("id-ID")} Ha)` : ""}`).join("; ")}</span>` : ""; })() : ""}</div></div>
-    <div class="c"><div class="b" style="font-size:3.4mm;margin-bottom:1mm">Skala 1 : ${S.toLocaleString("id-ID")}</div>${skalaSVG}
-      <svg viewBox="0 0 10 14" style="width:7mm;height:10mm;display:block;margin:1mm auto 0"><text x="5" y="3.4" font-size="3.6" text-anchor="middle" font-weight="700">U</text><polygon points="5,4.5 9,13.5 5,10.8 1,13.5" fill="#111"/></svg></div>
-    <div><div class="kv" style="grid-template-columns:26mm 3mm 1fr;font-size:2.3mm"><span>Sistem Proyeksi</span><span>:</span><span>${zonaTxt}</span><span>Datum Horizontal</span><span>:</span><span>World Geodetic System 1984 (WGS 84)</span><span>Sistem Koordinat</span><span>:</span><span>Geografis (derajat) dan UTM (meter)</span><span>Interval Grid</span><span>:</span><span>Geografis ${gI >= 1 / 60 ? Math.round(gI * 60) + "'" : Math.round(gI * 3600) + '"'} ; UTM ${gs.toLocaleString("id-ID")} m</span></div></div>
-    <div><h4>KETERANGAN</h4>
-      ${poly.length ? leg(garis("#e01b1b", 0.9), "Batas IUP") : ""}
-      ${khKelas.length ? `<div class="b" style="margin:1mm 0 .3mm">Kawasan Hutan</div><div style="display:grid;grid-template-columns:1fr 1fr;column-gap:1mm;font-size:2.3mm">${khKelas.map((x) => leg(`<span style="display:inline-block;width:7mm;height:3.4mm;background:${esc(x.warna)};opacity:.75;border:.2mm solid #5a3d00"></span>`, `${esc(x.nama || x.kelas)}${x.nama && x.nama !== x.kelas ? ` (${esc(x.kelas)})` : ""}`)).join("")}</div><div class="b" style="margin:1mm 0 .3mm">Pemboran</div>` : ""}
-      ${!V || V.st?.RENCANA !== false ? leg(dot(WARNA_STATUS.RENCANA, 1.3), "Titik rencana pemboran") : ""}${!V || V.st?.PROGRES !== false ? leg(dot(WARNA_STATUS.PROGRES), "Titik bor progres (sedang dibor)") : ""}${!V || V.st?.EOH !== false || V.st?.STB !== false ? leg(dot(WARNA_STATUS.EOH), "Titik bor selesai (EOH / STB)") : ""}
-      ${poly.length && (!V || V.iupno) ? leg(`<svg viewBox="0 0 4 4" style="width:2.4mm;height:2.4mm"><circle cx="2" cy="2" r="1.4" fill="#e01b1b"/></svg>`, "Titik koordinat batas IUP (nomor)") : ""}
-      ${latar === "sat" ? leg(`<span style="display:inline-block;width:6mm;height:3mm;background:linear-gradient(90deg,#4b5b3a,#8a8f6a,#5d6b4a)"></span>`, "Citra satelit") : latar === "osm" ? leg(`<span style="display:inline-block;width:6mm;height:3mm;background:#f2efe9;border:.2mm solid #bbb"></span>`, "Peta dasar OpenStreetMap") : ""}
-      ${adaElev ? leg(`<span style="display:inline-block;width:6mm;height:3mm;background:linear-gradient(90deg,#26734d,#e9d48a,#b5651d,#f5f5f5)"></span>`, "Warna elevasi (DEMNAS)") : ""}${adaLereng ? leg(`<span style="display:inline-block;width:6mm;height:3mm;background:linear-gradient(90deg,#2e8b57,#d4e157,#ff9800,#c62828)"></span>`, "Kemiringan lereng (datar → sangat curam)") : ""}
-      ${pts.some((p) => p.di_dalam_iup === false) ? leg(`<svg viewBox="0 0 4 4" style="width:3.2mm;height:3.2mm"><circle cx="2" cy="2" r="1.6" fill="#fff" stroke="#e00" stroke-width=".6"/></svg>`, "Titik di luar batas IUP") : ""}
-      ${adaKontur ? leg(garis("#8a5a33", 0.5), `Kontur indeks ${_konturCache.kp.indeks} m`) + leg(garis("#b98a62", 0.25), `Kontur ${_konturCache.kp.iv} m`) : ""}
-      ${LAY.map((l) => leg(garis(esc(l.warna || "#00b7ff"), 0.6), esc(l.nama))).join("")}
-      ${khKelas.length ? "" : leg(garis("#8cc8ee", 0.4), "Grid geografis")}${khKelas.length ? "" : leg(`<svg viewBox="0 0 4 4" style="width:3mm;height:3mm"><path d="M0,2H4M2,0V4" stroke="#111" stroke-width=".4"/></svg>`, "Grid UTM")}
-      ${adaCitra ? leg(`<span style="display:inline-block;width:6mm;height:3mm;background:linear-gradient(90deg,#6b7f4a,#9aa77a)"></span>`, "Citra drone") : ""}${adaHS ? leg(`<span style="display:inline-block;width:6mm;height:3mm;background:linear-gradient(135deg,#fff,#9a9a9a 55%,#444)"></span>`, "Bayangan relief (hillshade)") : ""}</div>
-    <div style="font-size:2.2mm"><b>Sumber:</b><ol>${sumber.map((s) => `<li>${esc(s)}</li>`).join("")}</ol></div>
-    ${O.catatan ? `<div style="font-size:2.2mm"><b>Catatan:</b><div style="white-space:pre-line;margin-top:.4mm">${esc(O.catatan)}</div></div>` : ""}
-    <div><b style="font-size:2.4mm">Peta Situasi</b> <span style="font-size:2.2mm">— ${esc(situasiKet)}</span><div style="position:relative;width:${IW}mm;height:${IH}mm;overflow:hidden;border:.2mm solid #777;margin-top:.8mm;background:#aad3df">${inset}</div><div style="display:flex;align-items:center;gap:1.5mm;font-size:2.1mm;margin-top:.6mm"><span style="display:inline-block;width:3mm;height:2.2mm;border:.5mm solid #e01b1b"></span>Lokasi yang dipetakan</div></div>
-    <div class="c" style="margin-top:auto;font-size:2.5mm">${esc(O.kota ? O.kota + ", " : "")}${tglTtd}<div class="b">${esc(O.perusahaan)}</div><div>${esc(O.jabatan)}</div><div style="height:15mm"></div><div class="b" style="text-decoration:underline">${esc(O.nama || "........................................")}</div></div>
-    <div class="c" style="background:#f1f1f1"><div class="b" style="font-size:3.2mm">${esc(O.perusahaan)}</div><div>${thn}</div></div>
+    <div class="s c"><div style="display:flex;justify-content:center;align-items:center;gap:3mm;height:11mm">${O.logo ? `<img src="${O.logo}" style="max-height:9mm;max-width:30mm">` : ""}${logo2 ? `<img src="${logo2}" style="max-height:10mm;max-width:12mm">` : ""}</div>
+      <div class="b" style="font-size:3.9mm;line-height:1.2;margin-top:.8mm">${esc(O.judul)}</div>${sub2.map((s, i) => `<div class="b" style="font-size:${i ? 2.3 : 2.5}mm;line-height:1.3">${esc(s)}</div>`).join("")}</div>
+    <div class="s c"><svg viewBox="0 0 20 20" style="width:13mm;height:13mm;display:block;margin:0 auto"><g font-size="2.6" font-weight="700" text-anchor="middle"><text x="10" y="2.6">U</text><text x="10" y="19.6">S</text><text x="1.2" y="10.9">B</text><text x="18.8" y="10.9">T</text></g>
+        <polygon points="10,3.4 11.3,8.7 10,10" fill="#111"/><polygon points="10,3.4 8.7,8.7 10,10" fill="#fff" stroke="#111" stroke-width=".25"/><polygon points="10,16.6 8.7,11.3 10,10" fill="#111"/><polygon points="10,16.6 11.3,11.3 10,10" fill="#fff" stroke="#111" stroke-width=".25"/>
+        <polygon points="3.4,10 8.7,8.7 10,10" fill="#111"/><polygon points="3.4,10 8.7,11.3 10,10" fill="#fff" stroke="#111" stroke-width=".25"/><polygon points="16.6,10 11.3,11.3 10,10" fill="#111"/><polygon points="16.6,10 11.3,8.7 10,10" fill="#fff" stroke="#111" stroke-width=".25"/>
+        <polygon points="10,6.5 11.6,8.4 13.5,10 11.6,11.6 10,13.5 8.4,11.6 6.5,10 8.4,8.4" fill="none" stroke="#111" stroke-width=".2"/></svg>
+      <div class="b" style="font-size:3.4mm;margin:.6mm 0 .4mm">Skala 1:${S.toLocaleString("id-ID")}</div>${skalaSVG}</div>
+    <div class="s ket"><div class="b" style="font-size:2.7mm">KETERANGAN</div>
+      ${legBor ? grp("Titik bor") + legBor : ""}${legBatas ? grp("Batas &amp; lapisan") + legBatas : ""}${legKH ? grp("Kawasan hutan") + legKH : ""}${legTopo ? grp("Topografi") + legTopo : ""}${grp("Grid") + legGrid}
+      <div class="kv" style="margin-top:2mm"><span>Sistem Koordinat</span><span>:</span><span>UTM Zona ${ZU.zona} ${ZU.selatan ? "S" : "N"}</span><span>Datum</span><span>:</span><span>WGS 1984</span><span>Proyeksi</span><span>:</span><span>Transverse Mercator</span><span>Satuan</span><span>:</span><span>Meter</span></div></div>
+    <div class="s"><div style="font-size:2.6mm;margin-bottom:.8mm">Peta Situasi</div><div style="display:flex;gap:2mm;justify-content:center">${SIT.panel.map((p) => `<div style="flex:0 0 ${SIT.IW}mm"><div style="position:relative;width:${SIT.IW}mm;height:${SIT.IH}mm;overflow:hidden;border:.2mm solid #555;background:#aad3df">${p.html}</div><div class="c" style="font-size:1.8mm;margin-top:.4mm">${esc(p.nama)}</div></div>`).join("")}</div></div>
+    <div class="s" style="font-size:1.8mm;line-height:1.3"><b style="text-decoration:underline;font-size:2mm">Sumber data :</b><div>${sumber.map(esc).join("; ")}.</div>${O.catatan ? `<div style="white-space:pre-line;margin-top:.5mm"><b>Catatan:</b> ${esc(O.catatan)}</div>` : ""}</div>
+    <div class="s" style="font-size:1.9mm">Tanggal : ${esc(tgl)}</div>
+    <div class="s" style="font-size:1.9mm">Dibuat oleh : ${esc(O.dibuat || me?.full_name || "")}</div>
+    <div class="kol"><div>Lembar : 1/1<br>Kertas : A3</div><div>Diperiksa oleh : ${esc(O.diperiksa || "")}<br>Disetujui oleh : ${esc(O.disetujui || "")}</div></div>
   </div></div></body></html>`;
+}
+// v.214: huruf peta A3 = Cambria; perangkat tanpa Cambria memakai Caladea (OFL, ukuran huruf identik), ditanam sebagai data URL agar ikut tergambar ke PDF
+let _fontPeta = null;
+async function fontPetaCSS() {
+  if (_fontPeta != null) return _fontPeta;
+  const keData = (b) => new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.onerror = () => r(null); f.readAsDataURL(b); });
+  const F = [["400-normal", 400, "normal"], ["700-normal", 700, "normal"], ["400-italic", 400, "italic"]];
+  const css = await Promise.all(F.map(async ([f, w, s]) => { try { const u = await keData(await (await fetch(`vendor/fonts/caladea-latin-${f}.woff2`)).blob()); return u ? `@font-face{font-family:Caladea;src:url(${u}) format("woff2");font-weight:${w};font-style:${s}}` : ""; } catch { return ""; } }));
+  return (_fontPeta = css.join(""));
+}
+let _logoTerra = null;
+async function logoTerra() {
+  if (_logoTerra) return _logoTerra;
+  try { const b = await (await fetch("logo-terra.png")).blob(); _logoTerra = await new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.onerror = () => r(null); f.readAsDataURL(b); }); } catch {}
+  return _logoTerra;
+}
+// v.214: peta situasi 2 panel — pulau (kotak merah = cakupan panel kabupaten) dan kabupaten (kotak merah = cakupan peta)
+async function petaSituasi2(lc, la, kA, kB) {
+  const REG = [["Pulau Sumatera", [95.0, -6.2, 106.3, 6.1]], ["Pulau Jawa & Bali", [105.0, -8.9, 115.8, -5.8]], ["Pulau Kalimantan", [108.5, -4.3, 119.3, 7.1]], ["Pulau Sulawesi", [118.7, -6.3, 125.5, 2.1]],
+    ["Nusa Tenggara", [115.8, -11.0, 125.3, -7.8]], ["Kepulauan Maluku", [124.6, -8.5, 135.0, 3.0]], ["Pulau Papua", [130.8, -9.3, 141.1, 1.0]]];
+  const cocok = REG.filter(([, b]) => lc >= b[0] && lc <= b[2] && la >= b[1] && la <= b[3]).sort((a, b) => Math.hypot(lc - (a[1][0] + a[1][2]) / 2, la - (a[1][1] + a[1][3]) / 2) - Math.hypot(lc - (b[1][0] + b[1][2]) / 2, la - (b[1][1] + b[1][3]) / 2));
+  const [regNama, rb] = cocok[0] ?? ["Regional", [lc - 4, la - 3, lc + 4, la + 3]];
+  let kab = "", prov = "";
+  try { if (navigator.onLine) { const ctl = new AbortController(); setTimeout(() => ctl.abort(), 5000);
+    const j = await (await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=8&accept-language=id&lat=${la}&lon=${lc}`, { signal: ctl.signal })).json();
+    kab = j?.address?.county ?? j?.address?.city ?? j?.address?.regency ?? ""; prov = (j?.address?.state ?? j?.address?.province ?? "").replace(/^Provinsi\s+/i, ""); } } catch {}
+  const IW = 33, IH = 36, txf = (lon, z) => ((lon + 180) / 360) * 2 ** z, tyf = (lat, z) => ((1 - Math.log(Math.tan((lat * Math.PI) / 180) + 1 / Math.cos((lat * Math.PI) / 180)) / Math.PI) / 2) * 2 ** z;
+  // panel kabupaten: ±0,45° bujur di sekitar lokasi (cukup untuk satu kabupaten), tinggi mengikuti rasio panel
+  const dx = Math.max(0.45, (kB[0] - kA[0]) * 3), dy = dx * IH / IW;
+  const kb = [lc - dx, la - dy, lc + dx, la + dy];
+  const panel = (bb, kotakA, kotakB, z0) => { let z = 3, ts = 0; for (let k = z0; k >= 3; k--) { const t = Math.min(IW / (txf(bb[2], k) - txf(bb[0], k)), IH / (tyf(bb[1], k) - tyf(bb[3], k))); if (t >= 12) { z = k; ts = t; break; } }
+    if (!ts) ts = Math.min(IW / (txf(bb[2], 3) - txf(bb[0], 3)), IH / (tyf(bb[1], 3) - tyf(bb[3], 3)));
+    const cX = (txf(bb[0], z) + txf(bb[2], z)) / 2, cY = (tyf(bb[1], z) + tyf(bb[3], z)) / 2, MX = (tx) => IW / 2 + (tx - cX) * ts, MY = (ty) => IH / 2 + (ty - cY) * ts;
+    let h = "";
+    for (let tx = Math.floor(cX - IW / 2 / ts); tx <= Math.floor(cX + IW / 2 / ts); tx++) for (let ty = Math.floor(cY - IH / 2 / ts); ty <= Math.floor(cY + IH / 2 / ts); ty++)
+      if (ty >= 0 && ty < 2 ** z) h += `<img src="https://tile.openstreetmap.org/${z}/${((tx % 2 ** z) + 2 ** z) % 2 ** z}/${ty}.png" style="position:absolute;left:${MX(tx)}mm;top:${MY(ty)}mm;width:${ts + 0.05}mm;height:${ts + 0.05}mm" onerror="this.remove()">`;
+    const x0 = MX(txf(kotakA[0], z)), y0 = MY(tyf(kotakA[1], z)), x1 = MX(txf(kotakB[0], z)), y1 = MY(tyf(kotakB[1], z)), w = Math.max(1.6, x1 - x0), hh = Math.max(1.6, y1 - y0);
+    h += `<div style="position:absolute;left:${(x0 + x1) / 2 - w / 2}mm;top:${(y0 + y1) / 2 - hh / 2}mm;width:${w}mm;height:${hh}mm;border:.45mm solid #e01b1b;background:rgba(224,27,27,.25);box-sizing:border-box"></div>`;
+    return h; };
+  return { IW, IH, wilayah: kab ? `${kab.toUpperCase()}${prov ? ", " + prov.toUpperCase() : ""}` : prov ? `PROVINSI ${prov.toUpperCase()}` : "",
+    panel: [{ html: panel(rb, [kb[0], kb[3]], [kb[2], kb[1]], 8), nama: regNama }, { html: panel(kb, kA, kB, 11), nama: kab || "Sekitar lokasi" }] };
 }
 async function petaSVG(L, o = {}) {
   const W = o.w ?? 900, H = o.h ?? 580, pad = 0.12;
