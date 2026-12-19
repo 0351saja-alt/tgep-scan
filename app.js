@@ -453,7 +453,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-18.218";
+const APP_VERSION = "2026-12-19.219";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -10403,14 +10403,14 @@ async function baView(v) {
     $("#baL").innerHTML = (data ?? []).map((r) => `<li style="flex-wrap:wrap"><span class="pill ${r.status === "FINAL" ? "APPROVED" : "ANTRE"}">${esc(r.status)}</span><span style="flex:1;min-width:170px"><b>${r.jenis === "BASTP" ? "BASTP" : "BA stop bor"}</b> · ${esc(r.bhid ?? `${r.dari} s/d ${r.sampai}`)}<br><span class="muted">${esc(r.nomor ?? "")}<br>TTD: ${ttdK(r)}</span></span>
       ${r.jenis === "BASTP" && !(r.ba_signature ?? []).some((g) => g.slot === "DIREKTUR") && me?.role === "admin" ? `<button data-td="${r.id}" style="flex:0;white-space:nowrap">✍️ TTD Direktur</button>` : ""}
       ${r.status === "FINAL" && (me?.role === "admin" || me?.is_owner || (r.ba_signature ?? []).some((g) => g.signer_id === session?.user?.id)) ? `<button class="danger" data-bb="${r.id}" style="flex:0;white-space:nowrap" title="Cabut semua TTD BA ini agar bisa diperbaiki, lalu ditandatangani ulang">🔓 Buka TTD</button>` : ""}<button class="sec" data-v="${r.id}" style="flex:0">👁 Lihat</button><button class="sec" data-e="${r.id}" style="flex:0">✏️ Edit</button><button class="sec" data-p="${r.id}" style="flex:0">🖨 Cetak</button><button class="sec" data-w="${r.id}" style="flex:0;white-space:nowrap" title="Unduh sebagai file Word (.docx)">⬇️ Word</button>${me?.role === "admin" || (r.status !== "FINAL" && r.created_by === session?.user?.id) ? `<button class="danger" data-hb="${r.id}" data-nm="${esc(`${r.jenis === "BASTP" ? "BASTP" : "BA stop bor"} ${r.bhid ?? `${r.dari} s/d ${r.sampai}`}`)}" style="flex:0" title="Hapus berita acara yang salah">🗑 Hapus</button>` : ""}</li>`).join("") || `<li class="muted">Belum ada.</li>`;
-    $("#baL").querySelectorAll("[data-v]").forEach((b) => (b.onclick = async () => { const { data: r } = await sb.from("berita_acara").select("*").eq("id", b.dataset.v).single(); cetakBA(b.dataset.v, { lihat: true, r: r ? await simpanSegar(r) : undefined }); }));
+    $("#baL").querySelectorAll("[data-v]").forEach((b) => (b.onclick = async () => { const { data: r } = await sb.from("berita_acara").select("*").eq("id", b.dataset.v).maybeSingle(); cetakBA(b.dataset.v, { lihat: true, r: r ? await simpanSegar(r) : undefined }); }));
     $("#baL").querySelectorAll("[data-e]").forEach((b) => (b.onclick = () => edit(b.dataset.e)));
     // v.178: 🔓 Buka TTD BA — penanda tangan BA itu, admin, atau owner (alasan wajib, semua TTD dicabut, BA kembali DRAFT)
     $("#baL").querySelectorAll("[data-bb]").forEach((b) => (b.onclick = async () => { const al = prompt("Alasan membuka tanda tangan BA ini (wajib, tercatat di log):"); if (al == null) return; if (al.trim().length < 5) return alert("Alasan wajib diisi (minimal 5 huruf).");
       if (!confirm("Semua tanda tangan BA ini akan dicabut dan BA kembali menjadi DRAFT. Setelah diperbaiki, BA perlu ditandatangani ulang. Lanjutkan?")) return;
       const { error } = await sb.rpc("buka_ttd_ba", { p_ba: b.dataset.bb, p_alasan: al.trim() }); if (error) return alert(/function|schema cache/i.test(error.message) ? "Fitur Buka TTD BA belum aktif di server." : "Gagal: " + error.message); toast("🔓 TTD BA dibuka — BA kembali DRAFT."); daftar(); }));
-    $("#baL").querySelectorAll("[data-w]").forEach((b) => (b.onclick = async () => { const { data: r } = await sb.from("berita_acara").select("*").eq("id", b.dataset.w).single(); cetakBA(b.dataset.w, { lihat: true, word: true, r: r ? await simpanSegar(r) : undefined }); }));
-    $("#baL").querySelectorAll("[data-p]").forEach((b) => (b.onclick = async () => { const { data: r } = await sb.from("berita_acara").select("*").eq("id", b.dataset.p).single(); cetakBA(b.dataset.p, { r: r ? await simpanSegar(r) : undefined }); }));
+    $("#baL").querySelectorAll("[data-w]").forEach((b) => (b.onclick = async () => { const { data: r } = await sb.from("berita_acara").select("*").eq("id", b.dataset.w).maybeSingle(); cetakBA(b.dataset.w, { lihat: true, word: true, r: r ? await simpanSegar(r) : undefined }); }));
+    $("#baL").querySelectorAll("[data-p]").forEach((b) => (b.onclick = async () => { const { data: r } = await sb.from("berita_acara").select("*").eq("id", b.dataset.p).maybeSingle(); cetakBA(b.dataset.p, { r: r ? await simpanSegar(r) : undefined }); }));
     // v.92: BASTP — TTD Direktur dengan PIN / kartu QR
     $("#baL").querySelectorAll("[data-td]").forEach((b) => (b.onclick = async () => { const t = await signDialog0("DIREKTUR", KOP.direktur); if (!t?.signer_id) return;
       const { error } = await sb.rpc("ttd_ba_direktur", { p_ba: b.dataset.td, p_signer: t.signer_id, p_method: t.method, p_proof: t.proof }); if (error) return alert("Gagal: " + error.message); toast("✓ Ditandatangani Direktur"); daftar(); }));
@@ -10424,19 +10424,29 @@ async function baView(v) {
   const ttdAwal = (jenis, b) => jenis === "BASTP"
     ? { direktur: KOP.direktur, direktur_jabatan: KOP.jabatanDir, penerima: SITE_REP.nama, penerima_jabatan: SITE_REP.jabatan, penerima_pt: KOP.pemberi, tempat: "Bungku Utara", tanggal: todayWIB() }
     : { geologist: WSG[b] ?? prof?.full_name ?? me?.full_name ?? "", geologist_jabatan: "Wellsite Geologist", penerima: SITE_REP.nama, penerima_jabatan: SITE_REP.jabatan, penerima_pt: KOP.pemberi, tempat: "Bungku Utara", tanggal: todayWIB() };
-  $("#baBuat").onclick = async () => { const b = $("#baB").value; if (!b) return;
-    const isi = { ...ringkas(b), ...ttdAwal("BA_STOP", b), catatan: "", pernyataan: "Pada hari ini telah dilakukan pemberhentian pemboran (stop bor) pada titik tersebut di atas dengan rincian sebagai berikut. Berita acara ini dibuat dengan sebenarnya untuk dipergunakan sebagaimana mestinya." };
-    const { data, error } = await sb.from("berita_acara").insert({ jenis: "BA_STOP", nomor: await nomor("BA_STOP"), bhid: b, isi }).select("id").single(); if (error) return ($("#baE").textContent = error.message);
-    await daftar(); edit(data.id); };
+  // v.219: BA disimpan dengan kolom project = proyek aktif. Sebelumnya pengguna tanpa penugasan (Owner, admin) menyimpan project NULL →
+  // BA tidak terbaca di proyek non-induk (DSN) → "Cannot coerce the result to a single JSON object" dan setiap klik ulang membuat BA ganda.
+  // Tombol dikunci selama permintaannya berjalan; bila titik sudah punya BA DRAFT, BA itu yang dibuka (tidak membuat nomor baru).
+  $("#baBuat").onclick = async (ev) => { const b = $("#baB").value; if (!b) return; const tb = ev.currentTarget; tb.disabled = true; $("#baE").textContent = "";
+    try {
+      const { data: ada } = await sb.from("berita_acara").select("id,status").eq("jenis", "BA_STOP").eq("bhid", b).neq("status", "BATAL").order("created_at", { ascending: false });
+      const draf = (ada ?? []).find((x) => x.status !== "FINAL");
+      if (draf) { toast(`BA stop bor ${b} sudah ada (DRAFT) — dibuka untuk diedit`); return edit(draf.id); }
+      if ((ada ?? []).length && !confirm(`BA stop bor ${b} sudah FINAL. Buat BA baru lagi?`)) return;
+      const isi = { ...ringkas(b), ...ttdAwal("BA_STOP", b), catatan: "", pernyataan: "Pada hari ini telah dilakukan pemberhentian pemboran (stop bor) pada titik tersebut di atas dengan rincian sebagai berikut. Berita acara ini dibuat dengan sebenarnya untuk dipergunakan sebagaimana mestinya." };
+      const { data, error } = await sb.from("berita_acara").insert({ jenis: "BA_STOP", nomor: await nomor("BA_STOP"), bhid: b, isi, project: proyekAktif() || null }).select("id").single(); if (error) return ($("#baE").textContent = error.message);
+      await daftar(); await edit(data.id);
+    } finally { tb.disabled = false; } };
   $("#baBuat2").onclick = async () => { const f = $("#baF").value, t = $("#baT").value, t0 = t; if (!f || !t || f > t) return ($("#baE").textContent = "Isi periode dengan benar.");
     const titik = titikPeriode(f, t);
     const isi = { ...ttdAwal("BASTP"), titik, pekerjaan: "Jasa pemboran eksplorasi — site PT Luwuk Gas Sejati", rencana: "14", cek: BASTP_CEK.map((t) => ({ t, ya: "Ya" })), catatan: "",
       serah: BASTP_SERAH.map((t) => ({ t, ya: "Ya", ket: /Database/.test(t) ? `File Excel ekspor database s/d ${t0 ?? ""} (semua sheet) + akses baca aplikasi` : "" })),
       penutup: "Dengan ditandatanganinya Berita Acara ini, PIHAK KEDUA menyatakan telah menerima hasil pekerjaan beserta data dan dokumen tersebut di atas dari PIHAK PERTAMA. Berita Acara ini dibuat dalam rangkap 2 (dua), masing-masing mempunyai kekuatan hukum yang sama, untuk dipergunakan sebagaimana mestinya.", pernyataan: `PIHAK PERTAMA menyerahkan kepada PIHAK KEDUA, dan PIHAK KEDUA menerima dari PIHAK PERTAMA, hasil pekerjaan pemboran eksplorasi periode ${f} s/d ${t} beserta seluruh data, dokumen dan database pemboran dengan rincian sebagai berikut.` };
-    const { data, error } = await sb.from("berita_acara").insert({ jenis: "BASTP", nomor: await nomor("BASTP"), dari: f, sampai: t, isi }).select("id").single(); if (error) return ($("#baE").textContent = error.message);
+    const { data, error } = await sb.from("berita_acara").insert({ jenis: "BASTP", nomor: await nomor("BASTP"), dari: f, sampai: t, isi, project: proyekAktif() || null }).select("id").single(); if (error) return ($("#baE").textContent = error.message);
     await daftar(); edit(data.id); };
   // ----- menu edit -----
-  const edit = async (id) => { const { data: r, error } = await sb.from("berita_acara").select("*").eq("id", id).single(); if (error) return alert(error.message);
+  const edit = async (id) => { const { data: r, error } = await sb.from("berita_acara").select("*").eq("id", id).maybeSingle(); if (error) return alert(error.message);
+    if (!r) return alert("Berita acara tersimpan, tetapi tidak terbaca di proyek yang sedang aktif. Coba pilih proyek lain di kepala aplikasi, lalu buka lagi dari daftar.");
     const I = r.status === "FINAL" ? r.isi ?? {} : kunciTTD({ ...(r.isi ?? {}) }, r), TK = new Set(["geologist", "geologist_jabatan", "penerima", "penerima_jabatan", "penerima_pt"]);
     const inp = (k, l, w = "1 1 150px") => `<div style="flex:${w}"><label>${l}${TK.has(k) ? ' <span class="muted" style="font-size:11px">🔒 otomatis</span>' : ""}</label><input data-k="${k}" value="${esc(I[k] ?? "")}"${TK.has(k) ? ' readonly style="background:#EEF3F0;color:#333"' : ""}></div>`, kunci = r.status === "FINAL" && me?.role !== "admin";
     // v.57: BASTP belum FINAL → titik yang sudah selesai di database dalam periode BASTP otomatis ditambahkan (kecuali yang pernah dihapus manual)
@@ -10701,7 +10711,7 @@ async function ttdKlienDaftar(el) {
   el.querySelector("#ttRg").onclick = () => ttdView(el.querySelector("#ttRv"));
 }
 async function cetakBA(id, opsi = {}) {
-  const r0 = opsi.r ?? (await sb.from("berita_acara").select("*").eq("id", id).single()).data; if (!r0) return alert("Berita acara tidak ditemukan");
+  const r0 = opsi.r ?? (await sb.from("berita_acara").select("*").eq("id", id).maybeSingle()).data; if (!r0) return alert("Berita acara tidak ditemukan");
   const r = r0; const I = { ...(r.isi ?? {}) }, bast = r.jenis === "BASTP"; // v.91: penanda tangan sudah terkunci, tidak ditanya lagi saat cetak
   if (!opsi.w && !bast && r.status !== "FINAL" && isStaff()) { try { await sb.rpc("ttd_ba_wellsite", { p_ba: r.id }); } catch {} } // v.92: TTD wellsite otomatis dari TTD terdaftar
   const { data: SG } = await sb.from("ba_signature").select("slot,signer_name,signer_title,signature_path,method,signed_at").eq("ba_id", r.id);
