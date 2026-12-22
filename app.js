@@ -453,7 +453,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-22.224";
+const APP_VERSION = "2026-12-22.225";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -4556,7 +4556,7 @@ async function babAwalLaporan({ PJ, st, LB, HR, prof, T }) {
     sb.from("personil").select("nama,jabatan,aktif,project").limit(1000), sb.from("kirim_preparasi").select("no_kirim,tanggal,jumlah_karung,tujuan,kirim_preparasi_item(count)").gte("tanggal", st.from).lte("tanggal", st.to),
     bh.length ? sb.from("core_photo").select("id", { count: "exact", head: true }).in("bhid", bh) : { count: 0 }, bh.length ? sb.from("v_dh_collar").select("holeid,east,north,rl").in("holeid", bh) : { data: [] },
     sb.from("wilayah").select("nama,pemegang,nomor_sk,tanggal_sk,luas_sk_ha,datum_sumber,titik,project").eq("aktif", true)]);
-    ddr = a.data ?? []; ddrAll = a2.data ?? []; pers = (b.data ?? []).filter((p) => p.aktif !== false && (!PJ?.code || !p.project || p.project === PJ.code)); kirim = c.data ?? []; ncore = d.count ?? 0; col = (e.data ?? []).filter((x) => x.rl != null);
+    ddr = a.data ?? []; ddrAll = a2.data ?? []; pers = (b.data ?? []).filter((p) => p.aktif !== false && (!PJ?.code || !p.project || p.project === PJ.code)); kirim = (c.data ?? []).filter((k) => !kirimPemetaan(k)); ncore = d.count ?? 0; col = (e.data ?? []).filter((x) => x.rl != null);
     wil = (w.data ?? []).filter((x) => !PJ?.code || !x.project || x.project === PJ.code); } catch {}
   const rigs = [...new Set(ddr.map((d) => d.rig).filter(Boolean))].sort(), tipe = [...new Set(ddr.map((d) => d.rig_type).filter(Boolean))];
   const tgl = ddr.map((d) => d.report_date).sort(), tglAll = ddrAll.map((d) => d.report_date).filter(Boolean), jab = pers.reduce((m, p) => ((m[p.jabatan || "Lainnya"] = (m[p.jabatan || "Lainnya"] ?? 0) + 1), m), {});
@@ -4621,8 +4621,8 @@ async function babAkhirLaporan({ PJ, st, LB, HR, mCum }) {
   const sel = LB.filter((x) => ["EOH", "STB", "SELESAI"].includes(x.status)), tl = PJ?.target_lubang || LB.length, bh = LB.map((x) => x.bhid);
   let nDdr = 0, nCol = 0, ncore = 0, kirim = [], ba = [];
   try { const [a, b, c, d, e] = await Promise.all([sb.from("ddr").select("id", { count: "exact", head: true }).lte("report_date", st.to), bh.length ? sb.from("v_dh_collar").select("holeid,east").in("holeid", bh) : { data: [] },
-    bh.length ? sb.from("core_photo").select("id", { count: "exact", head: true }).in("bhid", bh) : { count: 0 }, sb.from("kirim_preparasi").select("id,status,penerima_ttd_at,kirim_preparasi_item(count)").lte("tanggal", st.to), sb.from("berita_acara").select("jenis,status,bhid,isi")]);
-    nDdr = a.count ?? 0; nCol = (b.data ?? []).filter((x) => x.east != null).length; ncore = c.count ?? 0; kirim = d.data ?? []; ba = e.data ?? []; } catch {}
+    bh.length ? sb.from("core_photo").select("id", { count: "exact", head: true }).in("bhid", bh) : { count: 0 }, sb.from("kirim_preparasi").select("id,no_kirim,status,penerima_ttd_at,kirim_preparasi_item(count)").lte("tanggal", st.to), sb.from("berita_acara").select("jenis,status,bhid,isi")]);
+    nDdr = a.count ?? 0; nCol = (b.data ?? []).filter((x) => x.east != null).length; ncore = c.count ?? 0; kirim = (d.data ?? []).filter((k) => !kirimPemetaan(k)); ba = e.data ?? []; } catch {}
   const conto = HR.reduce((s, h) => s + (+h.conto || 0), 0), cK = (k) => k.kirim_preparasi_item?.[0]?.count ?? 0, nKirim = kirim.reduce((s, k) => s + cK(k), 0), nTerima = kirim.filter((k) => k.penerima_ttd_at).reduce((s, k) => s + cK(k), 0);
   const nLog = HR.filter((h) => h.lstat === "LENGKAP").length, recs = HR.filter((h) => h.rec != null && sel.some((x) => x.bhid === h.b)).map((h) => +h.rec), rAvg = recs.length ? recs.reduce((a, b) => a + b, 0) / recs.length : null;
   const selB = new Set(sel.map((x) => x.bhid)), baOk = ba.filter((b) => b.jenis === "BA_STOP" && b.status === "FINAL" && selB.has(b.bhid ?? b.isi?.bhid)).length, bastp = ba.some((b) => b.jenis === "BASTP" && b.status === "FINAL");
@@ -6270,7 +6270,7 @@ async function waProgresClient(st0) {
       ambilLubangPeta(),
     ]);
     // v.147: sample terkirim = item form Kirim Preparasi berstatus DIKIRIM/DITERIMA s/d tanggal laporan (DRAFT belum dihitung)
-    const kp = await sb.from("v_kirim_preparasi").select("kirim_id,bhid,sample_no,status,jumlah_karung,tanggal").lte("tanggal", to).limit(5000).then((r) => r.data ?? null, () => null);
+    const kp = await sb.from("v_kirim_preparasi").select("kirim_id,bhid,sample_no,status,jumlah_karung,tanggal,depth_from").not("depth_from", "is", null).lte("tanggal", to).limit(5000).then((r) => r.data ?? null, () => null); // v.225: sampel pemetaan (tanpa depth) tidak ikut
     const LB = (LB0.data ?? []).filter((x) => (!pf || pf.bhids.includes(x.bhid) || x.status === "RENCANA") && (!st0.rig || !x.rig || x.rig === st0.rig || x.status === "RENCANA"));
     return (D = { from, to, PJ: pj ?? PJ, dd: (dd ?? []).filter((d) => !pf || !d.bhid || pf.bhids.includes(d.bhid) || pf.rigs.includes(d.rig)), hl: hl ?? [], LB, kp: kp && (!pf ? kp : kp.filter((x) => pf.bhids.includes(x.bhid))) });
   }
@@ -9258,8 +9258,17 @@ const MAP_STRUKTUR = ["", "Bidang perlapisan", "Kekar", "Sesar", "Foliasi", "Kon
 // v.210: warna litologi stasiun di Mode Mapping (ultramafik hijau, laterit merah-oranye, sedimen kuning-abu, karbonat biru)
 const WARNA_LITO_MAP = { Peridotit: "#2e7d32", Harzburgit: "#43a047", Dunit: "#1b5e20", Serpentinit: "#00897b", Gabro: "#6d4c41", Basal: "#37474f", Limonit: "#c62828", Saprolit: "#ef6c00", Rijang: "#8e24aa", Batugamping: "#1e88e5", Batupasir: "#fdd835", Batulempung: "#9e9e9e", Konglomerat: "#ff8f00", Breksi: "#795548" };
 const MAP_LITO = ["Peridotit", "Harzburgit", "Dunit", "Serpentinit", "Gabro", "Basal", "Limonit", "Saprolit", "Rijang", "Batugamping", "Batupasir", "Batulempung", "Konglomerat", "Breksi"];
+// v.225: sampel stasiun. sampel_ada: true = ada (kode wajib), false = tidak ada, null = belum dikonfirmasi (stasiun lama). Satu stasiun boleh beberapa kode, dipisah koma.
+const kodeSampel = (x) => String(x?.sampel_kode ?? "").toUpperCase().split(/[,;]/).map((y) => y.trim()).filter(Boolean);
+const statusSampel = (x) => (kodeSampel(x).length ? "Ada" : x?.sampel_ada === false ? "Tidak ada" : "Belum dikonfirmasi");
+// Kolom sampel_ada baru ada setelah SQL v119. Sebelum itu data tetap terkirim tanpa kolom ini; jawaban "tidak ada" ditulis di catatan supaya tidak hilang.
+async function kirimStasiun(row, kirim) {
+  const r = await kirim(row); if (!r.error || !/sampel_ada/i.test(r.error.message) || !/column|schema cache/i.test(r.error.message)) return r;
+  const { sampel_ada, ...lama } = row, ket = "Sampel: tidak ada"; if (sampel_ada === false && !String(lama.catatan ?? "").includes(ket)) lama.catatan = [lama.catatan, ket].filter(Boolean).join(" · ");
+  return kirim(lama);
+}
 const kolomStasiun = (x) => ({ Kode: x.kode, Tanggal: x.tanggal, Tim: x.tim, X_UTM51S: x.x_utm, Y_UTM51S: x.y_utm, Elevasi_m: x.elev, Lat: x.lat, Lon: x.lon, Akurasi_m: x.akurasi, Jenis: x.jenis_pengamatan, Litologi: x.litologi, Satuan_batuan: x.satuan_batuan,
-  Pelapukan: x.pelapukan, Deskripsi: x.deskripsi, Struktur: x.struktur, Strike: x.strike, Dip: x.dip, Dip_dir: x.dip_dir, Kode_sampel: x.sampel_kode, Jenis_sampel: x.sampel_jenis, Analisis_lab: x.sampel_analisis ? "Ya" : "", Jumlah_foto: (x.foto ?? []).length, Status: x.status, Catatan: x.catatan });
+  Pelapukan: x.pelapukan, Deskripsi: x.deskripsi, Struktur: x.struktur, Strike: x.strike, Dip: x.dip, Dip_dir: x.dip_dir, Sampel: statusSampel(x), Kode_sampel: x.sampel_kode, Jenis_sampel: x.sampel_jenis, Analisis_lab: x.sampel_analisis ? "Ya" : "", Jumlah_foto: (x.foto ?? []).length, Status: x.status, Catatan: x.catatan });
 async function stasiunData(proj) {
   if (online()) { const { data, error } = await sb.from("mapping_stasiun").select("*").eq("project", proj).order("tanggal", { ascending: false }).order("kode", { ascending: false });
     if (!error) { try { localStorage.setItem("stasiun|" + proj, JSON.stringify(data ?? [])); } catch {} return data ?? []; } if (/relation|does not exist|schema cache/i.test(error.message)) return null; }
@@ -9270,7 +9279,7 @@ async function syncStasiun(it) {
     const paths = [];
     for (const [i, bl] of (it.blobs ?? []).entries()) { const p = `${session.user.id}/${it.row.project}/st_${it.client_uuid}_${i + 1}.jpg`;
       const up = await sb.storage.from("mapping-files").upload(p, bl, { contentType: "image/jpeg", upsert: false }); if (up.error && !/exists|Duplicate/i.test(up.error.message)) throw new Error(up.error.message); paths.push(p); }
-    const r = await sb.from("mapping_stasiun").upsert({ ...it.row, client_uuid: it.client_uuid, foto: paths }, { onConflict: "client_uuid", ignoreDuplicates: true });
+    const r = await kirimStasiun(it.row, (row) => sb.from("mapping_stasiun").upsert({ ...row, client_uuid: it.client_uuid, foto: paths }, { onConflict: "client_uuid", ignoreDuplicates: true }));
     if (r.error) throw new Error(/duplicate key|project_kode/i.test(r.error.message) ? `Kode stasiun ${it.row.kode} sudah dipakai di proyek ini. Hapus dari antrean lalu catat ulang dengan kode lain.` : r.error.message);
     await qDel(it.client_uuid);
   } catch (e) { it.error = e.message; await qPut(it); }
@@ -9283,13 +9292,13 @@ async function mappingStasiun(el, proj, pj, SOW) {
   if (D === null) { $("#stL", el).innerHTML = `<p class="err">Tabel stasiun belum ada di server. Jalankan SQL v93 dulu.</p>`; $("#stB", el).disabled = true; return; }
   const antre = (await qAll()).filter((x) => x.kind === "stasiun" && x.row?.project === proj);
   const semua = () => [...antre.map((x) => ({ ...x.row, _antre: true, _err: x.error, foto: [] })), ...D];
-  const ns = D.filter((x) => x.sampel_kode).length, na = D.filter((x) => x.sampel_analisis).length, ts = sowM.reduce((t, y) => t + Number(y.target_sampel ?? 0), 0) || null; // v.208: jumlah semua blok
-  $("#stR", el).innerHTML = `Stasiun <b>${D.length}</b> · sampel diambil <b>${ns}</b> · untuk analisis lab <b>${na}</b>${ts ? ` / ${ts} (${Math.min(100, (na / ts) * 100).toFixed(0)} %)` : ""}${antre.length ? ` · <span class="err">${antre.length} di antrean HP</span>` : ""}`;
+  const ns = D.reduce((t, x) => t + kodeSampel(x).length, 0), nb = D.filter((x) => statusSampel(x) === "Belum dikonfirmasi").length, na = D.filter((x) => x.sampel_analisis).length, ts = sowM.reduce((t, y) => t + Number(y.target_sampel ?? 0), 0) || null; // v.208: jumlah semua blok
+  $("#stR", el).innerHTML = `Stasiun <b>${D.length}</b> · sampel diambil <b>${ns}</b>${nb ? ` · <span class="err">${nb} stasiun belum dikonfirmasi sampelnya</span>` : ""} · untuk analisis lab <b>${na}</b>${ts ? ` / ${ts} (${Math.min(100, (na / ts) * 100).toFixed(0)} %)` : ""}${antre.length ? ` · <span class="err">${antre.length} di antrean HP</span>` : ""}`;
   const daftar = () => { const f = $("#stF", el).value.trim().toLowerCase(), L = semua().filter((x) => !f || [x.kode, x.litologi, x.satuan_batuan, x.sampel_kode, x.tim].some((y) => String(y ?? "").toLowerCase().includes(f)));
     $("#stL", el).innerHTML = L.length ? `<div style="overflow-x:auto"><table class="tbl" style="width:100%;font-size:13px"><tr><th>Kode</th><th>Tanggal</th><th>Tim</th><th>X / Y (UTM)</th><th>Litologi</th><th>Struktur</th><th>Sampel</th><th>Foto</th><th>Status</th></tr>
       ${L.map((x) => `<tr ${x._antre ? "" : `data-ms="${x.id}" style="cursor:pointer"`}><td><b>${esc(x.kode)}</b></td><td>${esc(x.tanggal)}</td><td>${esc(x.tim ?? "")}</td><td>${x.x_utm != null ? `${fmtNm(x.x_utm)} / ${fmtNm(x.y_utm)}` : "-"}</td>
         <td>${esc(x.litologi ?? "")}${x.pelapukan ? `<br><span class="muted">${esc(x.pelapukan)}</span>` : ""}</td><td>${x.struktur ? `${esc(x.struktur)}${x.strike != null ? ` N${fmtNm(x.strike)}°E/${fmtNm(x.dip)}°` : ""}` : "-"}</td>
-        <td>${esc(x.sampel_kode ?? "")}${x.sampel_analisis ? " 🧪" : ""}</td><td>${(x.foto ?? []).length || "-"}</td>
+        <td>${x.sampel_kode ? esc(x.sampel_kode) : `<span class="muted">${statusSampel(x).toLowerCase()}</span>`}${x.sampel_analisis ? " 🧪" : ""}</td><td>${(x.foto ?? []).length || "-"}</td>
         <td>${x._antre ? `<span class="pill ${x._err ? "REJECTED" : "ANTRE"}" title="${esc(x._err ?? "")}">${x._err ? "galat" : "antre"}</span>` : `<span class="pill ${x.status === "DIPERIKSA" ? "APPROVED" : "DRAFT"}">${esc(x.status)}</span>`}</td></tr>`).join("")}</table></div>`
       : `<p class="muted">Belum ada stasiun${f ? " yang cocok" : ""}. Stasiun juga bisa berasal dari waypoint GPX/KML yang diunggah.</p>`;
     $("#stL", el).querySelectorAll("[data-ms]").forEach((tr) => (tr.onclick = () => detail(D.find((x) => x.id === tr.dataset.ms)))); };
@@ -9308,8 +9317,10 @@ async function mappingStasiun(el, proj, pj, SOW) {
       <label>Deskripsi (warna, tekstur, mineral, ukuran butir, dll.)<textarea id="fD" rows="3">${esc(s.deskripsi ?? "")}</textarea></label>
       <div class="row"><label style="flex:2">Struktur<select id="fS">${MAP_STRUKTUR.map((y) => `<option value="${y}" ${s.struktur === y ? "selected" : ""}>${y || "(tidak ada)"}</option>`).join("")}</select></label>
         <label style="flex:1">Strike (°)<input id="fSt" type="number" min="0" max="360" value="${s.strike ?? ""}"></label><label style="flex:1">Dip (°)<input id="fDp" type="number" min="0" max="90" value="${s.dip ?? ""}"></label><label style="flex:1">Dip dir (°)<input id="fDd" type="number" min="0" max="360" value="${s.dip_dir ?? ""}"></label></div>
-      <div class="row" style="align-items:end"><label style="flex:1">Kode sampel<input id="fSk" value="${esc(s.sampel_kode ?? "")}" placeholder="kosongkan bila tidak ada"></label><label style="flex:1">Jenis sampel<input id="fSj" value="${esc(s.sampel_jenis ?? "")}" placeholder="rock chip / grab / soil"></label>
-        <label style="flex:0;white-space:nowrap"><input type="checkbox" id="fSa" ${s.sampel_analisis ? "checked" : ""} style="width:auto"> untuk analisis lab</label></div>
+      <div class="card" style="padding:8px;background:#F3F7F5"><label><b>Ada sampel di stasiun ini? *</b><select id="fSq"><option value="">${e && statusSampel(s) === "Belum dikonfirmasi" ? "— belum dikonfirmasi —" : "— pilih —"}</option><option value="1" ${statusSampel(s) === "Ada" ? "selected" : ""}>Ada sampel</option><option value="0" ${statusSampel(s) === "Tidak ada" ? "selected" : ""}>Tidak ada sampel</option></select></label>
+        <div id="fSd" style="display:none"><div class="row" style="align-items:end"><label style="flex:1">Kode sampel *<input id="fSk" value="${esc(s.sampel_kode ?? "")}" placeholder="mis. ${esc(proj)}-STA012A" autocapitalize="characters"></label><label style="flex:1">Jenis sampel<input id="fSj" value="${esc(s.sampel_jenis ?? "")}" placeholder="mis. Limonit / Saprolit"></label></div>
+        <label style="display:flex;gap:6px;align-items:center;white-space:nowrap"><input type="checkbox" id="fSa" ${s.sampel_analisis ? "checked" : ""} style="width:auto"> untuk analisis lab</label>
+        <p class="muted" style="margin:4px 0 0;font-size:12px">Kode = kode stasiun + huruf (A, B, C). Lebih dari satu sampel: pisahkan dengan koma. Cocokkan dengan kode di kantong.</p></div></div>
       ${e ? "" : `<div style="margin:6px 0"><b style="font-size:13px">Foto stasiun / singkapan</b> <span class="muted">(boleh lebih dari satu)</span>
         <div class="row" style="margin-top:4px"><button class="sec" id="fFk" type="button">📷 Kamera</button><button class="sec" id="fFg" type="button">🖼️ Galeri</button></div>
         <input type="file" id="fF" accept="image/*" capture="environment" multiple style="display:none"><input type="file" id="fFG" accept="image/*" multiple style="display:none"><div id="fFi" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"></div></div>`}
@@ -9334,6 +9345,10 @@ async function mappingStasiun(el, proj, pj, SOW) {
           m.querySelector("#fGi").textContent = `Geotag GPS HP saat memotret: akurasi ±${p.acc} m${p.acc > 20 ? " — kurang teliti, tekan Ambil GPS lagi" : ""}`; } else if (!p) m.querySelector("#fGi").textContent = "GPS tidak didapat — aktifkan Lokasi, atau isi X/Y manual"; } };
       m.querySelector("#fF").onchange = tambah; m.querySelector("#fFG").onchange = tambah;
       m.querySelector("#fFk").onclick = () => m.querySelector("#fF").click(); m.querySelector("#fFg").onclick = () => m.querySelector("#fFG").click(); }
+    { // v.225: konfirmasi sampel — "Ada" membuka isian kode; kode awal mengikuti kode stasiun selama belum diubah tangan
+      const q = m.querySelector("#fSq"), k = m.querySelector("#fSk"), awal = () => (m.querySelector("#fK").value.trim().toUpperCase() || "") + "A"; let oto = null;
+      const ikut = () => { m.querySelector("#fSd").style.display = q.value === "1" ? "" : "none"; if (q.value === "1" && (!k.value.trim() || k.value === oto)) k.value = oto = awal(); };
+      ikut(); q.onchange = ikut; m.querySelector("#fK").addEventListener("input", () => { if (oto !== null && k.value === oto) k.value = oto = awal(); }); }
     m.querySelector("#fX0").onclick = () => { G?.stop(); m.remove(); };
     m.querySelector("#fOk").onclick = async () => {
       const kode = m.querySelector("#fK").value.trim().toUpperCase(), X = angka("#fX"), Y = angka("#fY"), st = angka("#fSt"), dp = angka("#fDp"), dd = angka("#fDd"), el2 = angka("#fE");
@@ -9342,16 +9357,21 @@ async function mappingStasiun(el, proj, pj, SOW) {
       if (X == null || Y == null || !Number.isFinite(X) || !Number.isFinite(Y)) return alert("Koordinat wajib diisi: tekan Ambil GPS atau ketik X/Y.");
       if (!(X >= 100000 && X <= 900000 && Y > 0 && Y < 10000000)) return alert("Koordinat UTM tidak wajar. Periksa X/Y.");
       if ([st, dp, dd, el2].some((n) => Number.isNaN(n)) || (st != null && (st < 0 || st > 360)) || (dp != null && (dp < 0 || dp > 90)) || (dd != null && (dd < 0 || dd > 360))) return alert("Periksa angka: strike/dip dir 0–360°, dip 0–90°.");
+      // v.225: sampel wajib dijawab di stasiun baru; "Ada" tanpa kode tidak bisa disimpan. Stasiun lama yang belum dikonfirmasi tetap boleh diubah isian lainnya.
+      const sq = m.querySelector("#fSq").value, SK = sq === "1" ? [...new Set(kodeSampel({ sampel_kode: m.querySelector("#fSk").value }))] : [];
+      if (!sq && !(e && statusSampel(s) === "Belum dikonfirmasi")) { m.querySelector("#fSq").focus(); return alert("Jawab dulu: ada sampel di stasiun ini atau tidak?"); }
+      if (sq === "1" && !SK.length) { m.querySelector("#fSk").focus(); return alert("Ada sampel, jadi kode sampelnya wajib diisi."); }
+      const pakai = semua().filter((y) => y.kode !== kode).find((y) => kodeSampel(y).some((z) => SK.includes(z)));
+      if (pakai) return alert(`Kode sampel ${kodeSampel(pakai).filter((z) => SK.includes(z)).join(", ")} sudah dipakai di stasiun ${pakai.kode}.`);
       const pakaiGps = pos && Math.abs(UTM.ke(pos.lon, pos.lat)[0] - X) < 1 && Math.abs(UTM.ke(pos.lon, pos.lat)[1] - Y) < 1, [lon, lat] = pakaiGps ? [pos.lon, pos.lat] : UTM.dari(X, Y);
       const row = { project: proj, sow_id: m.querySelector("#fSw")?.value || s.sow_id || sowM[0]?.id || null, kode, tanggal: m.querySelector("#fT").value || todayWIB(), waktu: e ? s.waktu : new Date().toISOString(),
         tim: m.querySelector("#fTm").value.trim() || null, lat, lon, x_utm: X, y_utm: Y, elev: el2, akurasi: pakaiGps ? pos.acc : e && X === s.x_utm && Y === s.y_utm ? s.akurasi : null,
         jenis_pengamatan: m.querySelector("#fJ").value, litologi: m.querySelector("#fL").value.trim() || null, satuan_batuan: m.querySelector("#fSb").value.trim() || null, pelapukan: m.querySelector("#fW").value || null,
         deskripsi: m.querySelector("#fD").value.trim() || null, struktur: m.querySelector("#fS").value || null, strike: st, dip: dp, dip_dir: dd,
-        sampel_kode: m.querySelector("#fSk").value.trim().toUpperCase() || null, sampel_jenis: m.querySelector("#fSj").value.trim() || null, sampel_analisis: m.querySelector("#fSa").checked, catatan: m.querySelector("#fC").value.trim() || null };
+        sampel_ada: sq === "" ? null : sq === "1", sampel_kode: SK.join(", ") || null, sampel_jenis: (sq === "1" && m.querySelector("#fSj").value.trim()) || null, sampel_analisis: sq === "1" && m.querySelector("#fSa").checked, catatan: m.querySelector("#fC").value.trim() || null };
       if ((row.strike != null || row.dip != null) && !row.struktur) return alert("Pilih jenis struktur untuk pengukuran strike/dip.");
-      if (row.sampel_analisis && !row.sampel_kode) return alert("Sampel untuk analisis lab wajib punya kode sampel.");
       const b = m.querySelector("#fOk"); b.disabled = true; localStorage.setItem("mapTim", row.tim ?? "");
-      if (e) { const r = await sb.from("mapping_stasiun").update(row).eq("id", s.id); b.disabled = false; if (r.error) return alert(r.error.message); m.remove(); toast(`Stasiun ${kode} diperbarui`); return ulang(); }
+      if (e) { const r = await kirimStasiun(row, (d) => sb.from("mapping_stasiun").update(d).eq("id", s.id)); b.disabled = false; if (r.error) return alert(r.error.message); m.remove(); toast(`Stasiun ${kode} diperbarui`); return ulang(); }
       b.textContent = "Menyiapkan foto…";
       const blobs = []; for (const f of foto) blobs.push(await stampPhoto(f, [`${pj?.nama ?? proj} · ${kode}`, `X ${fmtNm(X)}  Y ${fmtNm(Y)}${row.elev != null ? `  Z ${fmtNm(row.elev)} m` : ""}`, `${row.litologi ?? ""} · ${row.tim ?? ""} · ${fmtT(new Date())}`]));
       const it = { kind: "stasiun", client_uuid: crypto.randomUUID(), row, blobs }; await qPut(it); m.remove();
@@ -9365,7 +9385,7 @@ async function mappingStasiun(el, proj, pj, SOW) {
     const m = modal(`<h3 style="margin-top:0">${esc(x.kode)} <span class="pill ${x.status === "DIPERIKSA" ? "APPROVED" : "DRAFT"}">${esc(x.status)}</span></h3>
       <table class="tbl" style="width:100%;font-size:13px">${[["Tanggal", x.tanggal], ["Tim", x.tim], ["X / Y (UTM 51S)", x.x_utm != null ? `${fmtNm(x.x_utm, 1)} / ${fmtNm(x.y_utm, 1)}` : ""], ["Lat / Lon", x.lat != null ? `${Number(x.lat).toFixed(6)}, ${Number(x.lon).toFixed(6)}` : ""], ["Elevasi", x.elev != null ? fmtNm(x.elev) + " m" : ""],
         ["Akurasi GPS", x.akurasi != null ? `±${fmtNm(x.akurasi)} m` : ""], ["Jenis pengamatan", x.jenis_pengamatan], ["Litologi", x.litologi], ["Satuan batuan", x.satuan_batuan], ["Pelapukan", x.pelapukan], ["Deskripsi", x.deskripsi],
-        ["Struktur", x.struktur ? `${x.struktur}${x.strike != null ? ` · N${fmtNm(x.strike)}°E / ${fmtNm(x.dip)}°${x.dip_dir != null ? ` · dip dir ${fmtNm(x.dip_dir)}°` : ""}` : ""}` : ""], ["Sampel", x.sampel_kode ? `${x.sampel_kode}${x.sampel_jenis ? ` (${x.sampel_jenis})` : ""}${x.sampel_analisis ? " · untuk analisis lab" : ""}` : ""], ["Catatan", x.catatan]]
+        ["Struktur", x.struktur ? `${x.struktur}${x.strike != null ? ` · N${fmtNm(x.strike)}°E / ${fmtNm(x.dip)}°${x.dip_dir != null ? ` · dip dir ${fmtNm(x.dip_dir)}°` : ""}` : ""}` : ""], ["Sampel", x.sampel_kode ? `${x.sampel_kode}${x.sampel_jenis ? ` (${x.sampel_jenis})` : ""}${x.sampel_analisis ? " · untuk analisis lab" : ""}` : statusSampel(x)], ["Catatan", x.catatan]]
         .filter(([, y]) => y != null && y !== "").map(([k, y]) => `<tr><th style="text-align:left;width:38%">${k}</th><td>${esc(y)}</td></tr>`).join("")}</table>
       <div id="dFt" style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">${(x.foto ?? []).length ? "Memuat foto…" : `<span class="muted">Tidak ada foto.</span>`}</div>
       ${bolehUbah ? `<div class="row" style="margin-bottom:6px"><button class="sec" id="dFk" type="button">📷 Tambah dari kamera</button><button class="sec" id="dFg" type="button">🖼️ Tambah dari galeri</button></div><input type="file" id="dFa" accept="image/*" capture="environment" multiple style="display:none"><input type="file" id="dFb" accept="image/*" multiple style="display:none">` : ""}
@@ -9406,6 +9426,8 @@ async function lapisanStasiun() {
 
 // v.209: token login dikirim ke service worker → file peta diambil dari bucket privat Supabase (hanya pengguna terdaftar)
 function tokenKeSW(s, keluar = false) { try { navigator.serviceWorker?.ready.then((r) => r.active?.postMessage(keluar ? { t: "keluar" } : { t: "token", v: s?.access_token ?? null })); } catch {} }
+// v.225: dipindah ke sini (sebelum render pertama) — dulu memuat ulang aplikasi di menu Kirim sample menampilkan layar kosong
+const TUJUAN_KIRIM = "PT NUSA PRIMA GEMILANG", UP_KIRIM = "Haryo Purnomo", PENGIRIM_KIRIM = "Imam Gazali";
 sb.auth.onAuthStateChange(async (e, s) => {
   if (s?.access_token) tokenKeSW(s); else if (e === "SIGNED_OUT" && (localStorage.getItem("manualLogout") || navigator.onLine)) tokenKeSW(null, true);
   if (s) localStorage.setItem("lastUser", JSON.stringify({ id: s.user.id, email: s.user.email }));
@@ -10144,7 +10166,6 @@ async function karyawanHR(box, proj, calonNama = []) {
 
 // ---------- Pengiriman sample (dari data logging bor) ----------
 // v.68: tujuan baku PT Nusa Prima Gemilang u.p. Haryo Purnomo (bisa diubah di form)
-const TUJUAN_KIRIM = "PT NUSA PRIMA GEMILANG", UP_KIRIM = "Haryo Purnomo", PENGIRIM_KIRIM = "Imam Gazali";
 // v.75: pilihan nama pengirim = wellsite geologist / geologist / admin terdaftar (personil WSG + pengguna staf); bawaan Imam Gazali
 async function isiPengirim(sel, pilih) {
   const [{ data: P }, { data: U }] = await Promise.all([sb.from("personil").select("nama,jabatan,aktif").limit(500), sb.from("app_user").select("full_name,role").in("role", ["geologist", "verifier", "admin"]).limit(200)]);
@@ -10155,7 +10176,81 @@ async function isiPengirim(sel, pilih) {
 }
 // Daftar sample = conto hasil logging (tabel sample) yang belum pernah dikirim. Isi berat & no. kantong langsung di layar,
 // atau unduh templat Excel → isi di laptop → unggah balik. Simpan = satu form pengiriman (kirim_preparasi + item) lewat RPC simpan_kirim_preparasi.
+// v.225: satu dropdown di atas memilih daftar sample BOR (conto logging) atau PEMETAAN (sampel stasiun). Dropdown hanya muncul di proyek yang punya SOW Mapping.
 async function sampelView(v) {
+  if (!adaSow("mapping")) return sampelBorView(v);
+  const j = localStorage.getItem("daftarSample") === "pemetaan" ? "pemetaan" : "bor";
+  v.innerHTML = `<div class="card"><label><b>Buat daftar sample untuk</b><select id="smJ"><option value="bor">Sample bor (dari data logging)</option><option value="pemetaan">Sample pemetaan (dari stasiun)</option></select></label></div><div id="smV"></div>`;
+  $("#smJ").value = j; $("#smJ").onchange = () => { localStorage.setItem("daftarSample", $("#smJ").value); sampelView(v); };
+  return j === "pemetaan" ? sampelPetaView($("#smV")) : sampelBorView($("#smV"));
+}
+function kirimPemetaan(k) { return k?.jenis === "PEMETAAN" || (k?.jenis == null && /\/MAP-/.test(k?.no_kirim ?? "")); }
+// Daftar form pengiriman tersimpan (dipakai layar bor & pemetaan); jenis "BOR" / "PEMETAAN"
+async function daftarKirim(el, jenis, selesai) {
+  const { data } = await sb.from("kirim_preparasi").select("*,kirim_preparasi_item(count)").order("created_at", { ascending: false }).order("no_kirim", { ascending: false }).limit(200), ulang = () => daftarKirim(el, jenis, selesai);
+  const K = (data ?? []).filter((k) => kirimPemetaan(k) === (jenis === "PEMETAAN")).slice(0, 50); if (!el.isConnected) return;
+  el.innerHTML = K.map((k) => `<li style="flex-wrap:wrap"><span class="pill ${k.status === "DITERIMA" ? "APPROVED" : k.status === "DIKIRIM" ? "NEEDS_REVIEW" : "ANTRE"}">${esc(k.status)}</span><span style="flex:1;min-width:180px"><b>${esc(k.no_kirim)}</b> · ${esc(k.tanggal)} · ${esc(k.tujuan)}<br><span class="muted">${k.pengirim_ttd_at ? `✍️ TTD ${esc(k.pengirim ?? "")} · ` : "belum TTD · "}${k.catatan ? `${esc(k.catatan)} · ` : ""}${k.kirim_preparasi_item?.[0]?.count ?? 0} sample${k.jumlah_karung ? ` · ${k.jumlah_karung} karung` : ""}${k.no_segel ? ` · segel ${esc(k.no_segel)}` : ""}${k.pengirim ? ` · ${esc(k.pengirim)}` : ""}${k.penerima ? ` → ${esc(k.penerima)}` : ""}</span></span>
+    <button class="sec" data-edk="${k.id}" style="flex:0;white-space:nowrap">✏️ Edit</button><button data-pdf="${k.id}" style="flex:0;white-space:nowrap">📄 PDF</button><button class="sec" data-x="${k.id}" style="flex:0">⬇ Excel</button>${k.status !== "DITERIMA" ? `<button class="sec" data-st="${k.id}" data-v="${k.status === "DRAFT" ? "DIKIRIM" : "DITERIMA"}" style="flex:0">Tandai ${k.status === "DRAFT" ? "dikirim" : "diterima"}</button>` : ""}</li>`).join("") || `<li class="muted">Belum ada.</li>`;
+  el.querySelectorAll("[data-x]").forEach((b) => (b.onclick = () => excelKirim(b.dataset.x)));
+  el.querySelectorAll("[data-pdf]").forEach((b) => (b.onclick = () => cetakKirim(b.dataset.pdf)));
+  el.querySelectorAll("[data-edk]").forEach((b) => (b.onclick = () => editKirim(b.dataset.edk, () => { ulang(); selesai?.(); })));
+  el.querySelectorAll("[data-st]").forEach((b) => (b.onclick = async () => { const { error } = await sb.from("kirim_preparasi").update({ status: b.dataset.v }).eq("id", b.dataset.st); if (error) return alert(error.message); toast("Status diperbarui"); ulang(); }));
+}
+async function excelKirim(id) {
+  const [{ data: k }, { data: it }] = await Promise.all([sb.from("kirim_preparasi").select("*").eq("id", id).single(), sb.from("v_kirim_preparasi").select("*").eq("kirim_id", id).order("urut")]);
+  const X = await import("./vendor/xlsx.js"), wb = X.utils.book_new();
+  const aoa = [["FORM PENGIRIMAN SAMPLE"], ["No. kirim", k.no_kirim, "", "Tanggal", k.tanggal], ["Tujuan", k.tujuan, "", "Status", k.status], ["Pengirim", k.pengirim ?? "", "", "Penerima (u.p.)", k.penerima ?? ""], ["Jumlah karung", k.jumlah_karung ?? "", "", "No. segel", k.no_segel ?? ""], ["Catatan", k.catatan ?? ""], [],
+    ...(kirimPemetaan(k) ? [["No", "Stasiun", "Kode sampel", "Litologi", "Berat (kg)", "No. kantong", "Catatan"], ...(it ?? []).map((r) => [r.urut, r.bhid, r.sample_no, r.geozone_id, r.berat_kg, r.no_kantong, r.catatan])] : [["No", "Titik", "No. sample", "ID", "From (m)", "To (m)", "Zona", "Core (m)", "Berat (kg)", "No. kantong", "Catatan"], ...(it ?? []).map((r) => [r.urut, r.bhid, r.sample_no, r.sample_id, r.depth_from, r.depth_to, r.geozone_id, r.core_length, r.berat_kg, r.no_kantong, r.catatan])]),
+    [], ["", "", `Total ${it?.length ?? 0} sample`, ...Array(kirimPemetaan(k) ? 1 : 5).fill(""), (it ?? []).reduce((s, r) => s + (+r.berat_kg || 0), 0)], [], ["Pengirim,", "", "", "", "Penerima,"], [], [], [k.pengirim ?? "(.................)", "", "", "", k.penerima ?? "(.................)"]];
+  X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(aoa), "Form Kirim"); X.writeFile(wb, `Kirim_Sample_${String(k.no_kirim).replace(/[\\/:*?"<>|]+/g, "-")}.xlsx`);
+}
+async function sampelPetaView(v) {
+  const proj = proyekAktif(), hariIni = todayWIB();
+  v.innerHTML = `<div class="card"><h2>Daftar sample pemetaan · ${esc(proj)}</h2>
+    <p class="muted" style="margin-top:0">Diambil dari stasiun di menu 🗺️ Mapping yang dijawab <b>ada sampel</b>. Centang sampel yang dikirim, isi berat dan jumlah karung, lalu simpan. Satu form boleh berisi beberapa stasiun.</p>
+    <div class="row" style="flex-wrap:wrap"><div style="flex:1 1 130px"><label>Tanggal kirim</label><input type="date" id="spT" value="${hariIni}"></div><div style="flex:1 1 180px"><label>Tujuan (perusahaan)</label><input id="spJ" value="${esc(TUJUAN_KIRIM)}"></div>
+      <div style="flex:1 1 150px"><label>Pengirim (tanda tangan)</label><select id="spP"><option>${esc(PENGIRIM_KIRIM)}</option></select></div><div style="flex:1 1 150px"><label>Penerima (u.p.)</label><input id="spR" value="${esc(UP_KIRIM)}"></div>
+      <div style="flex:0 1 110px"><label>Jumlah karung</label><input id="spK" inputmode="numeric"></div><div style="flex:1 1 130px"><label>No. segel</label><input id="spS"></div></div>
+    <label>Catatan</label><input id="spC" value="Sampel pemetaan ${esc(proj)}">
+    <div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="sec" id="spAll" style="flex:0;white-space:nowrap">Centang semua</button><button class="sec" id="spX" style="flex:0;white-space:nowrap">⬇ Daftar Excel</button></div>
+    <div id="spW"></div><div id="spI" class="muted" style="margin:6px 0">Memuat…</div><div class="tw"><table id="spTb"></table></div>
+    <div class="row" style="margin-top:8px"><button id="spOk" disabled>Simpan form pengiriman</button></div><div id="spE" class="err"></div></div>
+    <div class="card"><h3>Pengiriman sample pemetaan tersimpan</h3><ul class="list" id="spL"><li class="muted">${online() ? "Memuat…" : "Perlu sinyal internet."}</li></ul></div>`;
+  const q = (x) => v.querySelector(x); let S = [], semua = [];
+  const muat = async () => {
+    const D = (await stasiunData(proj)) ?? [], A = (await qAll()).filter((x) => x.kind === "stasiun" && x.row?.project === proj).map((x) => ({ ...x.row, _antre: true }));
+    // sampel yang sudah masuk form; sbAsli: penyaring proyek untuk tabel item memakai nomor conto bor, jadi disaring lewat stasiun
+    let T = [], galat = null; if (online()) { const r = await sbAsli.from("kirim_preparasi_item").select("stasiun_id,kode_sampel,berat_kg,kirim_preparasi(no_kirim,status)").not("stasiun_id", "is", null).limit(5000); T = r.data ?? []; galat = r.error; }
+    if (!q("#spTb")) return;
+    const M = new Map(T.map((t) => [t.stasiun_id + "|" + t.kode_sampel, t])), belum = D.filter((x) => statusSampel(x) === "Belum dikonfirmasi").length;
+    semua = [...A, ...D].flatMap((x) => kodeSampel(x).map((kode) => ({ x, kode, t: x.id ? M.get(x.id + "|" + kode) : null }))).sort((a, b) => urutBH(a.kode, b.kode));
+    S = semua.filter((y) => !y.t && !y.x._antre); const na = semua.filter((y) => y.x._antre).length, nt = semua.filter((y) => y.t).length;
+    q("#spI").innerHTML = `${semua.length} sampel tercatat · <b>${S.length}</b> belum masuk form · ${nt} sudah${na ? ` · ${na} masih di antrean HP (kirim dulu)` : ""}${online() ? "" : " · offline: data terakhir di HP, simpan form perlu sinyal"}`;
+    q("#spW").innerHTML = (belum ? `<div style="background:#FFF4D6;border-radius:8px;padding:8px 10px;margin:6px 0"><b>${belum} stasiun belum dikonfirmasi</b> ada sampel atau tidak, jadi belum bisa masuk daftar ini. Buka stasiunnya di Mapping → ✏️ Ubah. <a href="#" id="spM">Buka Mapping</a></div>` : "")
+      + (galat ? `<p class="err">${/stasiun_id|kode_sampel|schema cache/i.test(galat.message) ? "Simpan form belum aktif: SQL v119 belum dijalankan. Daftar dan Excel tetap bisa dipakai." : esc(galat.message)}</p>` : "");
+    if (q("#spM")) q("#spM").onclick = (ev) => { ev.preventDefault(); tab = "map"; localStorage.setItem("tab", tab); render(); };
+    q("#spOk").disabled = !online() || !!galat || !S.length;
+    q("#spTb").innerHTML = S.length ? `<tr><th>✓</th><th>Kode sampel</th><th>Stasiun</th><th>Tanggal</th><th>Tim</th><th>Litologi</th><th>Jenis</th><th>Berat (kg)</th><th>No. kantong</th><th>Catatan</th></tr>` + S.map(({ x, kode }, i) => `<tr data-i="${i}"><td><input type="checkbox" data-c style="width:auto"></td><td><b>${esc(kode)}</b>${x.sampel_analisis ? " 🧪" : ""}</td><td>${esc(x.kode)}</td><td>${esc(x.tanggal)}</td><td>${esc(x.tim ?? "")}</td><td>${esc(x.litologi ?? "")}</td><td>${esc(x.sampel_jenis ?? "")}</td>
+      <td><input data-w inputmode="decimal" style="max-width:80px"></td><td><input data-k value="${esc(kode)}" style="max-width:150px"></td><td><input data-n style="min-width:120px"></td></tr>`).join("") : "";
+  };
+  q("#spAll").onclick = () => { const cb = [...v.querySelectorAll("#spTb [data-c]")], ya = cb.every((c) => c.checked); cb.forEach((c) => (c.checked = !ya)); };
+  q("#spX").onclick = async () => { if (!semua.length) return alert("Belum ada sampel pemetaan."); const X = await import("./vendor/xlsx.js"), wb = X.utils.book_new();
+    X.utils.book_append_sheet(wb, X.utils.json_to_sheet(semua.map(({ x, kode, t }, i) => ({ No: i + 1, Kode_sampel: kode, Stasiun: x.kode, Tanggal: x.tanggal, Tim: x.tim, X_UTM51S: x.x_utm, Y_UTM51S: x.y_utm, Elevasi_m: x.elev, Litologi: x.litologi, Jenis_sampel: x.sampel_jenis, Analisis_lab: x.sampel_analisis ? "Ya" : "", Berat_kg: t?.berat_kg ?? null,
+      No_form_kirim: t?.kirim_preparasi?.no_kirim ?? "", Status_kirim: t ? t.kirim_preparasi?.status ?? "" : x._antre ? "Antrean HP" : "Belum dikirim" }))), "Sampel pemetaan"); X.writeFile(wb, `Daftar_Sampel_Pemetaan_${proj}_${hariIni}.xlsx`); };
+  q("#spOk").onclick = async () => { const E = (t) => (q("#spE").textContent = t); E("");
+    const items = [...v.querySelectorAll("#spTb tr[data-i]")].filter((tr) => tr.querySelector("[data-c]").checked).map((tr) => ({ stasiun_id: S[+tr.dataset.i].x.id, kode_sampel: S[+tr.dataset.i].kode, berat_kg: tr.querySelector("[data-w]").value.trim(), no_kantong: tr.querySelector("[data-k]").value.trim(), catatan: tr.querySelector("[data-n]").value.trim() }));
+    if (!items.length) return E("Centang minimal satu sampel.");
+    const salah = items.find((x) => x.berat_kg && !(Number(x.berat_kg.replace(",", ".")) >= 0)); if (salah) return E(`Berat ${salah.kode_sampel} bukan angka.`);
+    if (q("#spK").value.trim() && !/^\d+$/.test(q("#spK").value.trim())) return E("Jumlah karung bukan angka bulat.");
+    if (!confirm(`Simpan form pengiriman ${items.length} sampel pemetaan${q("#spK").value.trim() ? `, ${q("#spK").value.trim()} karung` : ""} ke ${q("#spJ").value || TUJUAN_KIRIM}?`)) return;
+    q("#spOk").disabled = true;
+    const { data, error } = await sb.rpc("simpan_kirim_sampel_pemetaan", { p: { project: proj, tanggal: q("#spT").value, tujuan: q("#spJ").value, pengirim: q("#spP").value, penerima: q("#spR").value, jumlah_karung: q("#spK").value.trim(), no_segel: q("#spS").value, catatan: q("#spC").value, items } });
+    q("#spOk").disabled = false; if (error) return E("Gagal: " + error.message);
+    toast(`Tersimpan ${data.no_kirim} · ${data.jumlah} sampel`); q("#spK").value = ""; q("#spS").value = ""; await muat(); if (q("#spL")) daftarKirim(q("#spL"), "PEMETAAN", muat); cetakKirim(data.id); };
+  await muat(); if (!online() || !q("#spL")) return;
+  isiPengirim(q("#spP"), PENGIRIM_KIRIM).catch(() => {}); daftarKirim(q("#spL"), "PEMETAAN", muat);
+}
+async function sampelBorView(v) {
   if (!online()) { v.innerHTML = `<div class="card"><h2>Pengiriman sample</h2><p class="muted">Perlu sinyal internet.</p></div>`; return; }
   const hariIni = todayWIB();
   v.innerHTML = `<div class="card"><h2>Pengiriman sample</h2>
@@ -10185,23 +10280,7 @@ async function sampelView(v) {
   };
   const ambilBaris = () => [...$("#kpTb").querySelectorAll("tr[data-i]")].filter((tr) => tr.querySelector("[data-c]").checked).map((tr) => ({ sample_no: S[+tr.dataset.i].sample_no,
     berat_kg: tr.querySelector("[data-w]").value.trim(), no_kantong: tr.querySelector("[data-k]").value.trim(), catatan: tr.querySelector("[data-n]").value.trim() }));
-  const daftar = async () => {
-    const { data } = await sb.from("kirim_preparasi").select("id,no_kirim,tanggal,tujuan,status,pengirim,penerima,jumlah_karung,no_segel,catatan,pengirim_ttd_at,kirim_preparasi_item(count)").order("created_at", { ascending: false }).order("no_kirim", { ascending: false }).limit(50);
-    $("#kpL").innerHTML = (data ?? []).map((k) => `<li style="flex-wrap:wrap"><span class="pill ${k.status === "DITERIMA" ? "APPROVED" : k.status === "DIKIRIM" ? "NEEDS_REVIEW" : "ANTRE"}">${esc(k.status)}</span><span style="flex:1;min-width:180px"><b>${esc(k.no_kirim)}</b> · ${esc(k.tanggal)} · ${esc(k.tujuan)}<br><span class="muted">${k.pengirim_ttd_at ? `✍️ TTD ${esc(k.pengirim ?? "")} · ` : "belum TTD · "}${k.catatan ? `${esc(k.catatan)} · ` : ""}${k.kirim_preparasi_item?.[0]?.count ?? 0} sample${k.jumlah_karung ? ` · ${k.jumlah_karung} karung` : ""}${k.no_segel ? ` · segel ${esc(k.no_segel)}` : ""}${k.pengirim ? ` · ${esc(k.pengirim)}` : ""}${k.penerima ? ` → ${esc(k.penerima)}` : ""}</span></span>
-      <button class="sec" data-edk="${k.id}" style="flex:0;white-space:nowrap">✏️ Edit</button><button data-pdf="${k.id}" style="flex:0;white-space:nowrap">📄 PDF</button><button class="sec" data-x="${k.id}" style="flex:0">⬇ Excel</button>${k.status !== "DITERIMA" ? `<button class="sec" data-st="${k.id}" data-v="${k.status === "DRAFT" ? "DIKIRIM" : "DITERIMA"}" style="flex:0">Tandai ${k.status === "DRAFT" ? "dikirim" : "diterima"}</button>` : ""}</li>`).join("") || `<li class="muted">Belum ada.</li>`;
-    $("#kpL").querySelectorAll("[data-x]").forEach((b) => (b.onclick = () => excelKirim(b.dataset.x)));
-    $("#kpL").querySelectorAll("[data-pdf]").forEach((b) => (b.onclick = () => cetakKirim(b.dataset.pdf)));
-    $("#kpL").querySelectorAll("[data-edk]").forEach((b) => (b.onclick = () => editKirim(b.dataset.edk, () => { daftar(); muat(); })));
-    $("#kpL").querySelectorAll("[data-st]").forEach((b) => (b.onclick = async () => { const { error } = await sb.from("kirim_preparasi").update({ status: b.dataset.v }).eq("id", b.dataset.st); if (error) return alert(error.message); toast("Status diperbarui"); daftar(); }));
-  };
-  const excelKirim = async (id) => {
-    const [{ data: k }, { data: it }] = await Promise.all([sb.from("kirim_preparasi").select("*").eq("id", id).single(), sb.from("v_kirim_preparasi").select("*").eq("kirim_id", id).order("urut")]);
-    const X = await import("./vendor/xlsx.js"), wb = X.utils.book_new();
-    const aoa = [["FORM PENGIRIMAN SAMPLE"], ["No. kirim", k.no_kirim, "", "Tanggal", k.tanggal], ["Tujuan", k.tujuan, "", "Status", k.status], ["Pengirim", k.pengirim ?? "", "", "Penerima (u.p.)", k.penerima ?? ""], ["Jumlah karung", k.jumlah_karung ?? "", "", "No. segel", k.no_segel ?? ""], ["Catatan", k.catatan ?? ""], [],
-      ["No", "Titik", "No. sample", "ID", "From (m)", "To (m)", "Zona", "Core (m)", "Berat (kg)", "No. kantong", "Catatan"], ...(it ?? []).map((r) => [r.urut, r.bhid, r.sample_no, r.sample_id, r.depth_from, r.depth_to, r.geozone_id, r.core_length, r.berat_kg, r.no_kantong, r.catatan]),
-      [], ["", "", `Total ${it?.length ?? 0} sample`, "", "", "", "", "", (it ?? []).reduce((s, r) => s + (+r.berat_kg || 0), 0)], [], ["Pengirim,", "", "", "", "Penerima,"], [], [], [k.pengirim ?? "(.................)", "", "", "", k.penerima ?? "(.................)"]];
-    X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(aoa), "Form Kirim"); X.writeFile(wb, `Kirim_Sample_${String(k.no_kirim).replace(/[\\/:*?"<>|]+/g, "-")}.xlsx`);
-  };
+  const daftar = () => daftarKirim($("#kpL"), "BOR", muat);
   // v.67: dropdown titik = semua titik terdaftar (lubang, DDR, logging, dst.); yang punya sample belum dikirim tampil di atas dengan jumlahnya
   const { data: H } = await sb.from("v_sample_belum_kirim").select("bhid").limit(5000);
   const nB = (H ?? []).reduce((m, x) => ((m[x.bhid] = (m[x.bhid] ?? 0) + 1), m), {});
@@ -10249,14 +10328,14 @@ async function sampelView(v) {
 // v.41: ✏️ Edit form pengiriman sample (kepala + isi per sample), juga setelah PDF dibuat; tiap perubahan tercatat (data_edit_log). PDF dibuat ulang dari data terbaru.
 async function editKirim(id, selesai) {
   try { await sb.rpc("ttd_kirim_otomatis", { p_kirim: id }); } catch {}
-  const [{ data: k, error }, { data: it }] = await Promise.all([sb.from("kirim_preparasi").select("*").eq("id", id).single(), sb.from("kirim_preparasi_item").select("id,urut,sample_no,no_kantong,berat_kg,catatan").eq("kirim_id", id).order("urut")]);
+  const [{ data: k, error }, { data: it }] = await Promise.all([sb.from("kirim_preparasi").select("*").eq("id", id).single(), sbAsli.from("kirim_preparasi_item").select("*").eq("kirim_id", id).order("urut")]);
   if (error || !k) return alert(error?.message ?? "Form tidak ditemukan.");
   const H = [["no_kirim", "No. kirim"], ["tanggal", "Tanggal kirim", "date"], ["tujuan", "Tujuan"], ["pengirim", "Pengirim"], ["penerima", "Penerima"], ["jumlah_karung", "Jumlah karung"], ["no_segel", "No. segel"], ["catatan", "Catatan"]];
   const I = it ?? [], n2 = (x) => (x == null ? "" : String(x).replace(".", ","));
   const m = modal(`<h3 style="margin-top:0">✏️ Edit form kirim ${esc(k.no_kirim)}</h3><p class="muted" style="margin-top:0">Ubah yang salah lalu tulis alasannya. Setelah disimpan, unduh ulang 📄 PDF — isinya mengikuti data terbaru.</p>
     <div class="row" style="flex-wrap:wrap">${H.map(([c, l, t]) => `<div style="flex:1 1 140px"><label>${l}</label><input data-h="${c}" type="${t ?? "text"}" value="${esc(k[c] ?? "")}"></div>`).join("")}
       <div style="flex:1 1 140px"><label>Status</label><select data-h="status">${["DRAFT", "DIKIRIM", "DITERIMA"].map((x) => `<option ${x === k.status ? "selected" : ""}>${x}</option>`).join("")}</select></div></div>
-    <div class="tw" style="margin-top:8px"><table><tr><th>No</th><th>No. sample</th><th>Berat (kg)</th><th>No. kantong</th><th>Catatan</th></tr>${I.map((r, i) => `<tr><td><input data-i="${i}" data-c="urut" inputmode="numeric" value="${esc(r.urut ?? "")}" style="max-width:52px"></td><td>${esc(r.sample_no)}</td><td><input data-i="${i}" data-c="berat_kg" inputmode="decimal" value="${esc(n2(r.berat_kg))}" style="max-width:80px"></td><td><input data-i="${i}" data-c="no_kantong" value="${esc(r.no_kantong ?? "")}" style="max-width:130px"></td><td><input data-i="${i}" data-c="catatan" value="${esc(r.catatan ?? "")}"></td></tr>`).join("")}</table></div>
+    <div class="tw" style="margin-top:8px"><table><tr><th>No</th><th>No. sample</th><th>Berat (kg)</th><th>No. kantong</th><th>Catatan</th></tr>${I.map((r, i) => `<tr><td><input data-i="${i}" data-c="urut" inputmode="numeric" value="${esc(r.urut ?? "")}" style="max-width:52px"></td><td>${esc(r.sample_no ?? r.kode_sampel)}</td><td><input data-i="${i}" data-c="berat_kg" inputmode="decimal" value="${esc(n2(r.berat_kg))}" style="max-width:80px"></td><td><input data-i="${i}" data-c="no_kantong" value="${esc(r.no_kantong ?? "")}" style="max-width:130px"></td><td><input data-i="${i}" data-c="catatan" value="${esc(r.catatan ?? "")}"></td></tr>`).join("")}</table></div>
     <div style="background:#EEF6F1;border-radius:10px;padding:8px 10px;margin-top:10px"><b>✍️ Tanda tangan pengirim</b><div id="ekT" style="margin-top:6px"></div></div>
     <label>Alasan perubahan *</label><input id="ekA" placeholder="mis. salah tulis berat / no. kantong / penerima">
     <div class="row" style="margin-top:10px"><button id="ekOk">Simpan perubahan</button><button class="sec" id="ekX" style="flex:0">Batal</button></div><div id="ekE" class="err"></div>`);
@@ -10323,10 +10402,12 @@ async function cetakKirim(id) {
   @media print{button{display:none} .kaki{position:fixed;bottom:0;left:0}}</style></head><body>
   <table class="lay"><thead><tr><td><img class="kopA" src="${KOP_HEADER}"></td></tr></thead><tfoot><tr><td><div class="kakiSp"></div></td></tr></tfoot><tbody><tr><td class="isi">
   <h1>FORM PENGIRIMAN SAMPLE</h1><div class="no">Nomor: ${esc(k.no_kirim)}${k.status === "DRAFT" ? ' <span class="m">(DRAF)</span>' : ""}</div>
-  <table>${baris("Tanggal kirim", tglPanjang(k.tanggal))}${baris("Tujuan", k.tujuan)}${baris("Penerima (u.p.)", k.penerima)}${baris("Proyek", k.project_nama || k.project)}${baris("Titik bor (jumlah sample)", perTitik)}${baris("Jumlah sample", I.length)}${baris("Total berat (kg)", n2(tot))}${baris("Jumlah karung", k.jumlah_karung)}${baris("No. segel", k.no_segel)}${baris("Status", k.status)}${k.catatan ? baris("Catatan", k.catatan) : ""}</table>
-  <table class="d"><tr><th style="width:24px">No</th><th>Titik</th><th>No. sample</th><th>ID</th><th>From (m)</th><th>To (m)</th><th>Zona</th><th>Core (m)</th><th>Berat (kg)</th><th>No. kantong</th><th>Catatan</th></tr>
+  <table>${baris("Tanggal kirim", tglPanjang(k.tanggal))}${baris("Tujuan", k.tujuan)}${baris("Penerima (u.p.)", k.penerima)}${baris("Proyek", k.project_nama || k.project)}${baris(kirimPemetaan(k) ? "Stasiun pemetaan (jumlah sampel)" : "Titik bor (jumlah sample)", perTitik)}${baris("Jumlah sample", I.length)}${baris("Total berat (kg)", n2(tot))}${baris("Jumlah karung", k.jumlah_karung)}${baris("No. segel", k.no_segel)}${baris("Status", k.status)}${k.catatan ? baris("Catatan", k.catatan) : ""}</table>
+  ${kirimPemetaan(k) ? `<table class="d"><tr><th style="width:24px">No</th><th>Stasiun</th><th>Kode sampel</th><th>Litologi</th><th>Berat (kg)</th><th>No. kantong</th><th>Catatan</th></tr>
+  ${I.map((r) => `<tr><td>${esc(r.urut)}</td><td>${esc(r.bhid ?? "")}</td><td>${esc(r.sample_no ?? "")}</td><td>${esc(r.geozone_id ?? "")}</td><td class="r">${n2(r.berat_kg)}</td><td>${esc(r.no_kantong ?? "")}</td><td>${esc(r.catatan ?? "")}</td></tr>`).join("")}
+  <tr><th colspan="4" style="text-align:right">Total ${I.length} sampel</th><th style="text-align:right">${n2(tot)}</th><th colspan="2"></th></tr></table>` : `<table class="d"><tr><th style="width:24px">No</th><th>Titik</th><th>No. sample</th><th>ID</th><th>From (m)</th><th>To (m)</th><th>Zona</th><th>Core (m)</th><th>Berat (kg)</th><th>No. kantong</th><th>Catatan</th></tr>
   ${I.map((r) => `<tr><td>${esc(r.urut)}</td><td>${esc(r.bhid ?? "")}</td><td>${esc(r.sample_no ?? "")}</td><td>${esc(r.sample_id ?? "")}</td><td class="r">${n2(r.depth_from)}</td><td class="r">${n2(r.depth_to)}</td><td>${esc(r.geozone_id ?? "")}</td><td class="r">${n2(r.core_length)}</td><td class="r">${n2(r.berat_kg)}</td><td>${esc(r.no_kantong ?? "")}</td><td>${esc(r.catatan ?? "")}</td></tr>`).join("")}
-  <tr><th colspan="8" style="text-align:right">Total ${I.length} sample</th><th style="text-align:right">${n2(tot)}</th><th colspan="2"></th></tr></table>
+  <tr><th colspan="8" style="text-align:right">Total ${I.length} sample</th><th style="text-align:right">${n2(tot)}</th><th colspan="2"></th></tr></table>`}
   <div class="blok"><p>Bungku Utara, ${esc(tglPanjang(k.tanggal))}</p>
   ${ttdTabel([{ hd: `Pengirim,<br><b>${KOP.pt}</b>`, img: ttdU ? `<img src="${esc(ttdU)}" alt="">` : `<div class="kosong"></div>`, nm: esc(k.pengirim || "(......................)"), ket: `${esc(k.pengirim_jabatan ?? "")}${k.pengirim_ttd_at ? `<span class="te">Ditandatangani elektronik ${esc(fmtT(new Date(k.pengirim_ttd_at)))}</span>` : ""}` },
     { hd: `Penerima,<br><b>${esc(k.tujuan || TUJUAN_KIRIM)}</b>`, img: ttdR ? `<img src="${esc(ttdR)}" alt="">` : `<div class="kosong"></div>`, nm: esc(k.penerima_ttd_nama || k.penerima || "(......................)"), ket: `${k.penerima_ttd_at ? `Diterima ${esc(fmtT(new Date(k.penerima_ttd_at)))}<span class="te">TTD elektronik penerima</span>` : ""}` }])}
