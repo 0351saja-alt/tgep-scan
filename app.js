@@ -453,7 +453,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-22.222";
+const APP_VERSION = "2026-12-22.223";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -1750,19 +1750,33 @@ async function peringatanMarking(el, bukaMarking) {
   box.querySelectorAll("[data-mkb]").forEach((a) => (a.onclick = (e) => { e.preventDefault(); bukaMarking(a.dataset.mkb); }));
 }
 // ---------- Marking titik: setiap pembacaan GPS = satu baris di database (akurasi ikut tersimpan) ----------
+// v.223: marking DITOLAK bila akurasi GPS buruk atau posisinya terlalu jauh dari titik rencana (permintaan user 22 Des 2026).
+// Batas jarak per proyek: DSN 30 m; proyek lain 300 m, sama dengan batas server (koordinat_plot_terbaru) karena titik TGEP memang digeser sampai ±297 m dari rencana.
+const MARKING_AKURASI_MAKS = 15, MARKING_JARAK_MAKS = { DSN: 30 }, MARKING_JARAK_BAWAAN = 300;
+function rencanaMarking(bhid) {
+  const L = rencanaLokal(), cari = (b) => (b ? L.find((z) => kunciBH(z.bhid) === kunciBH(b) && z.lat != null && z.lon != null) : null);
+  return cari(bhid) ?? cari(asalRedrill(bhid)) ?? null;
+}
+// null = boleh disimpan; selain itu = alasan penolakan
+function tolakMarking(bhid, c) {
+  if (!(c.accuracy <= MARKING_AKURASI_MAKS)) return `Akurasi GPS ±${Math.round(c.accuracy)} m, batasnya ${MARKING_AKURASI_MAKS} m. ${c.accuracy >= 1000 ? "HP hanya memberi lokasi perkiraan: buka Setelan HP → Aplikasi → Chrome → Izin → Lokasi, nyalakan “Gunakan lokasi akurat”." : "Tunggu di tempat terbuka sampai angka ± turun."}`;
+  const r = rencanaMarking(bhid); if (!r) return null;
+  const d = jarakM([c.longitude, c.latitude], [+r.lon, +r.lat]), batas = MARKING_JARAK_MAKS[r.project ?? proyekAktif()] ?? MARKING_JARAK_BAWAAN;
+  return d > batas ? `Posisi Anda ${d < 1000 ? Math.ceil(d) + " m" : (d / 1000).toFixed(2) + " km"} dari titik rencana ${r.bhid}, batasnya ${batas} m. Periksa Hole ID dan pastikan Anda berdiri di titik bor. Bila titik memang digeser, minta admin merevisi titik rencana dulu.` : null;
+}
 function markingForm() {
   const m = modal(`<h3>📍 Marking titik bor</h3>
     <label>Hole ID *</label><input id="mkb" data-bhid value="${esc(localStorage.getItem("bhid") || "")}" autocapitalize="characters">
     <div id="mkg" style="margin:10px 0;padding:10px;border-radius:10px;background:#f1f3ef;font-size:14px">Menunggu GPS… aktifkan Lokasi HP.</div>
     <label>Catatan (opsional)</label><input id="mkc" placeholder="mis. patok kayu baru, di bahu bukit">
-    <p class="muted">Setiap tekan <b>Simpan pembacaan</b> tersimpan sebagai satu baris sendiri lengkap dengan akurasinya — ambil 2–3 kali bila perlu. Tunggu angka ± turun (idealnya ≤ 5 m) sebelum menyimpan.</p>
+    <p class="muted">Setiap tekan <b>Simpan pembacaan</b> tersimpan sebagai satu baris sendiri lengkap dengan akurasinya — ambil 2–3 kali bila perlu. Tunggu angka ± turun (idealnya ≤ 5 m) sebelum menyimpan. Pembacaan <b>ditolak</b> bila akurasinya di atas ${MARKING_AKURASI_MAKS} m atau posisinya terlalu jauh dari titik rencana.</p>
     <div class="row"><button id="mks">Simpan pembacaan</button><button class="sec" id="mkx">Selesai</button></div>
     <div id="mke" class="err"></div><ul class="list" id="mkl"></ul>`);
   let c = null, ct = null, ke = 0;
   const tampil = () => { if (!c) return; const acc = c.accuracy, warna = acc <= 5 ? "#C8EBD4" : acc <= 15 ? "#FFE58A" : "#F6C9C3", u = UTM.ke(c.longitude, c.latitude);
-    const r = rencanaLokal().find((z) => kunciBH(z.bhid) === kunciBH(m.querySelector("#mkb").value)), d = r ? jarakM([c.longitude, c.latitude], [r.lon, r.lat]) : null;
-    const g = m.querySelector("#mkg"); g.style.background = warna;
-    g.innerHTML = `<b>±${acc.toFixed(1)} m</b> ${acc <= 5 ? "akurasi baik" : acc <= 15 ? "cukup — tunggu sebentar" : "kurang — tunggu GPS terkunci"}<br>${c.latitude.toFixed(7)}, ${c.longitude.toFixed(7)} · UTM 51S E ${u[0].toFixed(1)} N ${u[1].toFixed(1)}${c.altitude != null ? `<br>Tinggi GPS ${c.altitude.toFixed(1)} m${c.altitudeAccuracy != null ? ` ±${c.altitudeAccuracy.toFixed(1)} m` : ""}` : ""}${d != null ? `<br>Jarak ke titik rencana ${esc(r.bhid)}: <b>${d < 1000 ? d.toFixed(1) + " m" : (d / 1000).toFixed(2) + " km"}</b>` : ""}`; };
+    const bh = bakuBH(m.querySelector("#mkb").value), r = rencanaMarking(bh), d = r ? jarakM([c.longitude, c.latitude], [+r.lon, +r.lat]) : null, tolak = bh ? tolakMarking(bh, c) : null;
+    const g = m.querySelector("#mkg"); g.style.background = tolak ? "#F6C9C3" : warna;
+    g.innerHTML = `<b>±${acc.toFixed(1)} m</b> ${acc <= 5 ? "akurasi baik" : acc <= 15 ? "cukup — tunggu sebentar" : "kurang — tunggu GPS terkunci"}<br>${c.latitude.toFixed(7)}, ${c.longitude.toFixed(7)} · UTM 51S E ${u[0].toFixed(1)} N ${u[1].toFixed(1)}${c.altitude != null ? `<br>Tinggi GPS ${c.altitude.toFixed(1)} m${c.altitudeAccuracy != null ? ` ±${c.altitudeAccuracy.toFixed(1)} m` : ""}` : ""}${d != null ? `<br>Jarak ke titik rencana ${esc(r.bhid)}: <b>${d < 1000 ? d.toFixed(1) + " m" : (d / 1000).toFixed(2) + " km"}</b>` : bh ? `<br>Titik rencana ${esc(bh)} tidak ada di HP ini, jarak tidak bisa diperiksa.` : ""}${tolak ? `<br><b style="color:#8A1C12">Belum bisa disimpan.</b> ${esc(tolak)}` : ""}`; };
   const wid = navigator.geolocation?.watchPosition((p) => { c = p.coords; ct = p.timestamp; tampil(); },
     () => (m.querySelector("#mkg").textContent = "GPS tidak didapat — aktifkan Lokasi HP dan izinkan untuk aplikasi."), { enableHighAccuracy: true, maximumAge: 0, timeout: 60000 });
   m.querySelector("#mkb").addEventListener("input", tampil);
@@ -1771,8 +1785,8 @@ function markingForm() {
     const bhid = bakuBH(m.querySelector("#mkb").value), e = m.querySelector("#mke"); e.textContent = "";
     if (!bhid) return (e.textContent = "Isi Hole ID.");
     if (!c) return (e.textContent = "GPS belum didapat.");
-    if (c.accuracy > 15 && !confirm(`Akurasi baru ±${c.accuracy.toFixed(0)} m. Tetap simpan pembacaan ini?`)) return;
     { const uu = UTM.ke(c.longitude, c.latitude); if (!(uu[0] >= 100000 && uu[0] <= 900000 && uu[1] > 0 && uu[1] < 10000000)) return (e.textContent = "Posisi GPS di luar zona UTM 51S (bukan di lokasi proyek) — marking tidak disimpan. Lakukan marking di titik bor."); }
+    { const tolak = tolakMarking(bhid, c); if (tolak) return (e.textContent = `Marking tidak disimpan. ${tolak}`); }
     const u = UTM.ke(c.longitude, c.latitude), z = await tinggiDi(c.longitude, c.latitude).catch(() => null), id = crypto.randomUUID();
     const row = { client_uuid: id, bhid, lat: c.latitude, lon: c.longitude, x_utm: +u[0].toFixed(3), y_utm: +u[1].toFixed(3), akurasi_m: +c.accuracy.toFixed(1),
       z_gps: c.altitude != null ? +c.altitude.toFixed(2) : null, akurasi_z_m: c.altitudeAccuracy != null ? +c.altitudeAccuracy.toFixed(1) : null, z_dem: z != null ? +z.toFixed(1) : null,
@@ -6823,7 +6837,7 @@ async function muatTtdSaya() { try { const u = session?.user?.id; if (!u || !onl
 const kunciBH = (x) => String(x ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 const rencanaLokal = () => JSON.parse(localStorage.getItem("rencanaLubang") || "[]");
 async function muatRencana() {
-  if (online()) { const { data } = await sb.from("rencana_lubang").select("bhid,lon,lat,rig,rencana_kedalaman,dip,azimuth").order("bhid"); if (data) localStorage.setItem("rencanaLubang", JSON.stringify(data)); }
+  if (online()) { const { data } = await sb.from("rencana_lubang").select("bhid,project,lon,lat,rig,rencana_kedalaman,dip,azimuth").order("bhid"); if (data) localStorage.setItem("rencanaLubang", JSON.stringify(data)); }
   const dl = document.getElementById("dlBH") ?? document.body.appendChild(Object.assign(document.createElement("datalist"), { id: "dlBH" }));
   isiDlBH();
   return rencanaLokal();
