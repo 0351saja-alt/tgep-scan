@@ -110,6 +110,8 @@ export async function pdfDDR(d: any, sig: any[], ttdBytes: Record<string, Uint8A
   k.y -= 8; k.teks("1. DRILLING", { sz: 10, b: true, jarak: 2 });
   const oh = Array.isArray(d.open_hole) ? d.open_hole : [], cor = Array.isArray(d.coring) ? d.coring : [];
   const sumI = (xs: any[]) => xs.reduce((s, x) => s + ((+x.to || 0) - (+x.from || 0)), 0), sumC = cor.reduce((s: number, x: any) => s + (+x.core || 0), 0);
+  // swelling (core > interval) dihitung 100 %, dibatasi per run; kolom Length tetap panjang core asli
+  const coreD = (x: any) => Math.min(+x.core || 0, Math.max(0, (+x.to || 0) - (+x.from || 0))), sumD = cor.reduce((s: number, x: any) => s + coreD(x), 0);
   const KO: Kol[] = [{ w: 1, al: "r" }, { w: 1, al: "r" }, { w: 1, al: "r" }];
   k.teks("OPEN HOLE (m)", { sz: 8, b: true });
   k.baris(["From", "To", "Interval"], KO, { kepala: true });
@@ -118,8 +120,8 @@ export async function pdfDDR(d: any, sig: any[], ttdBytes: Record<string, Uint8A
   k.y -= 4; k.teks("CORING (m) / CORE RESULT", { sz: 8, b: true });
   const KC: Kol[] = [{ w: 1, al: "r" }, { w: 1, al: "r" }, { w: 1, al: "r" }, { w: 1, al: "r" }, { w: 1, al: "r" }, { w: 2.5 }];
   k.baris(["From", "To", "Interval", "Length", "Recovery", "REMARK"], KC, { kepala: true });
-  for (const x of cor) { const iv = (+x.to || 0) - (+x.from || 0); k.baris([f2(x.from), f2(x.to), f2(iv), f2(x.core), iv > 0 ? Math.round((100 * (+x.core || 0)) / iv) + "%" : "", x.remark ?? ""], KC); }
-  k.baris(["Total", "", f2(sumI(cor)), f2(sumC), sumI(cor) ? Math.round((100 * sumC) / sumI(cor)) + "%" : "", ""], KC, { tebal: [true, false, true, true, true, false] });
+  for (const x of cor) { const iv = (+x.to || 0) - (+x.from || 0); k.baris([f2(x.from), f2(x.to), f2(iv), f2(x.core), iv > 0 ? Math.round((100 * coreD(x)) / iv) + "%" : "", x.remark ?? ""], KC); }
+  k.baris(["Total", "", f2(sumI(cor)), f2(sumC), sumI(cor) ? Math.round((100 * sumD) / sumI(cor)) + "%" : "", ""], KC, { tebal: [true, false, true, true, true, false] });
 
   k.y -= 8; k.teks("2. HOURLY DISTRIBUTION", { sz: 10, b: true, jarak: 2 });
   const hrs = Array.isArray(d.hours) ? d.hours : [], KH: Kol[] = [{ w: 1.3 }, { w: 2 }, { w: 1.6 }, { w: 2.4 }, { w: 0.8, al: "r" }];
