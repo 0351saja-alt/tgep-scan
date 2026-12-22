@@ -453,7 +453,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-22.220";
+const APP_VERSION = "2026-12-22.221";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -10387,9 +10387,12 @@ async function baView(v) {
   const KUNCI_BA = ["east", "north", "rl", "sistem", "akurasi", "rig", "mulai", "stop", "status", "kedalaman", "coring", "open", "recovery", "conto", "limonit", "saprolit", "alasan", "redrill"];
   const segarIsiBA = (I, rk) => { let n = 0; const man = new Set(I.manual ?? []);
     for (const k of KUNCI_BA) { const v = rk[k] ?? ""; if (man.has(k) || v === "" || String(I[k] ?? "") === String(v)) continue; I[k] = v; n++; } return n; };
+  // v.221: recovery > 100 % di BA/BASTP yang belum FINAL (angka lama atau ketikan) diganti nilai database; swelling dihitung 100 %
+  const recBA = (v, b) => { if (!(Number(String(v ?? "").replace(",", ".")) > 100)) return v; const x = Number(ringkas(b).recovery); return Number.isFinite(x) && x > 0 ? Math.min(100, x) : 100; };
+  const batasRecBA = (I, b) => { if (I.recovery != null) I.recovery = recBA(I.recovery, I.bhid || b); if (Array.isArray(I.titik)) I.titik = I.titik.map((t) => ({ ...t, recovery: recBA(t.recovery, t.bhid) })); return I; };
   const segarBA = (r) => { if (r.status === "FINAL") return r; const I = { ...(r.isi ?? {}) }, man = new Set(I.manual ?? []);
     if (r.jenis === "BA_STOP") segarIsiBA(I, ringkas(I.bhid || r.bhid));
-    kunciTTD(I, r); return { ...r, isi: I }; };
+    batasRecBA(I, r.bhid); kunciTTD(I, r); return { ...r, isi: I }; };
   // v.91: penanda tangan TERKUNCI — wellsite = penanda tangan WELL SITE di DDR titik itu; pihak NPG = Haryo Purnomo, Site Representative
   // simpan data terbaru (penanda tangan terkunci, data lubang) ke BA DRAFT sebelum dilihat/dicetak, supaya TTD otomatis memakai nama yang benar
   const simpanSegar = async (r) => { const r2 = segarBA(r); if (r.status !== "FINAL" && JSON.stringify(r2.isi) !== JSON.stringify(r.isi)) await sb.from("berita_acara").update({ isi: r2.isi, updated_at: new Date().toISOString() }).eq("id", r.id); return r2; };
@@ -10466,6 +10469,7 @@ async function baView(v) {
     // v.66: … dan isian data lubang selalu mengikuti database (kedalaman EOH, recovery logging, koordinat, status, tebal zona), kecuali yang diubah manual
     let rkBA = null;
     if (r.jenis === "BA_STOP" && r.status !== "FINAL" && (I.bhid || r.bhid)) { rkBA = ringkas(I.bhid || r.bhid); const n = segarIsiBA(I, rkBA); if (n) nBaru = -n; }
+    if (r.status !== "FINAL") batasRecBA(I, r.bhid);
     const kolomT = [["bhid", "Titik"], ["rig", "Rig"], ["mulai", "Mulai"], ["stop", "Stop"], ["kedalaman", "Kedalaman (m)"], ["status", "EOH/STB"], ["coring", "Coring (m)"], ["open", "Open hole (m)"], ["recovery", "Recovery (%)"], ["conto", "Sample"], ["ket", "Ket."]];
     $("#baEd").innerHTML = `<div class="card"><h3>✏️ Edit ${r.jenis === "BASTP" ? "BASTP" : "BA stop bor " + esc(r.bhid)}</h3>${kunci ? `<p class="err">Sudah FINAL — hanya admin yang bisa mengubah.</p>` : ""}
       <div class="row" style="flex-wrap:wrap"><div style="flex:2 1 220px"><label>Nomor</label><input id="eaN" value="${esc(r.nomor ?? "")}"></div>${inp("tempat", "Tempat")}${inp("tanggal", "Tanggal")}</div>
@@ -10499,6 +10503,7 @@ async function baView(v) {
       if (r.jenis === "BASTP") o.serah = [...E.querySelectorAll("[data-sr]")].map((x) => { const [a, b, c] = x.querySelectorAll("select,input"); return { ya: a.value, t: b.value.trim(), ket: c.value.trim() }; }).filter((x) => x.t);
       if (r.jenis === "BASTP") o.cek = [...E.querySelectorAll("[data-cekt]")].map((x) => ({ t: x.value.trim(), ya: E.querySelector(`[data-cek="${x.dataset.cekt}"]`).value }));
       if (r.jenis === "BASTP") o.titik = [...E.querySelectorAll("#eaT tr")].slice(1).map((tr) => Object.fromEntries([...tr.querySelectorAll("[data-t]")].map((x) => [x.dataset.t, x.value.trim()]))).filter((t) => t.bhid);
+      if (r.status !== "FINAL") batasRecBA(o, r.bhid);
       if (r.jenis === "BA_STOP" && rkBA) o.manual = KUNCI_BA.filter((k) => String(o[k] ?? "") !== "" && String(o[k] ?? "") !== String(rkBA[k] ?? ""));
       if (r.jenis === "BASTP") { const sisa = new Set(o.titik.map((t) => t.bhid)); o.titik_dihapus = [...new Set([...(I.titik_dihapus ?? []), ...awalBH.filter((b) => !sisa.has(b))])].filter((b) => !sisa.has(b)); } return o; };
     const simpan = async (extra = {}) => { const { error } = await sb.from("berita_acara").update({ nomor: E.querySelector("#eaN").value.trim(), isi: kumpul(), updated_at: new Date().toISOString(), ...extra }).eq("id", id);
