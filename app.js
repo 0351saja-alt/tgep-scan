@@ -453,7 +453,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-22.223";
+const APP_VERSION = "2026-12-22.224";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -10353,6 +10353,11 @@ const terbilang = (n) => { const a = ["", "satu", "dua", "tiga", "empat", "lima"
 const tglTerbilang = (t) => { try { const d = new Date(t + "T12:00:00"); return `hari ${d.toLocaleDateString("id-ID", { weekday: "long" })} tanggal ${terbilang(d.getDate())} bulan ${d.toLocaleDateString("id-ID", { month: "long" })} tahun ${terbilang(d.getFullYear())} (${d.toLocaleDateString("id-ID", { day: "2-digit", month: "2-digit", year: "numeric" })})`; } catch { return t; } };
 const BASTP_CEK = ["Seluruh titik dalam daftar telah dikerjakan (atau perubahan disetujui tertulis)", "Kedalaman aktual telah diverifikasi", "Seluruh core dan sampel telah diserahkan", "Data pemboran dan dokumentasi (DDR, drilling log, foto core) telah lengkap"];
 const SITE_REP = { nama: "Haryo Purnomo", jabatan: "Site Representative" };
+// v.224: Site Representative dipilih lewat dropdown di form BA/BASTP. Daftar = nama di bawah + nama yang pernah dipakai di BA proyek itu.
+// Nama bawaan hanya untuk BA baru; BA yang sudah tersimpan tetap memakai nama yang tercatat di BA itu.
+const SITE_REP_PILIHAN = ["Haryo Purnomo", "Muhammad Iqbal Alfaraby"], SITE_REP_PROYEK = { DSN: "Muhammad Iqbal Alfaraby" };
+const siteRepBawaan = (proyek) => SITE_REP_PROYEK[proyek] ?? SITE_REP.nama;
+const samaNama = (a, b) => String(a ?? "").trim().replace(/\s+/g, " ").toLowerCase() === String(b ?? "").trim().replace(/\s+/g, " ").toLowerCase();
 // v.92: template alasan stop bor
 const ALASAN_STOP = ["Selesai — pemboran telah menembus batuan dasar (bedrock) dan informasi geologi yang diinginkan telah diperoleh (EOH).", "Selesai — telah mencapai kedalaman rencana.", "Dihentikan (STB) — kondisi lubang tidak stabil (runtuh / pipa terjepit).",
   "Dihentikan (STB) — kendala teknis peralatan bor.", "Dihentikan (STB) — atas instruksi pemberi kerja.", "Dihentikan (STB) — lubang dipindah / di-redrill."];
@@ -10407,11 +10412,11 @@ async function baView(v) {
   const segarBA = (r) => { if (r.status === "FINAL") return r; const I = { ...(r.isi ?? {}) }, man = new Set(I.manual ?? []);
     if (r.jenis === "BA_STOP") segarIsiBA(I, ringkas(I.bhid || r.bhid));
     batasRecBA(I, r.bhid); kunciTTD(I, r); return { ...r, isi: I }; };
-  // v.91: penanda tangan TERKUNCI — wellsite = penanda tangan WELL SITE di DDR titik itu; pihak NPG = Haryo Purnomo, Site Representative
+  // v.91: penanda tangan TERKUNCI — wellsite = penanda tangan WELL SITE di DDR titik itu; pihak NPG = Site Representative pilihan di form (v.224)
   // simpan data terbaru (penanda tangan terkunci, data lubang) ke BA DRAFT sebelum dilihat/dicetak, supaya TTD otomatis memakai nama yang benar
   const simpanSegar = async (r) => { const r2 = segarBA(r); if (r.status !== "FINAL" && JSON.stringify(r2.isi) !== JSON.stringify(r.isi)) await sb.from("berita_acara").update({ isi: r2.isi, updated_at: new Date().toISOString() }).eq("id", r.id); return r2; };
   const kunciTTD = (I, r) => { if (r.jenis === "BA_STOP") { const w = WSG[I.bhid || r.bhid]; if (w) I.geologist = w; I.geologist_jabatan = "Wellsite Geologist"; }
-    I.penerima = SITE_REP.nama; I.penerima_jabatan = SITE_REP.jabatan; I.penerima_pt = KOP.pemberi; return I; };
+    I.penerima = I.penerima || siteRepBawaan(r.project); I.penerima_jabatan = SITE_REP.jabatan; I.penerima_pt = KOP.pemberi; return I; };
   const titikPeriode = (f, t) => bhs.filter((b) => !RDR[b]).filter((b) => { const r = ringkas(b); return selesai(b) && r.stop >= f && r.stop <= t; }).map(barisT);
   // v.201: SATU urutan nomor untuk BA stop bor & BASTP (BASTP = nomor terakhir + 1); format seragam
   // NN/BA-STB/T-GRAP/<bulan romawi>/<tahun> (EOH maupun STB) dan NN/BASTP/T-GRAP/<bulan romawi>/<tahun>
@@ -10443,8 +10448,8 @@ async function baView(v) {
     if ($("#baEd")?.querySelector("#eaN")) $("#baEd").innerHTML = ""; toast("🗑 Berita acara dihapus"); daftar(); };
   const prof = (await sb.from("signature_profile").select("full_name,title").eq("user_id", session.user.id).maybeSingle()).data;
   const ttdAwal = (jenis, b) => jenis === "BASTP"
-    ? { direktur: KOP.direktur, direktur_jabatan: KOP.jabatanDir, penerima: SITE_REP.nama, penerima_jabatan: SITE_REP.jabatan, penerima_pt: KOP.pemberi, tempat: "Bungku Utara", tanggal: todayWIB() }
-    : { geologist: WSG[b] ?? prof?.full_name ?? me?.full_name ?? "", geologist_jabatan: "Wellsite Geologist", penerima: SITE_REP.nama, penerima_jabatan: SITE_REP.jabatan, penerima_pt: KOP.pemberi, tempat: "Bungku Utara", tanggal: todayWIB() };
+    ? { direktur: KOP.direktur, direktur_jabatan: KOP.jabatanDir, penerima: siteRepBawaan(proyekAktif()), penerima_jabatan: SITE_REP.jabatan, penerima_pt: KOP.pemberi, tempat: "Bungku Utara", tanggal: todayWIB() }
+    : { geologist: WSG[b] ?? prof?.full_name ?? me?.full_name ?? "", geologist_jabatan: "Wellsite Geologist", penerima: siteRepBawaan(proyekAktif()), penerima_jabatan: SITE_REP.jabatan, penerima_pt: KOP.pemberi, tempat: "Bungku Utara", tanggal: todayWIB() };
   // v.219: BA disimpan dengan kolom project = proyek aktif. Sebelumnya pengguna tanpa penugasan (Owner, admin) menyimpan project NULL →
   // BA tidak terbaca di proyek non-induk (DSN) → "Cannot coerce the result to a single JSON object" dan setiap klik ulang membuat BA ganda.
   // Tombol dikunci selama permintaannya berjalan; bila titik sudah punya BA DRAFT, BA itu yang dibuka (tidak membuat nomor baru).
@@ -10470,6 +10475,13 @@ async function baView(v) {
     if (!r) return alert("Berita acara tersimpan, tetapi tidak terbaca di proyek yang sedang aktif. Coba pilih proyek lain di kepala aplikasi, lalu buka lagi dari daftar.");
     const I = r.status === "FINAL" ? r.isi ?? {} : kunciTTD({ ...(r.isi ?? {}) }, r), TK = new Set(["geologist", "geologist_jabatan", "penerima", "penerima_jabatan", "penerima_pt"]);
     const inp = (k, l, w = "1 1 150px") => `<div style="flex:${w}"><label>${l}${TK.has(k) ? ' <span class="muted" style="font-size:11px">🔒 otomatis</span>' : ""}</label><input data-k="${k}" value="${esc(I[k] ?? "")}"${TK.has(k) ? ' readonly style="background:#EEF3F0;color:#333"' : ""}></div>`, kunci = r.status === "FINAL" && me?.role !== "admin";
+    // v.224: dropdown Site Representative — terkunci bila BA sudah FINAL atau Site Rep. sudah tanda tangan (buka lewat 🔓 Buka TTD)
+    let ttdRep = null, namaRep = [];
+    if (r.status !== "FINAL") { let q = sb.from("berita_acara").select("penerima:isi->>penerima").limit(500); q = r.project ? q.eq("project", r.project) : q.is("project", null);
+      const [{ data: g }, { data: lama }] = await Promise.all([sb.from("ba_signature").select("signer_name").eq("ba_id", id).eq("slot", "SITE_REP").maybeSingle(), q]);
+      ttdRep = g; for (const n of [...SITE_REP_PILIHAN, ...(lama ?? []).map((x) => x.penerima), I.penerima]) if (n && !namaRep.some((x) => samaNama(x, n))) namaRep.push(n);
+      if (ttdRep?.signer_name) I.penerima = ttdRep.signer_name; }
+    const inpRep = (l) => (r.status === "FINAL" || ttdRep ? inp("penerima", l) : `<div style="flex:1 1 150px"><label>${l}</label><select data-k="penerima" id="eaRep">${namaRep.map((n) => `<option value="${esc(n)}"${samaNama(n, I.penerima) ? " selected" : ""}>${esc(n)}</option>`).join("")}<option value="">+ Nama lain…</option></select></div>`);
     // v.57: BASTP belum FINAL → titik yang sudah selesai di database dalam periode BASTP otomatis ditambahkan (kecuali yang pernah dihapus manual)
     let nBaru = 0;
     if (r.jenis === "BASTP" && r.status !== "FINAL" && r.dari && r.sampai) { const ada = new Set([...(I.titik ?? []).map((x) => x.bhid), ...(I.titik_dihapus ?? [])]);
@@ -10497,10 +10509,14 @@ async function baView(v) {
         <h3>Data & dokumen yang diserahkan (SOW butir 8)</h3><div id="eaSr">${(I.serah ?? BASTP_SERAH.map((t) => ({ t, ya: "Ya", ket: "" }))).map((c) => `<div class="row" data-sr style="align-items:center;flex-wrap:wrap"><select style="flex:0 0 100px"><option ${c.ya === "Ya" ? "selected" : ""}>Ya</option><option ${c.ya === "Tidak" ? "selected" : ""}>Tidak</option><option ${c.ya === "Sebagian" ? "selected" : ""}>Sebagian</option></select><input value="${esc(c.t)}" style="flex:2 1 200px"><input value="${esc(c.ket ?? "")}" placeholder="keterangan / nama file" style="flex:2 1 200px"></div>`).join("")}</div>
         <button class="sec" id="eaSrAdd" style="flex:0;margin-top:4px">+ item serahan</button>
         <label>Penutup</label><textarea data-k="penutup" rows="3">${esc(I.penutup ?? "")}</textarea>
-        <h3>Tanda tangan</h3><div class="row" style="flex-wrap:wrap">${inp("direktur", "Pihak Pertama — Direktur T-Grap")}${inp("direktur_jabatan", "Jabatan")}</div><div class="row" style="flex-wrap:wrap">${inp("penerima", "Pihak Kedua — nama")}${inp("penerima_jabatan", "Jabatan")}${inp("penerima_pt", "Perusahaan")}</div><div class="row">${inp("penerima_alamat", "Alamat Pihak Kedua (opsional)", "1 1 100%")}</div>`
-      : `<h3>Tanda tangan</h3><div class="row" style="flex-wrap:wrap">${inp("geologist", "Wellsite Geologist T-Grap (dari DDR titik ini)")}${inp("geologist_jabatan", "Jabatan")}</div><div class="row" style="flex-wrap:wrap">${inp("penerima", "Site Representative PT Nusa Prima Gemilang")}${inp("penerima_jabatan", "Jabatan")}${inp("penerima_pt", "Perusahaan")}</div>`}
+        <h3>Tanda tangan</h3><div class="row" style="flex-wrap:wrap">${inp("direktur", "Pihak Pertama — Direktur T-Grap")}${inp("direktur_jabatan", "Jabatan")}</div><div class="row" style="flex-wrap:wrap">${inpRep("Pihak Kedua — nama")}${inp("penerima_jabatan", "Jabatan")}${inp("penerima_pt", "Perusahaan")}</div><div class="row">${inp("penerima_alamat", "Alamat Pihak Kedua (opsional)", "1 1 100%")}</div>`
+      : `<h3>Tanda tangan</h3><div class="row" style="flex-wrap:wrap">${inp("geologist", "Wellsite Geologist T-Grap (dari DDR titik ini)")}${inp("geologist_jabatan", "Jabatan")}</div><div class="row" style="flex-wrap:wrap">${inpRep("Site Representative PT Nusa Prima Gemilang")}${inp("penerima_jabatan", "Jabatan")}${inp("penerima_pt", "Perusahaan")}</div>`}
       <div class="row" style="margin-top:8px;flex-wrap:wrap"><button id="eaS">Simpan</button><button class="sec" id="eaV">👁 Lihat surat</button><button class="sec" id="eaP">🖨 Simpan & cetak</button><button class="sec" id="eaW">⬇️ Word</button>${r.status !== "FINAL" ? `<button class="sec" id="eaF">Tandai FINAL</button>` : ""}${r.status !== "FINAL" || me?.role === "admin" ? `<button class="danger" id="eaH" style="flex:0">Hapus</button>` : ""}<button class="sec" id="eaX" style="flex:0">Tutup</button></div><div id="eaE" class="err"></div></div>`;
     const E = $("#baEd"); E.scrollIntoView({ behavior: "smooth" }); if (nBaru > 0) toast(`➕ ${nBaru} titik selesai ditambahkan otomatis dari database — tekan Simpan`); else if (nBaru < 0) toast(`${-nBaru} isian diperbarui otomatis dari database (kedalaman, recovery, koordinat, dll.) — tekan Simpan`); if (kunci) E.querySelectorAll("input,textarea").forEach((x) => (x.disabled = true));
+    const sR = E.querySelector("#eaRep"); let repLama = sR?.value;
+    sR?.addEventListener("change", () => { if (!sR.value) { const n = (prompt("Nama lengkap Site Representative:") ?? "").trim().replace(/\s+/g, " ");
+        if (n && ![...sR.options].some((o) => samaNama(o.value, n))) sR.add(new Option(n, n), sR.options.length - 1);
+        sR.value = n ? [...sR.options].find((o) => samaNama(o.value, n)).value : repLama; } repLama = sR.value; });
     // v.58: kolom Titik / Hole ID = pilihan titik terdaftar; begitu dipilih, kolom lain terisi otomatis dari database (DDR, lubang, logging)
     if (!document.getElementById("dlBH")) isiDlBH();
     const isiDari = (b, set) => { const r = ringkas(b); const m = { bhid: b, rig: r.rig, mulai: r.mulai, stop: r.stop, kedalaman: r.kedalaman, status: r.status, coring: r.coring, open: r.open, recovery: r.recovery, conto: r.conto, ket: r.redrill, redrill: r.redrill,
@@ -10561,14 +10577,16 @@ async function tanyaPenandatangan(r) {
 async function baKlienView(v) {
   if (!online()) { v.innerHTML = `<div class="card"><h2>Berita acara</h2><p class="muted">Perlu sinyal internet.</p></div>`; return; }
   v.innerHTML = `<div class="card"><h2>Berita acara</h2><p class="muted" style="margin-top:0">BA stop bor dan BASTP dari ${KOP.pt}. Periksa isinya (👁 Lihat), lalu tanda tangani sebagai <b>Site Representative</b>. Tanda tangan wellsite / direktur T-Grap sudah terpasang otomatis.</p><ul class="list" id="bkL"><li class="muted">Memuat…</li></ul></div>`;
-  const muat = async () => { const { data, error } = await sb.from("berita_acara").select("id,jenis,nomor,bhid,dari,sampai,status,created_at,ba_signature(slot,signer_name,signed_at)").order("created_at", { ascending: false }).limit(100);
+  const muat = async () => { const { data, error } = await sb.from("berita_acara").select("id,jenis,nomor,bhid,dari,sampai,status,created_at,penerima:isi->>penerima,ba_signature(slot,signer_name,signed_at)").order("created_at", { ascending: false }).limit(100);
     if (error) return ($("#bkL").innerHTML = `<li class="err">${esc(error.message)}</li>`);
     $("#bkL").innerHTML = (data ?? []).map((r) => { const S = Object.fromEntries((r.ba_signature ?? []).map((g) => [g.slot, g])), sudah = S.SITE_REP;
-      return `<li style="flex-wrap:wrap"><span class="pill ${r.status === "FINAL" ? "APPROVED" : "ANTRE"}">${esc(r.status)}</span><span style="flex:1;min-width:170px"><b>${r.jenis === "BASTP" ? "BASTP" : "BA stop bor"}</b> · ${esc(r.bhid ?? `${r.dari} s/d ${r.sampai}`)}<br><span class="muted">${esc(r.nomor ?? "")}<br>${sudah ? `✅ Ditandatangani ${esc(sudah.signer_name)} · ${esc(fmtT(new Date(sudah.signed_at)))}` : "⬜ Menunggu tanda tangan Anda"}</span></span>
-        <button class="sec" data-v="${r.id}" style="flex:0">👁 Lihat</button><button class="sec" data-w="${r.id}" style="flex:0;white-space:nowrap">⬇️ Word</button>${sudah ? "" : `<button data-s="${r.id}" data-nm="${esc(r.nomor ?? "")}" style="flex:0;white-space:nowrap">✍️ Tanda tangan</button>`}</li>`; }).join("") || `<li class="muted">Belum ada berita acara.</li>`;
+      return `<li style="flex-wrap:wrap"><span class="pill ${r.status === "FINAL" ? "APPROVED" : "ANTRE"}">${esc(r.status)}</span><span style="flex:1;min-width:170px"><b>${r.jenis === "BASTP" ? "BASTP" : "BA stop bor"}</b> · ${esc(r.bhid ?? `${r.dari} s/d ${r.sampai}`)}<br><span class="muted">${esc(r.nomor ?? "")}<br>${sudah ? `✅ Ditandatangani ${esc(sudah.signer_name)} · ${esc(fmtT(new Date(sudah.signed_at)))}` : `⬜ Menunggu tanda tangan${r.penerima ? ` ${esc(r.penerima)}` : " Anda"}`}</span></span>
+        <button class="sec" data-v="${r.id}" style="flex:0">👁 Lihat</button><button class="sec" data-w="${r.id}" style="flex:0;white-space:nowrap">⬇️ Word</button>${sudah ? "" : `<button data-s="${r.id}" data-rep="${esc(r.penerima ?? "")}" data-nm="${esc(r.nomor ?? "")}" style="flex:0;white-space:nowrap">✍️ Tanda tangan</button>`}</li>`; }).join("") || `<li class="muted">Belum ada berita acara.</li>`;
     $("#bkL").querySelectorAll("[data-v]").forEach((b) => (b.onclick = () => cetakBA(b.dataset.v, { lihat: true })));
     $("#bkL").querySelectorAll("[data-w]").forEach((b) => (b.onclick = () => cetakBA(b.dataset.w, { lihat: true, word: true })));
-    $("#bkL").querySelectorAll("[data-s]").forEach((b) => (b.onclick = () => tandaTanganKlien(b.dataset.s, b.dataset.nm, muat))); };
+    $("#bkL").querySelectorAll("[data-s]").forEach((b) => (b.onclick = () => { const rep = b.dataset.rep, saya = me?.full_name; // v.224: nama di BA ≠ akun ini → konfirmasi dulu
+      if (rep && saya && !samaNama(rep, saya) && !confirm(`Site Representative di berita acara ini adalah ${rep}, sedangkan Anda masuk sebagai ${saya}. Bila dilanjutkan, nama Anda yang tercetak. Lanjutkan?`)) return;
+      tandaTanganKlien(b.dataset.s, b.dataset.nm, muat); })); };
   await muat();
 }
 // v.106: 📁 DATABASE UTAMA — semua file yang sudah FIX dikumpulkan per jenis data (folder) lalu per titik bor.
@@ -10754,7 +10772,9 @@ async function cetakBA(id, opsi = {}) {
   const ttdG = (slot) => { const g = (SG ?? []).find((x) => x.slot === slot), u = g && SU[g.signature_path]; return u ? `<img src="${esc(u)}" alt="">` : `<div class="kosong"></div>`; };
   const zB = await zonaProyekP; // v.166: jam dokumen BA = zona lokasi proyek
   const ttdT = (slot) => { const g = (SG ?? []).find((x) => x.slot === slot); return g ? `<span class="te">TTD elektronik ${esc(fmtT(new Date(g.signed_at), zB))} ${TZL(zB)}</span>` : ""; };
-  if (r.status !== "FINAL") { I.penerima = SITE_REP.nama; I.penerima_jabatan = SITE_REP.jabatan; I.penerima_pt = KOP.pemberi; }
+  // v.224: nama di surat = nama pilihan di BA; bila Site Rep. sudah tanda tangan, nama pemilik TTD yang dicetak (gambar TTD & nama tidak boleh beda orang)
+  const gRep = (SG ?? []).find((x) => x.slot === "SITE_REP"); if (gRep?.signer_name) I.penerima = gRep.signer_name;
+  if (r.status !== "FINAL") { I.penerima = I.penerima || siteRepBawaan(r.project); I.penerima_jabatan = SITE_REP.jabatan; I.penerima_pt = KOP.pemberi; }
   const w = opsi.w ?? jendelaDok(bast ? "BASTP" : `BA stop bor ${r.bhid}`, "A4P");
   // v.60: LAMPIRAN foto — halaman baru (mulai dari atas kertas) setelah tanda tangan: foto patok, foto selesai bor, foto pengerjaan, foto core box.
   // BA stop bor: titik itu; BASTP: tiap titik dalam tabel, masing-masing mulai di halaman baru.
