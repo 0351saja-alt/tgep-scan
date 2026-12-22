@@ -453,7 +453,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-22.221";
+const APP_VERSION = "2026-12-22.222";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -10719,9 +10719,21 @@ async function ttdKlienDaftar(el) {
     <button class="sec" id="ttRg" style="flex:0;white-space:nowrap">Ganti TTD / PIN</button></div><div id="ttRv"></div>`;
   el.querySelector("#ttRg").onclick = () => ttdView(el.querySelector("#ttRv"));
 }
+// v.222: BA/BASTP belum FINAL yang dibuka dari menu lain (daftar dokumen, folder, laporan) tidak lewat penyegaran menu Berita acara,
+// sehingga recovery lama > 100 % masih tampil → di sini diganti nilai database (swelling dihitung 100 %) sebelum dilihat/dicetak.
+async function batasRecIsiBA(r) {
+  const I = { ...(r.isi ?? {}) }, lebih = (v) => Number(String(v ?? "").replace(",", ".")) > 100, T = Array.isArray(I.titik) ? I.titik : [];
+  const bh = [...new Set([...(lebih(I.recovery) ? [I.bhid || r.bhid] : []), ...T.filter((t) => lebih(t.recovery)).map((t) => t.bhid)])].filter(Boolean);
+  if (!bh.length && !lebih(I.recovery)) return I;
+  let M = {}; try { M = Object.fromEntries(((await sb.from("v_dash_hole").select("bhid,recovery_pct").in("bhid", bh)).data ?? []).map((h) => [h.bhid, h.recovery_pct])); } catch {}
+  const ganti = (v, b) => (lebih(v) ? Math.min(100, M[b] != null ? +M[b] : 100) : v);
+  if (I.recovery != null) I.recovery = ganti(I.recovery, I.bhid || r.bhid);
+  if (T.length) I.titik = T.map((t) => ({ ...t, recovery: ganti(t.recovery, t.bhid) }));
+  return I;
+}
 async function cetakBA(id, opsi = {}) {
   const r0 = opsi.r ?? (await sb.from("berita_acara").select("*").eq("id", id).maybeSingle()).data; if (!r0) return alert("Berita acara tidak ditemukan");
-  const r = r0; const I = { ...(r.isi ?? {}) }, bast = r.jenis === "BASTP"; // v.91: penanda tangan sudah terkunci, tidak ditanya lagi saat cetak
+  const r = r0; const I = r0.status === "FINAL" ? { ...(r0.isi ?? {}) } : await batasRecIsiBA(r0), bast = r.jenis === "BASTP"; // v.91: penanda tangan sudah terkunci, tidak ditanya lagi saat cetak
   if (!opsi.w && !bast && r.status !== "FINAL" && isStaff()) { try { await sb.rpc("ttd_ba_wellsite", { p_ba: r.id }); } catch {} } // v.92: TTD wellsite otomatis dari TTD terdaftar
   const { data: SG } = await sb.from("ba_signature").select("slot,signer_name,signer_title,signature_path,method,signed_at").eq("ba_id", r.id);
   const SU = await signedUrls("signatures", (SG ?? []).map((g) => g.signature_path)).catch(() => ({}));
