@@ -453,7 +453,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-22.226";
+const APP_VERSION = "2026-12-23.227";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -4854,6 +4854,7 @@ async function daftarCitra() { try { const pj = myTugas?.project; return (await 
 async function daftarLapisan() {
   let srv = JSON.parse(localStorage.getItem("petaLayerSrv") || "[]");
   if (online()) try { const { data } = await sb.from("peta_layer").select("id,nama,warna,geojson,aktif").eq("aktif", true).order("created_at"); if (data) { srv = data; try { localStorage.setItem("petaLayerSrv", JSON.stringify(data)); } catch {} } } catch {}
+  srv = srv.filter((l) => l?.geojson?.mapping !== "laterit"); // v.227: batas laterit sementara tidak ikut peta statis/laporan/unduhan
   return [...srv, ...JSON.parse(localStorage.getItem("petaLokal") || "[]")].filter((l) => l?.geojson);
 }
 const fiturGeo = (gj) => (gj?.type === "FeatureCollection" ? gj.features : gj?.type === "Feature" ? [gj] : gj?.type ? [{ geometry: gj }] : []).filter((f) => f?.geometry);
@@ -8081,7 +8082,7 @@ async function petaView(v) {
     // v.158: gambar peta & penampang per proyek (peta/dokumen/index.json)
     try { const P = proyekAktif(); DOKP = (await (await fetch("peta/dokumen/index.json")).json()).filter((x) => !x.project || !P || x.project === P); } catch { DOKP = []; }
     for (const f of [lapisanMapping, lapisanStasiun]) { const ly = await f().catch(() => null); if (ly) stat.push(ly); } // v.185
-    LAY = [...stat, ...srv.map((x) => ({ ...x, server: true })), ...lapisanLokal().filter((x) => (x.project ? x.project === proyekAktif() : !LINGKUP || LINGKUP.induk === proyekAktif())).map((x) => ({ ...x, server: false }))];
+    LAY = [...stat, ...srv.map((x) => ({ ...x, popup: x.geojson?.popup, server: true })), ...lapisanLokal().filter((x) => (x.project ? x.project === proyekAktif() : !LINGKUP || LINGKUP.induk === proyekAktif())).map((x) => ({ ...x, server: false }))];
   };
   const gambarLapisan = () => {
     for (const ly of LAY) { const id = "ly_" + ly.id; if (map.getSource(id)) continue;
@@ -8229,13 +8230,15 @@ async function petaView(v) {
 
   // ---- v.210: 🪨 Mode Mapping — tampilan khusus pemetaan geologi: tracking per tim/tanggal, stasiun berwarna litologi (popup + foto), foto aktivitas.
   // Data internal (staf saja). Titik bor & lapisan lain disembunyikan selama mode aktif (pilihan lapisan pengguna tidak diubah).
-  const MM = { on: false, U: [], S: [], mk: [], tgl: "", tim: "", warna: localStorage.getItem("mmWarna") || "tim", lap: JSON.parse(localStorage.getItem("mmLap") || '{"trk":1,"wpt":1,"st":1,"kode":1,"ft":1,"blok":1,"geo":0}'), buka: true };
+  const MM = { on: false, U: [], S: [], mk: [], tgl: "", tim: "", warna: localStorage.getItem("mmWarna") || "tim", lap: { lat: 1, ...JSON.parse(localStorage.getItem("mmLap") || '{"trk":1,"wpt":1,"st":1,"kode":1,"ft":1,"blok":1,"geo":0}') }, buka: true };
   const MM_PAL = ["#e6194b", "#3cb44b", "#4363d8", "#f58231", "#911eb4", "#00a3c4", "#f032e6", "#9bbf2a", "#9A6324", "#800000", "#008080", "#000075"];
   // v.211 (permintaan user): lapisan blok mapping hanya tampil di Mode Mapping, tidak di peta biasa
   function hanyaMM(ly) { return /blok_mapping/.test(ly.id); }
+  // v.227: lapisan server bertanda geojson.mapping = "laterit" (batas potensi laterit) ikut tampil di Mode Mapping
+  const lyLaterit = (ly) => ly.geojson?.mapping === "laterit";
   function mmSembunyi(sv) {
     LBL.lubang.forEach((mk) => mk.remove());
-    for (const ly of LAY) { const keep = (MM.lap.blok && /blok_mapping/.test(ly.id)) || (MM.lap.geo && /(^|_)(geo|struktur)$/.test(ly.id)) || /(^|_)camp$/.test(ly.id);
+    for (const ly of LAY) { const keep = (MM.lap.blok && /blok_mapping/.test(ly.id)) || (MM.lap.lat && lyLaterit(ly)) || (MM.lap.geo && /(^|_)(geo|struktur)$/.test(ly.id)) || /(^|_)camp$/.test(ly.id);
       ["_f", "_l", "_p"].forEach((s2) => sv("ly_" + ly.id + s2, keep)); if (LBL["ly_" + ly.id]) pasangLabel("ly_" + ly.id, keep); }
     ["mm_trk", "mm_trk_c"].forEach((id) => sv(id, !!MM.lap.trk)); sv("mm_wpt", !!MM.lap.wpt);
     ["pmLeg", "pmLgTj"].forEach((id) => { const e = $("#" + id); if (e) e.style.display = "none"; });
@@ -8324,7 +8327,7 @@ async function petaView(v) {
     el.innerHTML = `<div style="display:flex;align-items:center;gap:6px"><b style="flex:1;cursor:pointer" id="mmH">🪨 Mode Mapping ${MM.buka ? "▾" : "▸"}</b><button class="sec" id="mmX" style="width:auto;padding:2px 8px;font-size:12px">Keluar</button></div>
       ${MM.buka ? `<div style="display:flex;gap:4px">${sel("mmTg", mmDaftarTgl(), MM.tgl, "Semua tanggal")}${sel("mmTm", mmDaftarTim(), MM.tim, "Semua tim")}</div>
       <div class="muted" style="font-size:11.5px;margin:2px 0 4px">${n.trk ?? 0} tracking · ${fmtNm(n.km ?? 0, 2)} km · ${n.st ?? 0} stasiun · ${n.ft ?? 0} foto${n.ftTanpa ? ` (+${n.ftTanpa} tanpa lokasi)` : ""}</div>
-      ${ck("trk", "Tracking")}${ck("wpt", "Waypoint GPS")}${ck("st", "Stasiun (warna litologi)")}${ck("kode", "Label kode stasiun")}${ck("ft", "📷 Foto aktivitas")}${ck("blok", "Blok mapping")}${ck("geo", "Geologi regional")}
+      ${ck("trk", "Tracking")}${ck("wpt", "Waypoint GPS")}${ck("st", "Stasiun (warna litologi)")}${ck("kode", "Label kode stasiun")}${ck("ft", "📷 Foto aktivitas")}${ck("blok", "Blok mapping")}${LAY.some(lyLaterit) ? ck("lat", "Potensi laterit (sementara)") : ""}${ck("geo", "Geologi regional")}
       <div style="margin-top:4px;font-size:12px">Warna tracking: <select id="mmW" style="width:auto;padding:2px;font-size:12px"><option value="tim" ${MM.warna === "tim" ? "selected" : ""}>per tim</option><option value="tgl" ${MM.warna === "tgl" ? "selected" : ""}>per tanggal</option></select></div>
       <div style="margin-top:3px">${Object.entries(n.tim ?? {}).map(([k, y]) => `<div><span style="display:inline-block;width:16px;height:4px;background:${y.w};vertical-align:middle;margin-right:4px"></span>${esc(k || "(tanpa tim)")}${y.km ? ` · ${fmtNm(y.km, 2)} km` : ""}</div>`).join("")}</div>
       ${Object.keys(n.lito ?? {}).length ? `<div style="margin-top:5px;font-weight:600">Litologi stasiun</div>${Object.entries(n.lito).sort((a, b) => b[1].n - a[1].n).map(([k, y]) => `<div><span style="display:inline-block;width:10px;height:10px;transform:rotate(45deg);background:${y.w};border:1px solid #111;margin:0 6px 0 2px"></span>${esc(k)} (${y.n})</div>`).join("")}` : ""}
