@@ -6846,7 +6846,7 @@ async function muatTtdSaya() { try { const u = session?.user?.id; if (!u || !onl
 // ---------- Pilih Hole ID dari titik rencana bor (agar ID di lapangan = ID di peta) ----------
 const kunciBH = (x) => String(x ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 const rencanaLokal = () => JSON.parse(localStorage.getItem("rencanaLubang") || "[]");
-// v.228: titik rencana lama DIKUNCI (SQL v120, permintaan user 24 Des 2026): tim lapangan tidak bisa memilih / mengisi / mengubahnya lagi; verifier & admin tetap bisa.
+// v.228: titik rencana lama yang BELUM dibor DIKUNCI (SQL v120, permintaan user 24 Des 2026); titik yang sudah dibor tetap dipakai. Untuk titik terkunci: tim lapangan tidak bisa memilih / mengisi / mengubahnya lagi; verifier & admin tetap bisa.
 // Server juga menolak (trigger jaga_titik_terkunci). Data lama tetap terbaca; di peta tampil hanya bila lapisan "Titik rencana lama" dicentang.
 const titikTerkunci = (bh) => { const k = kunciBH(bh); if (!k) return null; const a = k.replace(/(\d)R\d*$/, "$1"), P = proyekAktif();
   return rencanaLokal().find((z) => z.terkunci && (!P || !z.project || z.project === P) && [k, a].includes(kunciBH(z.bhid))) ?? null; };

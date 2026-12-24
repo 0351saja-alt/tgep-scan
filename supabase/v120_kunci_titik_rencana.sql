@@ -1,4 +1,5 @@
 -- v120 (24 Des 2026) — Kunci titik rencana bor lama.
+-- Yang dikunci hanya titik lama yang BELUM dibor; titik yang sudah dibor tetap bisa dipilih dan diisi.
 -- Titik terkunci tidak bisa diisi / diubah lagi oleh tim lapangan (geologist, driller, admin lapangan): DDR, progres bor, marking,
 -- foto core, Form Logging, arsip foto, koordinat lubang. Verifier & admin tetap bisa. Data lama TIDAK dihapus dan tetap terbaca.
 -- Antrean offline: data yang DIAMBIL sebelum titik dikunci masih diterima selama 7 hari, supaya tidak ada data HP yang hilang.
