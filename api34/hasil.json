@@ -1,32 +1,39 @@
 [
  {
+  "nama": "00 alat ukur jaringan sah: hidup terbaca hidup, mati terbaca mati",
+  "lulus": true,
+  "detik": "8.5",
+  "ket": "hidup=100 mati=none"
+ },
+ {
   "nama": "01 pasang tanpa jaringan",
   "lulus": true,
-  "detik": "4.2",
+  "detik": "0.6",
   "ket": "Success"
  },
  {
   "nama": "02 buka pertama kali tanpa sinyal",
   "lulus": true,
-  "detik": "7.3",
-  "ket": "{\"online\":false,\"xt\":true,\"xa\":true,\"ms\":5200}"
+  "detik": "4.0",
+  "ket": "{\"online\":false,\"xt\":true,\"xa\":true,\"ms\":2303}"
  },
  {
   "nama": "03 service worker terpasang tanpa sinyal",
   "lulus": true,
-  "detik": "0.1",
+  "detik": "0.0",
   "ket": "\"tgep-scan-v352\""
  },
  {
   "nama": "04 tutup lalu buka lagi tanpa sinyal",
   "lulus": true,
-  "detik": "5.0",
-  "ket": "4407 ms"
+  "detik": "2.4",
+  "ket": "1876 ms"
  },
  {
   "nama": "05 halaman daftar tanpa sinyal",
-  "lulus": false,
-  "ket": "tidak tercapai dalam 30 dtk (false)"
+  "lulus": true,
+  "detik": "1.6",
+  "ket": "tombol kembali Android berfungsi"
  },
  {
   "nama": "06 pengguna pernah masuk: menu lapangan terbuka tanpa sinyal",
@@ -45,44 +52,49 @@
  },
  {
   "nama": "09 kamera: potret masuk ke halaman",
-  "lulus": false,
-  "ket": "tidak tercapai dalam 25 dtk (null)"
+  "lulus": true,
+  "detik": "20.7",
+  "ket": "XTerra_1798186154902.jpg 71628 image/jpeg"
  },
  {
   "nama": "10 kamera dibatalkan: tidak macet",
-  "lulus": false,
-  "ket": "tidak kembali ke aplikasi"
+  "lulus": true,
+  "detik": "6.0",
+  "ket": "halaman merespons: 2"
  },
  {
   "nama": "11 unduh file buatan aplikasi",
   "lulus": false,
-  "ket": "isi file tidak sama: total 0\nmd5sum: /sdcard/Download/Uji Unduh.pdf: No such file or directory"
+  "ket": "tombol tidak ditemukan: /Tutup/"
  },
  {
   "nama": "12 cetak / simpan PDF",
-  "lulus": false,
-  "ket": "layar cetak tidak muncul: mCurrentFocus=Window{cd59b2 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}\n  mCurrentFocus=Window{2c06dc5 u0 Application Not Responding: com.google.android.apps.nexuslauncher}"
+  "lulus": true,
+  "detik": "8.3",
+  "ket": "com.android.printspooler/com.android.printspooler.ui.PrintActivity}"
  },
  {
   "nama": "13 tautan luar dibuka di aplikasi lain",
   "lulus": true,
-  "detik": "6.0",
+  "detik": "5.6",
   "ket": "ya"
  },
  {
   "nama": "14 mesin tampilan mati (memori habis): pulih sendiri",
   "lulus": false,
-  "ket": "tidak tercapai dalam 60 dtk (The operation was aborted due to timeout)"
+  "ket": "tidak tercapai dalam 60 dtk (false)"
  },
  {
   "nama": "15 sinyal semu: tetap terbuka",
-  "lulus": false,
-  "ket": "tidak tercapai dalam 60 dtk (The operation was aborted due to timeout)"
+  "lulus": true,
+  "detik": "7.1",
+  "ket": "2197 ms, navigator.onLine=true "
  },
  {
   "nama": "16 ada sinyal: berkas terbaru diambil dari situs",
-  "lulus": false,
-  "ket": "tidak tercapai dalam 60 dtk (aplikasi tidak berjalan)"
+  "lulus": true,
+  "detik": "23.8",
+  "ket": "2804 ms; tgep-scan-v352; app.js 1677234 byte"
  },
  {
   "nama": "17 login salah ditolak server (jalur data daring)",
@@ -91,12 +103,14 @@
  },
  {
   "nama": "18 pembaruan web tetap dipakai saat kembali tanpa sinyal",
-  "lulus": false,
-  "ket": "tidak tercapai dalam 60 dtk (aplikasi tidak berjalan)"
+  "lulus": true,
+  "detik": "5.6",
+  "ket": "1679 ms"
  },
  {
   "nama": "19 APK lebih baru menggantikan berkas unduhan lama",
-  "lulus": false,
-  "ket": "tidak tercapai dalam 60 dtk (aplikasi tidak berjalan)"
+  "lulus": true,
+  "detik": "2.1",
+  "ket": "ya"
  }
 ]
