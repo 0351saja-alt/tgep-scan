@@ -1,0 +1,190 @@
+12-25 08:00:19.202  3829  3903 W A       : 	at org.chromium.net.impl.CronetUrlRequest.onError(:com.google.android.gms.dynamite_cronetdynamite@231818047@23.18.18 (190800-0):5)
+12-25 08:00:19.463  5173  5173 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-25 08:00:33.140   518  2700 I ActivityManager: Force stopping id.tgep.xterra appid=10192 user=0: from pid 7510
+12-25 08:00:33.143  1038  1038 D CarrierSvcBindHelper: onHandleForceStop: [id.tgep.xterra]
+12-25 08:00:33.182   518  1868 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=id.tgep.xterra/.MainActivity} with LAUNCH_SINGLE_TASK from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=0
+12-25 08:00:33.184   830   864 V WindowManagerShell: Transition requested: android.os.BinderProxy@b8f283d TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=9 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=id.tgep.xterra/.MainActivity } baseActivity=ComponentInfo{id.tgep.xterra/id.tgep.xterra.MainActivity} topActivity=ComponentInfo{id.tgep.xterra/id.tgep.xterra.MainActivity} origActivity=null realActivity=ComponentInfo{id.tgep.xterra/id.tgep.xterra.MainActivity} numActivities=1 lastActiveTime=244334 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@664e832} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 136 - 0, 0) topActivityInfo=ActivityInfo{624983 id.tgep.xterra.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-25 08:00:33.201   518   548 I ActivityManager: Start proc 7523:id.tgep.xterra/u0a192 for next-top-activity {id.tgep.xterra/id.tgep.xterra.MainActivity}
+12-25 08:00:33.237   518  1868 D CoreBackPreview: Window{e4a97fe u0 Splash Screen id.tgep.xterra}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@662675, mPriority=0, mIsAnimationCallback=false}
+12-25 08:00:33.247   518   537 V WindowManager: Sent Transition #10 createdAt=12-25 08:00:33.177 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=9 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=id.tgep.xterra/.MainActivity } baseActivity=ComponentInfo{id.tgep.xterra/id.tgep.xterra.MainActivity} topActivity=ComponentInfo{id.tgep.xterra/id.tgep.xterra.MainActivity} origActivity=null realActivity=ComponentInfo{id.tgep.xterra/id.tgep.xterra.MainActivity} numActivities=1 lastActiveTime=244334 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{a9c4498 Task{a3302b2 #9 type=standard A=10192:id.tgep.xterra}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 136 - 0, 0) topActivityInfo=ActivityInfo{6ffb4f1 id.tgep.xterra.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-25 08:00:33.247   518   537 V WindowManager:     info={id=10 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{a9c4498 Task{a3302b2 #9 type=standard A=10192:id.tgep.xterra}}} m=OPEN f=NONE leash=Surface(name=Task=9)/@0xeb4360a sb=Rect(0, 0 - 1080, 2340) eb=Rect(0, 0 - 1080, 2340) d=0},{WCT{RemoteToken{2160c1 Task{999c65f #1 type=home}}} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0x7ec4397 sb=Rect(0, 0 - 1080, 2340) eb=Rect(0, 0 - 1080, 2340) d=0}]}
+12-25 08:00:33.258  7523  7523 I id.tgep.xterra: Late-enabling -Xcheck:jni
+12-25 08:00:33.336  7523  7523 I id.tgep.xterra: Using CollectorTypeCC GC.
+12-25 08:00:33.336  7523  7523 W id.tgep.xterra: Unexpected CPU variant for x86: x86_64.
+12-25 08:00:33.336  7523  7523 W id.tgep.xterra: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-25 08:00:33.457  7523  7523 W ziparchive: Unable to open '/data/app/~~WdLOwvLROYh1OMq_t_LEWg==/id.tgep.xterra-lWgkRWlnTeqerY3aElk1CA==/base.dm': No such file or directory
+12-25 08:00:33.457  7523  7523 W ziparchive: Unable to open '/data/app/~~WdLOwvLROYh1OMq_t_LEWg==/id.tgep.xterra-lWgkRWlnTeqerY3aElk1CA==/base.dm': No such file or directory
+12-25 08:00:33.537  7523  7523 D nativeloader: Configuring clns-6 for other apk /data/app/~~WdLOwvLROYh1OMq_t_LEWg==/id.tgep.xterra-lWgkRWlnTeqerY3aElk1CA==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~WdLOwvLROYh1OMq_t_LEWg==/id.tgep.xterra-lWgkRWlnTeqerY3aElk1CA==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/id.tgep.xterra
+12-25 08:00:33.543  7523  7523 V GraphicsEnvironment: ANGLE GameManagerService for id.tgep.xterra: false
+12-25 08:00:33.543  7523  7523 V GraphicsEnvironment: id.tgep.xterra is not listed in per-application setting
+12-25 08:00:33.591  7523  7523 W id.tgep.xterra: Entry not found
+12-25 08:00:33.594   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{82f20d8 com.android.cts.priv.ctsshim/10176} BLOCKED
+12-25 08:00:33.594   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{1f60abb com.google.android.youtube/10139} BLOCKED
+12-25 08:00:33.594   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{722fc31 com.android.internal.display.cutout.emulation.corner/10025} BLOCKED
+12-25 08:00:33.594   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{1a27f16 com.android.internal.display.cutout.emulation.double/10048} BLOCKED
+12-25 08:00:33.594   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{bb0e466 com.google.android.googlequicksearchbox/10132} BLOCKED
+12-25 08:00:33.594   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{5ed0097 com.google.android.onetimeinitializer/10127} BLOCKED
+12-25 08:00:33.594   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{7e17284 com.google.android.ext.shared/10101} BLOCKED
+12-25 08:00:33.594   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{1fa2a6d com.android.internal.systemui.navbar.gestural_wide_back/10007} BLOCKED
+12-25 08:00:33.594   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{dbf76a2 com.android.virtualmachine.res/10170} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{3f70f33 com.google.android.federatedcompute/10190} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{b4532f0 com.android.managedprovisioning.auto_generated_rro_product__/10024} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{79c0069 com.android.carrierconfig.auto_generated_rro_vendor__/10078} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{fc25aee com.android.systemui.emulation.pixel_3_xl/10034} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{f896b8f com.android.systemui.emulation.pixel_4_xl/10059} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{be28e1c com.android.systemui.emulation.pixel_fold/10009} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{c6b3a25 com.android.simappdialog.auto_generated_rro_product__/10030} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{2fd37fa com.android.htmlviewer/10115} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{23b31ab com.google.android.health.connect.backuprestore/10189} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{1987008 com.android.systemui.auto_generated_rro_product__/10031} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{7be0b78 com.google.android.apps.messaging/10129} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{e3a53a1 com.google.android.soundpicker/10136} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{3d6d9c6 com.google.android.marvin.talkbackoverlay/10077} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{df93d87 com.google.android.configupdater/10130} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{14884b4 com.android.internal.emulation.pixel_3a_xl/10044} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{b8788dd com.android.internal.emulation.pixel_6_pro/10018} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{c56cc52 com.android.internal.emulation.pixel_7_pro/10004} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{ca22b23 com.android.internal.emulation.pixel_8_pro/10058} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{a433820 com.android.internal.emulation.pixel_3a/10053} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{278d5d9 com.android.internal.emulation.pixel_4a/10011} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{d715b9e com.android.internal.emulation.pixel_6a/10023} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{d62567f com.android.internal.emulation.pixel_7a/10033} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{e73b64c com.google.android.overlay.googlewebview/10049} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{397f695 com.google.android.hotspot2.osulogin/10181} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{11393aa com.android.simappdialog/10112} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{bcfdb9b com.android.internal.display.cutout.emulation.hole/10073} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{14beb38 com.android.internal.display.cutout.emulation.tall/10065} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{44e6711 com.android.internal.systemui.navbar.threebutton/10068} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{ef4076 com.android.systemui.auto_generated_rro_vendor__/10076} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{cc69677 com.google.android.deskclock/10152} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{97082e4 com.android.internal.systemui.navbar.twobutton/10020} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{f471bdf com.google.android.as/10124} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{d21634d com.google.android.gm/10141} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{e06ee02 com.android.internal.systemui.navbar.gestural_extra_wide_back/10045} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{d042313 com.android.systemui.emulation.pixel_3/10015} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{124e950 com.android.systemui.emulation.pixel_4/10037} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{fade749 com.android.systemui.emulation.pixel_5/10071} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{4f9e84e com.android.systemui.emulation.pixel_6/10074} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{d83dd6f com.android.systemui.emulation.pixel_7/10072} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{1774a7c com.android.systemui.emulation.pixel_8/10070} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{64af05 com.android.nfc.auto_generated_rro_product__/10027} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{b103b5a com.android.printspooler/10103} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{99ae18b com.android.emergency.auto_generated_rro_product__/10041} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{42c9268 com.google.android.connectivity.resources.goldfish.overlay/10079} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{63681 com.android.dreams.basic/10104} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{6b326 com.google.android.networkstack.tethering.emulator/10022} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{2d40b67 com.android.providers.settings.auto_generated_rro_product__/10002} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{86c6d14 com.google.android.as.oss/10122} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{deb9bd com.android.traceur.auto_generated_rro_product__/10005} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{9adbb2 com.google.android.devicelockcontroller/10171} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{e8bf703 com.google.android.dialer/10128} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{62d4680 com.android.internal.emulation.pixel_3/10046} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{3c234b9 com.android.internal.emulation.pixel_4/10060} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{5d700fe com.android.internal.emulation.pixel_5/10012} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{14d005f com.android.internal.emulation.pixel_6/10038} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{c604aac com.android.internal.emulation.pixel_7/10067} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{8c86375 com.android.internal.emulation.pixel_8/10039} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{d1e2f0a com.google.android.captiveportallogin/10113} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{3eb437b com.android.musicfx/10088} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{b506c7b com.google.android.apps.maps/10154} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{5dd6598 com.google.android.modulemetadata/10147} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{fc8c1f1 com.google.android.markup/10135} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{4f831d6 com.android.providers.settings.auto_generated_rro_vendor__/10080} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{e609c57 com.google.android.rkpdapp/10184} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{61d59ee com.google.android.contacts/10156} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{10f4344 com.android.server.telecom.auto_generated_rro_product__/10032} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{4968c2d com.google.android.overlay.googleconfig/10055} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{a9d9562 com.android.bips.auto_generated_rro_product__/10035} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{468a6f3 com.google.android.apps.customization.pixel/10144} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{65f4fb0 com.google.android.tag/10082} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{2fcbe29 com.google.android.overlay.permissioncontroller/10003} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{443a5ae com.google.android.partnersetup/10125} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{fdcbf4f com.google.android.apps.wallpaper.nexus/10142} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{961b6dc com.google.android.apps.nexuslauncher/10169} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{e7a13e5 com.google.android.nearby.halfsheet/10183} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{4286eba com.android.theme.font.notoserifsource/10066} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{4d0016b com.google.android.safetycenter.resources/10186} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{c164c8 com.android.internal.display.cutout.emulation.waterfall/10040} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{9bd0961 com.android.internal.systemui.navbar.transparent/10029} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{5ebc86 com.google.android.connectivity.resources/10182} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{b6b4947 com.android.providers.contacts.auto_generated_rro_product__/10019} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{ec0574 com.google.android.feedback/10162} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{9dfda9d com.google.android.printservice.recommendation/10110} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{b5a1b12 com.google.android.apps.photos/10140} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{b8932e3 com.google.android.documentsui/10098} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{57e04e0 com.android.systemui.emulation.pixel_3a_xl/10021} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{1648399 com.android.systemui.emulation.pixel_6_pro/10063} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{93ad65e com.android.systemui.emulation.pixel_7_pro/10054} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{6121a3f com.android.systemui.emulation.pixel_8_pro/10001} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{56e8f0c com.google.mainline.telemetry/10151} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{ef0c055 com.android.carrierconfig.auto_generated_rro_product__/10064} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{dd9fa6a com.android.providers.partnerbookmarks/10100} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{8181b5b com.android.wallpaper.livepicker/10089} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{dfb8ff8 com.android.providers.telephony.auto_generated_rro_product__/10062} BLOCKED
+12-25 08:00:33.595   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{bca0cd1 com.android.phone.auto_generated_rro_vendor__/10081} BLOCKED
+12-25 08:00:33.596   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{f955336 com.google.mainline.adservices/10137} BLOCKED
+12-25 08:00:33.596   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{3b31237 com.android.imsserviceentitlement/10117} BLOCKED
+12-25 08:00:33.596   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{55b3a4 com.google.android.healthconnect.controller/10188} BLOCKED
+12-25 08:00:33.596   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{611a50d com.android.internal.emulation.pixel_2_xl/10016} BLOCKED
+12-25 08:00:33.596   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{adb6cc2 com.android.internal.emulation.pixel_3_xl/10056} BLOCKED
+12-25 08:00:33.596   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{a9c9ad3 com.android.internal.emulation.pixel_4_xl/10047} BLOCKED
+12-25 08:00:33.596   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{e0c6610 com.android.internal.emulation.pixel_fold/10006} BLOCKED
+12-25 08:00:33.596   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{2c08509 com.android.bookmarkprovider/10114} BLOCKED
+12-25 08:00:33.596   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{277930e com.google.android.overlay.pixelconfigcommon/10014} BLOCKED
+12-25 08:00:33.596   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{68c112f com.android.systemui.accessibility.accessibilitymenu.auto_generated_rro_product__/10050} BLOCKED
+12-25 08:00:33.596   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{39d33c com.android.systemui.emulation.pixel_3a/10013} BLOCKED
+12-25 08:00:33.596   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{36368c5 com.android.systemui.emulation.pixel_4a/10000} BLOCKED
+12-25 08:00:33.596   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{89dd21a com.android.systemui.emulation.pixel_6a/10042} BLOCKED
+12-25 08:00:33.596   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{b52914b com.android.systemui.emulation.pixel_7a/10017} BLOCKED
+12-25 08:00:33.596   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{49c7952 com.google.android.settings.intelligence/10118} BLOCKED
+12-25 08:00:33.596   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{48ed3a1 com.google.android.projection.gearhead/10123} BLOCKED
+12-25 08:00:33.596   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{56ee728 com.google.android.uwb.resources/10178} BLOCKED
+12-25 08:00:33.596   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{4d159c6 com.android.cts.ctsshim/10177} BLOCKED
+12-25 08:00:33.596   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{b96cc41 com.google.android.wifi.resources/10179} BLOCKED
+12-25 08:00:33.596   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{cb6f5e6 com.google.android.wifi.dialog/10180} BLOCKED
+12-25 08:00:33.596   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{eb6f727 com.google.android.apps.wallpaper/10161} BLOCKED
+12-25 08:00:33.596   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{25f4dd4 com.google.android.odad/10121} BLOCKED
+12-25 08:00:33.596   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{242eb7d com.android.settings.auto_generated_rro_product__/10028} BLOCKED
+12-25 08:00:33.596   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{9ec8a72 com.android.internal.systemui.navbar.gestural/10051} BLOCKED
+12-25 08:00:33.596   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{211dec3 com.google.android.apps.youtube.music/10155} BLOCKED
+12-25 08:00:33.596   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{14d7340 com.android.bluetoothmidiservice/10108} BLOCKED
+12-25 08:00:33.596   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{a97c279 com.android.storagemanager.auto_generated_rro_product__/10026} BLOCKED
+12-25 08:00:33.596   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{274dbbe com.google.android.cellbroadcastreceiver/10185} BLOCKED
+12-25 08:00:33.596   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{9a9a41f com.android.phone.auto_generated_rro_product__/10061} BLOCKED
+12-25 08:00:33.596   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{c36836c android.auto_generated_rro_product__/10069} BLOCKED
+12-25 08:00:33.596   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{c90d35 com.android.internal.systemui.navbar.gestural_narrow_back/10052} BLOCKED
+12-25 08:00:33.596   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{39ef5ca com.google.android.inputmethod.latin/10143} BLOCKED
+12-25 08:00:33.596   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{dce633b android.auto_generated_rro_vendor__/10075} BLOCKED
+12-25 08:00:33.596   518  1868 I AppsFilter: interaction: PackageSetting{ecb9474 id.tgep.xterra/10192} -> PackageSetting{dbe6a58 com.google.android.apps.restore/10120} BLOCKED
+12-25 08:00:33.605  7523  7523 W id.tgep.xterra: Accessing hidden method Landroid/os/Trace;->isTagEnabled(J)Z (unsupported, reflection, allowed)
+12-25 08:00:33.605  7523  7523 W id.tgep.xterra: Accessing hidden method Landroid/os/Trace;->traceBegin(JLjava/lang/String;)V (unsupported, reflection, allowed)
+12-25 08:00:33.605  7523  7523 W id.tgep.xterra: Accessing hidden method Landroid/os/Trace;->traceEnd(J)V (unsupported, reflection, allowed)
+12-25 08:00:33.605  7523  7523 W id.tgep.xterra: Accessing hidden method Landroid/os/Trace;->asyncTraceBegin(JLjava/lang/String;I)V (unsupported, reflection, allowed)
+12-25 08:00:33.605  7523  7523 W id.tgep.xterra: Accessing hidden method Landroid/os/Trace;->asyncTraceEnd(JLjava/lang/String;I)V (unsupported, reflection, allowed)
+12-25 08:00:33.607  7523  7523 I cr_WVCFactoryProvider: Loaded version=113.0.5672.136 minSdkVersion=29 isBundle=false multiprocess=true packageId=2
+12-25 08:00:33.615  7523  7523 I cr_LibraryLoader: Successfully loaded native library
+12-25 08:00:33.615  7523  7523 I cr_CachingUmaRecorder: Flushed 8 samples from 8 histograms.
+12-25 08:00:33.617  7523  7523 I cr_VariationsUtils: Loaded seed with age 200s
+12-25 08:00:33.645   518   548 I ActivityManager: Start proc 7551:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i1 for  {id.tgep.xterra/org.chromium.content.app.SandboxedProcessService0:0}
+12-25 08:00:33.651  7551  7551 I cr_WebViewApkApp: Launched version=113.0.5672.136 minSdkVersion=29 isBundle=false processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+12-25 08:00:33.652  7551  7551 I cr_ChildProcessService: Creating new ChildProcessService pid=7551
+12-25 08:00:33.658  7523  7563 W chromium: [WARNING:dns_config_service_android.cc(115)] Failed to read DnsConfig.
+12-25 08:00:33.677  7523  7573 E chromium: [ERROR:simple_version_upgrade.cc(152)] Failed to write a new fake index.
+12-25 08:00:33.678  7523  7565 E chromium: [ERROR:simple_version_upgrade.cc(152)] Failed to write a new fake index.
+12-25 08:00:33.697   518  1868 D ConnectivityService: requestNetwork for uid/pid:10192/7523 activeRequest: null callbackRequest: 157 [NetworkRequest [ REQUEST id=158, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-25 08:00:33.698   518   751 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=158, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ]
+12-25 08:00:33.698   518   751 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=158, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ]
+12-25 08:00:33.698   518   751 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=158, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ]
+12-25 08:00:33.698   518   751 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=158, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ]
+12-25 08:00:33.727  7523  7569 W cr_media: BLUETOOTH_CONNECT permission is missing.
+12-25 08:00:33.727  7523  7569 W cr_media: registerBluetoothIntentsIfNeeded: Requires BLUETOOTH permission
+12-25 08:00:33.734  7551  7572 I cr_LibraryLoader: Successfully loaded native library
+12-25 08:00:33.734  7551  7572 I cr_CachingUmaRecorder: Flushed 2 samples from 2 histograms.
+12-25 08:00:33.799   518  1868 D CoreBackPreview: Window{73f8d15 u0 id.tgep.xterra/id.tgep.xterra.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@49ce1d0, mPriority=0, mIsAnimationCallback=false}
+12-25 08:00:34.007   518   537 W ziparchive: Unable to open '/data/app/~~WdLOwvLROYh1OMq_t_LEWg==/id.tgep.xterra-lWgkRWlnTeqerY3aElk1CA==/base.dm': No such file or directory
+12-25 08:00:34.008   518   537 I ActivityTaskManager: Displayed id.tgep.xterra/.MainActivity for user 0: +830ms
+12-25 08:00:34.049   518  1111 W InputManager-JNI: Input channel object 'e4a97fe Splash Screen id.tgep.xterra (client)' was disposed without first being removed with the input manager!
+12-25 08:00:34.050   518  2700 D CoreBackPreview: Window{e4a97fe u0 Splash Screen id.tgep.xterra EXITING}: Setting back callback null
+12-25 08:00:34.140   518  2760 I ImeTracker: id.tgep.xterra:73bb5224: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-25 08:00:34.140   518  2760 I ImeTracker: id.tgep.xterra:73bb5224: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-25 08:00:34.144  1519  1519 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=id.tgep.xterra fieldId=0 fieldName=null extras=null}, false)
