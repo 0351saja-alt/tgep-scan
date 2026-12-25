@@ -3,63 +3,63 @@ Last Timestamp of Persistence Into Persistent Storage: 1970-01-01 00:00:00.000
   package: id.tgep.xterra
     Historical Process Exit for uid=10216
         ApplicationExitInfo #0:
-          timestamp=2026-12-25 08:28:59.919 pid=6741 realUid=99010 packageUid=10216 definingUid=10165 user=0
+          timestamp=2026-12-25 08:37:17.435 pid=6932 realUid=99010 packageUid=10216 definingUid=10165 user=0
           process=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 reason=13 (OTHER KILLS BY SYSTEM) subreason=17 (ISOLATED NOT NEEDED) status=0
           importance=300 pss=0.00 rss=0.00 description=isolated not needed state=empty trace=null
         ApplicationExitInfo #1:
-          timestamp=2026-12-25 08:28:59.892 pid=6717 realUid=10216 packageUid=10216 definingUid=10216 user=0
+          timestamp=2026-12-25 08:37:17.419 pid=6905 realUid=10216 packageUid=10216 definingUid=10216 user=0
           process=id.tgep.xterra reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
-          importance=100 pss=0.00 rss=0.00 description=stop id.tgep.xterra due to from pid 6815 state=empty trace=null
+          importance=100 pss=0.00 rss=0.00 description=stop id.tgep.xterra due to from pid 7040 state=empty trace=null
         ApplicationExitInfo #2:
-          timestamp=2026-12-25 08:28:53.183 pid=6462 realUid=99009 packageUid=10216 definingUid=10165 user=0
-          process=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 reason=1 (EXIT_SELF) subreason=17 (ISOLATED NOT NEEDED) status=0
+          timestamp=2026-12-25 08:37:09.950 pid=6640 realUid=99009 packageUid=10216 definingUid=10165 user=0
+          process=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 reason=13 (OTHER KILLS BY SYSTEM) subreason=17 (ISOLATED NOT NEEDED) status=0
           importance=300 pss=0.00 rss=0.00 description=isolated not needed state=empty trace=null
         ApplicationExitInfo #3:
-          timestamp=2026-12-25 08:28:53.154 pid=6427 realUid=10216 packageUid=10216 definingUid=10216 user=0
+          timestamp=2026-12-25 08:37:09.925 pid=6610 realUid=10216 packageUid=10216 definingUid=10216 user=0
           process=id.tgep.xterra reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
-          importance=100 pss=0.00 rss=0.00 description=stop id.tgep.xterra due to from pid 6635 state=empty trace=null
+          importance=100 pss=0.00 rss=0.00 description=stop id.tgep.xterra due to from pid 6819 state=empty trace=null
         ApplicationExitInfo #4:
-          timestamp=2026-12-25 08:28:26.126 pid=5863 realUid=99008 packageUid=10216 definingUid=10165 user=0
-          process=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 reason=1 (EXIT_SELF) subreason=17 (ISOLATED NOT NEEDED) status=0
+          timestamp=2026-12-25 08:36:39.948 pid=5957 realUid=99007 packageUid=10216 definingUid=10165 user=0
+          process=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 reason=13 (OTHER KILLS BY SYSTEM) subreason=17 (ISOLATED NOT NEEDED) status=0
           importance=300 pss=0.00 rss=0.00 description=isolated not needed state=empty trace=null
         ApplicationExitInfo #5:
-          timestamp=2026-12-25 08:28:26.025 pid=5784 realUid=10216 packageUid=10216 definingUid=10216 user=0
+          timestamp=2026-12-25 08:36:39.913 pid=5889 realUid=10216 packageUid=10216 definingUid=10216 user=0
           process=id.tgep.xterra reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
           importance=100 pss=0.00 rss=0.00 description=stop id.tgep.xterra due to clear data state=empty trace=null
         ApplicationExitInfo #6:
-          timestamp=2026-12-25 08:28:16.103 pid=5341 realUid=99006 packageUid=10216 definingUid=10165 user=0
+          timestamp=2026-12-25 08:36:30.677 pid=5451 realUid=99006 packageUid=10216 definingUid=10165 user=0
           process=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:1 reason=13 (OTHER KILLS BY SYSTEM) subreason=17 (ISOLATED NOT NEEDED) status=0
           importance=300 pss=0.00 rss=0.00 description=isolated not needed state=empty trace=null
         ApplicationExitInfo #7:
-          timestamp=2026-12-25 08:28:16.043 pid=4631 realUid=10216 packageUid=10216 definingUid=10216 user=0
+          timestamp=2026-12-25 08:36:30.652 pid=4708 realUid=10216 packageUid=10216 definingUid=10216 user=0
           process=id.tgep.xterra reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
-          importance=100 pss=0.00 rss=0.00 description=stop id.tgep.xterra due to from pid 5763 state=empty trace=null
+          importance=100 pss=0.00 rss=0.00 description=stop id.tgep.xterra due to from pid 5855 state=empty trace=null
         ApplicationExitInfo #8:
-          timestamp=2026-12-25 08:27:08.787 pid=3861 realUid=99002 packageUid=10216 definingUid=10165 user=0
+          timestamp=2026-12-25 08:35:22.225 pid=4091 realUid=99002 packageUid=10216 definingUid=10165 user=0
           process=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 reason=13 (OTHER KILLS BY SYSTEM) subreason=17 (ISOLATED NOT NEEDED) status=0
           importance=300 pss=0.00 rss=0.00 description=isolated not needed state=empty trace=null
         ApplicationExitInfo #9:
-          timestamp=2026-12-25 08:27:08.755 pid=3823 realUid=10216 packageUid=10216 definingUid=10216 user=0
+          timestamp=2026-12-25 08:35:22.210 pid=4027 realUid=10216 packageUid=10216 definingUid=10216 user=0
           process=id.tgep.xterra reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
-          importance=100 pss=0.00 rss=0.00 description=stop id.tgep.xterra due to from pid 4618 state=empty trace=null
+          importance=100 pss=0.00 rss=0.00 description=stop id.tgep.xterra due to from pid 4689 state=empty trace=null
         ApplicationExitInfo #10:
-          timestamp=2026-12-25 08:26:13.611 pid=3043 realUid=99001 packageUid=10216 definingUid=10165 user=0
-          process=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 reason=13 (OTHER KILLS BY SYSTEM) subreason=17 (ISOLATED NOT NEEDED) status=0
-          importance=300 pss=0.00 rss=0.00 description=isolated not needed state=empty trace=null
+          timestamp=2026-12-25 08:34:24.494 pid=3116 realUid=99001 packageUid=10216 definingUid=10165 user=0
+          process=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 reason=1 (EXIT_SELF) subreason=17 (ISOLATED NOT NEEDED) status=0
+          importance=400 pss=0.00 rss=0.00 description=isolated not needed state=empty trace=null
         ApplicationExitInfo #11:
-          timestamp=2026-12-25 08:26:13.467 pid=2974 realUid=10216 packageUid=10216 definingUid=10216 user=0
+          timestamp=2026-12-25 08:34:24.377 pid=3060 realUid=10216 packageUid=10216 definingUid=10216 user=0
           process=id.tgep.xterra reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
-          importance=100 pss=0.00 rss=0.00 description=stop id.tgep.xterra due to from pid 3802 state=empty trace=null
+          importance=100 pss=0.00 rss=0.00 description=stop id.tgep.xterra due to from pid 3970 state=empty trace=null
         ApplicationExitInfo #12:
-          timestamp=2026-12-25 08:25:55.872 pid=2704 realUid=99000 packageUid=10216 definingUid=10165 user=0
+          timestamp=2026-12-25 08:34:07.468 pid=2746 realUid=99000 packageUid=10216 definingUid=10165 user=0
           process=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 reason=1 (EXIT_SELF) subreason=17 (ISOLATED NOT NEEDED) status=0
           importance=300 pss=0.00 rss=0.00 description=isolated not needed state=empty trace=null
         ApplicationExitInfo #13:
-          timestamp=2026-12-25 08:25:55.834 pid=2642 realUid=10216 packageUid=10216 definingUid=10216 user=0
+          timestamp=2026-12-25 08:34:07.358 pid=2681 realUid=10216 packageUid=10216 definingUid=10216 user=0
           process=id.tgep.xterra reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
-          importance=100 pss=0.00 rss=0.00 description=stop id.tgep.xterra due to from pid 2949 state=empty trace=null
+          importance=100 pss=0.00 rss=0.00 description=stop id.tgep.xterra due to from pid 3035 state=empty trace=null
     Historical Process Exit for uid=99003
         ApplicationExitInfo #0:
-          timestamp=2026-12-25 08:28:10.272 pid=4655 realUid=99003 packageUid=10216 definingUid=10165 user=0
+          timestamp=2026-12-25 08:36:25.126 pid=4773 realUid=99003 packageUid=10216 definingUid=10165 user=0
           process=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 reason=2 (SIGNALED) subreason=0 (UNKNOWN) status=9
           importance=100 pss=0.00 rss=0.00 description=null state=empty trace=null
