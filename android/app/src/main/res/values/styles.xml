@@ -1,0 +1,10 @@
+<resources>
+  <color name="ikon">#FDFDFA</color>
+  <color name="gelap">#12251E</color>
+  <style name="Tema" parent="android:Theme.Material.Light.NoActionBar">
+    <item name="android:colorAccent">#1E9E69</item>
+    <item name="android:windowBackground">@color/gelap</item>
+    <item name="android:statusBarColor">@color/gelap</item>
+    <item name="android:navigationBarColor">@color/gelap</item>
+  </style>
+</resources>

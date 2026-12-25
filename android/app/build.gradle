@@ -1,0 +1,29 @@
+plugins { id "com.android.application" }
+
+// Kunci tanda tangan TIDAK disimpan di sini: dibaca dari kunci.properties di luar repo (-Pkunci=/jalur/kunci.properties).
+def kunci = new Properties()
+if (project.hasProperty("kunci")) file(project.property("kunci")).withInputStream { kunci.load(it) }
+
+android {
+  namespace "id.tgep.xterra"
+  compileSdk 36
+  defaultConfig {
+    applicationId "id.tgep.xterra"
+    minSdk 24
+    targetSdk 36
+    versionCode 1
+    versionName "1.0.0"
+    testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+  }
+  signingConfigs { if (!kunci.isEmpty()) rilis { storeFile file(kunci.storeFile); storePassword kunci.storePassword; keyAlias kunci.keyAlias; keyPassword kunci.keyPassword } }
+  buildTypes { release { minifyEnabled false; if (!kunci.isEmpty()) signingConfig signingConfigs.rilis } }
+  buildFeatures { buildConfig true }
+  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies {
+  implementation "androidx.activity:activity:1.10.1"
+  implementation "androidx.core:core:1.16.0"
+  implementation "androidx.webkit:webkit:1.14.0"
+  androidTestImplementation "androidx.test:runner:1.6.2"
+  androidTestImplementation "androidx.test.ext:junit:1.2.1"
+}

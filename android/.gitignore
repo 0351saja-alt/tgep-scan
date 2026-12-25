@@ -1,0 +1,9 @@
+.gradle/
+build/
+local.properties
+kunci.properties
+*.jks
+*.keystore
+app/src/main/assets/web/
+app/src/main/assets/web-daftar.txt
+app/src/debug/
