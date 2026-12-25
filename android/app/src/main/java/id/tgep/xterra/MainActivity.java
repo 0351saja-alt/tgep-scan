@@ -221,7 +221,7 @@ public class MainActivity extends ComponentActivity {
       switch (o.getString("t")) {
         case "mulai": {
           u = new Unduhan(); u.tipe = o.optString("tipe").split(";")[0]; u.nama = namaAman(o.optString("nama"), u.tipe);
-          File d = new File(getCacheDir(), "unduhan"); d.mkdirs(); u.f = File.createTempFile("u", null, d); u.out = new FileOutputStream(u.f); unduhan.put(id, u); break; }
+          File d = new File(getCacheDir(), "unduhan"); d.mkdirs(); u.f = File.createTempFile("unduh", null, d); u.out = new FileOutputStream(u.f); unduhan.put(id, u); break; }
         case "isi": if (u != null) u.out.write(Base64.decode(o.getString("d"), Base64.DEFAULT)); break;
         case "selesai": if (u != null) { unduhan.remove(id); u.out.close(); simpan(u); } break;
         case "gagal": if (u != null) { unduhan.remove(id); u.out.close(); u.f.delete(); } pesanSingkat("Unduhan gagal: " + o.optString("pesan")); break;
