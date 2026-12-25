@@ -2,79 +2,79 @@
  {
   "nama": "00 alat ukur jaringan sah: hidup terbaca hidup, mati terbaca mati",
   "lulus": true,
-  "detik": "10.1",
-  "ket": "hidup=101 mati=none"
+  "detik": "8.1",
+  "ket": "hidup=100 mati=none"
  },
  {
   "nama": "01 pasang tanpa jaringan",
   "lulus": true,
-  "detik": "1.9",
+  "detik": "0.4",
   "ket": "Success"
  },
  {
   "nama": "02 buka pertama kali tanpa sinyal",
   "lulus": true,
-  "detik": "7.2",
-  "ket": "{\"online\":false,\"xt\":true,\"xa\":true,\"ms\":4750}"
+  "detik": "4.1",
+  "ket": "{\"online\":false,\"xt\":true,\"xa\":true,\"ms\":2370}"
  },
  {
   "nama": "03 service worker terpasang tanpa sinyal",
   "lulus": true,
-  "detik": "0.1",
+  "detik": "0.0",
   "ket": "\"tgep-scan-v352\""
  },
  {
   "nama": "04 tutup lalu buka lagi tanpa sinyal",
   "lulus": true,
-  "detik": "5.4",
-  "ket": "4263 ms"
+  "detik": "2.0",
+  "ket": "1721 ms"
  },
  {
   "nama": "05 halaman daftar tanpa sinyal",
   "lulus": true,
-  "detik": "3.0",
+  "detik": "1.8",
   "ket": "tombol kembali Android berfungsi"
  },
  {
   "nama": "06 pengguna pernah masuk: menu lapangan terbuka tanpa sinyal",
   "lulus": true,
-  "detik": "12.7",
+  "detik": "11.9",
   "ket": "prog:Progres bor · ddr:DDR · foto:Foto formulir · core:Foto core · sampel:Kirim sample · ba:BA & BASTP · dbu:📁 Database utama · data:Data & cek · db:Database · lapor:📄 Laporan · simpan:Data tersimpan · peta:Peta · dok:Dokumen · ttd:TTD saya"
  },
  {
   "nama": "07 izin lokasi: hanya perkiraan -> diberi tahu",
   "lulus": true,
-  "detik": "12.8",
+  "detik": "11.8",
   "ket": "NANTI||android:id/button2"
  },
  {
   "nama": "08 GPS akurat untuk marking tanpa sinyal",
   "lulus": true,
-  "detik": "7.9",
-  "ket": "tanpa buka ulang: ±5.0 m akurasi baik | -2.4500000, 121.7999983 · UTM 51S E 366581.3 N 9729140.0 | Tinggi GPS 35.0 m | Titik rencana UJI-01 tidak ada di HP ini, jarak tidak bisa diperiksa."
+  "detik": "7.2",
+  "ket": "tanpa buka ulang: ±5.0 m akurasi baik | -3.9750000, 122.5150000 · UTM 51S E 446160.0 N 9560620.2 | Tinggi GPS 35.0 m | Titik rencana UJI-01 tidak ada di HP ini, jarak tidak bisa diperiksa."
  },
  {
   "nama": "09 kamera: potret masuk ke halaman",
   "lulus": true,
-  "detik": "23.4",
-  "ket": "XTerra_1798188196072.jpg 75545 image/jpeg"
+  "detik": "22.5",
+  "ket": "XTerra_1798189075484.jpg 75501 image/jpeg"
  },
  {
   "nama": "10 kamera dibatalkan: tidak macet",
   "lulus": true,
-  "detik": "6.1",
+  "detik": "5.9",
   "ket": "halaman merespons: 2"
  },
  {
   "nama": "11 unduh file buatan aplikasi",
   "lulus": true,
-  "detik": "7.5",
+  "detik": "7.3",
   "ket": "1.500.000 byte, isi sama"
  },
  {
   "nama": "12 cetak / simpan PDF",
   "lulus": true,
-  "detik": "8.5",
+  "detik": "8.3",
   "ket": "com.android.printspooler/com.android.printspooler.ui.PrintActivity}"
  },
  {
@@ -86,37 +86,36 @@
  {
   "nama": "14 mesin tampilan mati (memori habis): pulih sendiri",
   "lulus": true,
-  "detik": "1.7",
-  "ket": "31 ms, tetap masuk"
+  "detik": "1.6",
+  "ket": "21 ms, tetap masuk"
  },
  {
   "nama": "15 sinyal semu: tetap terbuka",
   "lulus": true,
-  "detik": "8.1",
-  "ket": "3359 ms, navigator.onLine=true "
+  "detik": "5.7",
+  "ket": "1587 ms, navigator.onLine=true "
  },
  {
   "nama": "16 ada sinyal: berkas terbaru diambil dari situs",
   "lulus": true,
-  "detik": "25.8",
-  "ket": "3867 ms; tgep-scan-v352; app.js 1677234 byte"
+  "detik": "23.8",
+  "ket": "3153 ms; tgep-scan-v352; app.js 1677234 byte"
  },
  {
   "nama": "17 login salah ditolak server (jalur data daring)",
-  "lulus": true,
-  "detik": "6.1",
-  "ket": "Email atau kata sandi salah. Lupa kata sandi? Bila akun Anda sudah dihapus admin, daftar ulang lewat tautan di bawah."
+  "lulus": false,
+  "ket": "aplikasi tidak berjalan"
  },
  {
   "nama": "18 pembaruan web tetap dipakai saat kembali tanpa sinyal",
   "lulus": true,
-  "detik": "8.0",
-  "ket": "3646 ms"
+  "detik": "5.4",
+  "ket": "1545 ms"
  },
  {
   "nama": "19 APK lebih baru menggantikan berkas unduhan lama",
   "lulus": true,
-  "detik": "2.4",
+  "detik": "1.8",
   "ket": "ya"
  }
 ]
