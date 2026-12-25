@@ -2,20 +2,20 @@
  {
   "nama": "00 alat ukur jaringan sah: hidup terbaca hidup, mati terbaca mati",
   "lulus": true,
-  "detik": "11.2",
+  "detik": "13.4",
   "ket": "hidup=100 mati=none"
  },
  {
   "nama": "01 pasang tanpa jaringan",
   "lulus": true,
-  "detik": "1.1",
+  "detik": "0.7",
   "ket": "Success"
  },
  {
   "nama": "02 buka pertama kali tanpa sinyal",
   "lulus": true,
-  "detik": "8.1",
-  "ket": "{\"online\":false,\"xt\":true,\"xa\":true,\"ms\":5867}"
+  "detik": "5.1",
+  "ket": "{\"online\":false,\"xt\":true,\"xa\":true,\"ms\":3342}"
  },
  {
   "nama": "03 service worker terpasang tanpa sinyal",
@@ -26,55 +26,55 @@
  {
   "nama": "04 tutup lalu buka lagi tanpa sinyal",
   "lulus": true,
-  "detik": "5.1",
-  "ket": "4000 ms"
+  "detik": "3.9",
+  "ket": "3206 ms"
  },
  {
   "nama": "05 halaman daftar tanpa sinyal",
   "lulus": true,
-  "detik": "2.9",
+  "detik": "2.5",
   "ket": "tombol kembali Android berfungsi"
  },
  {
   "nama": "06 pengguna pernah masuk: menu lapangan terbuka tanpa sinyal",
   "lulus": true,
-  "detik": "19.6",
+  "detik": "12.5",
   "ket": "prog:Progres bor · ddr:DDR · foto:Foto formulir · core:Foto core · sampel:Kirim sample · ba:BA & BASTP · dbu:📁 Database utama · data:Data & cek · db:Database · lapor:📄 Laporan · simpan:Data tersimpan · peta:Peta · dok:Dokumen · ttd:TTD saya"
  },
  {
   "nama": "07 izin lokasi: hanya perkiraan -> diberi tahu",
   "lulus": true,
-  "detik": "15.1",
+  "detik": "11.6",
   "ket": "NANTI||android:id/button2"
  },
  {
   "nama": "08 GPS akurat untuk marking tanpa sinyal",
   "lulus": true,
-  "detik": "44.7",
-  "ket": "setelah buka ulang: ±5.0 m akurasi baik | -2.4500000, 121.7999983 · UTM 51S E 366581.3 N 9729140.0 | Tinggi GPS 35.0 m | Titik rencana UJI-01 tidak ada di HP ini, jarak tidak bisa diperiksa."
+  "detik": "7.6",
+  "ket": "tanpa buka ulang: ±5.0 m akurasi baik | -2.4500000, 121.7999983 · UTM 51S E 366581.3 N 9729140.0 | Tinggi GPS 35.0 m | Titik rencana UJI-01 tidak ada di HP ini, jarak tidak bisa diperiksa."
  },
  {
   "nama": "09 kamera: potret masuk ke halaman",
   "lulus": true,
-  "detik": "22.6",
-  "ket": "XTerra_1798187734459.jpg 74414 image/jpeg"
+  "detik": "20.0",
+  "ket": "XTerra_1798188185409.jpg 75545 image/jpeg"
  },
  {
   "nama": "10 kamera dibatalkan: tidak macet",
   "lulus": true,
-  "detik": "6.2",
+  "detik": "5.9",
   "ket": "halaman merespons: 2"
  },
  {
   "nama": "11 unduh file buatan aplikasi",
   "lulus": true,
-  "detik": "7.5",
+  "detik": "7.3",
   "ket": "1.500.000 byte, isi sama"
  },
  {
   "nama": "12 cetak / simpan PDF",
   "lulus": true,
-  "detik": "8.6",
+  "detik": "8.3",
   "ket": "com.android.printspooler/com.android.printspooler.ui.PrintActivity}"
  },
  {
@@ -86,20 +86,20 @@
  {
   "nama": "14 mesin tampilan mati (memori habis): pulih sendiri",
   "lulus": true,
-  "detik": "1.7",
-  "ket": "34 ms, tetap masuk"
+  "detik": "1.6",
+  "ket": "25 ms, tetap masuk"
  },
  {
   "nama": "15 sinyal semu: tetap terbuka",
   "lulus": true,
-  "detik": "9.3",
-  "ket": "3649 ms, navigator.onLine=true "
+  "detik": "8.4",
+  "ket": "3720 ms, navigator.onLine=true "
  },
  {
   "nama": "16 ada sinyal: berkas terbaru diambil dari situs",
   "lulus": true,
-  "detik": "27.9",
-  "ket": "5438 ms; tgep-scan-v352; app.js 1677234 byte"
+  "detik": "23.2",
+  "ket": "2494 ms; tgep-scan-v352; app.js 1677234 byte"
  },
  {
   "nama": "17 login salah ditolak server (jalur data daring)",
@@ -110,13 +110,13 @@
  {
   "nama": "18 pembaruan web tetap dipakai saat kembali tanpa sinyal",
   "lulus": true,
-  "detik": "7.5",
-  "ket": "3100 ms"
+  "detik": "6.2",
+  "ket": "2029 ms"
  },
  {
   "nama": "19 APK lebih baru menggantikan berkas unduhan lama",
   "lulus": true,
-  "detik": "2.9",
+  "detik": "2.1",
   "ket": "ya"
  }
 ]
