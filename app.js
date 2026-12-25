@@ -5,13 +5,18 @@ import { SUPABASE_URL, SUPABASE_KEY } from "./config.js";
 // v.86: penjaga sesi — bila server menolak permintaan data karena sesi habis (401) padahal aplikasi masih menganggap login
 // (mis. token gagal diperbarui saat sinyal putus), coba perbarui sesi; bila gagal, kembali ke layar masuk dengan pesan jelas.
 let _cekSesi = 0;
+// v.231: batas waktu permintaan — pada "sinyal semu" (HP merasa online tetapi server tidak menjawab) permintaan menggantung selamanya,
+// sehingga sesi login tidak pulih dan antrean macet sampai aplikasi ditutup. Unggah foto diberi waktu lebih panjang; Edge Function (AI) tidak dibatasi.
+const batasPermintaan = (u, cara) => /\/auth\/v1\//.test(u) ? 15e3 : /\/storage\/v1\//.test(u) ? 300e3 : /\/rest\/v1\//.test(u) ? (cara === "GET" ? 45e3 : 60e3) : 0;
 const fetchJaga = async (input, init) => {
-  const r = await fetch(input, init);
+  const ms = init?.signal ? 0 : batasPermintaan(String(input?.url ?? input), init?.method ?? input?.method ?? "GET");
+  const r = await fetch(input, ms && AbortSignal.timeout ? { ...init, signal: AbortSignal.timeout(ms) } : init);
   if (r.status === 401 && /\/rest\/v1\/|\/storage\/v1\//.test(String(input?.url ?? input)) && Date.now() - _cekSesi > 15000 && typeof session !== "undefined" && session) {
     _cekSesi = Date.now();
     setTimeout(async () => { try {
       const { data, error } = await sb.auth.refreshSession();
       if (data?.session && !error) { session = data.session; await loadMe(); render(); return; }
+      if (offlineSession()) { session = offlineSession(); render(); return; } // v.231: server tidak terjangkau (token masih tersimpan) → mode offline, bukan layar masuk
       if (navigator.onLine) { session = null; try { localStorage.setItem("pesanLogin", "Sesi Anda sudah habis. Silakan masuk lagi."); } catch {} render(); }
     } catch {} }, 0);
   }
@@ -453,7 +458,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-25.230";
+const APP_VERSION = "2026-12-25.231";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -482,11 +487,13 @@ async function shrink(file, max = 2400) {
 
 // ---------- sinkronisasi ----------
 let syncing = false;
+let ulangMarking = null;
 async function sync() {
   if (syncing || !navigator.onLine || !session || session.offline) return;
   syncing = true; const n0 = (await qAll()).length;
   try {
-    for (const it of await qAll()) {
+    // v.231: marking (kecil) dikirim lebih dulu, tidak menunggu unggahan foto yang lama di sinyal lemah
+    for (const it of (await qAll()).sort((a, b) => (b.kind === "marking") - (a.kind === "marking"))) {
       if (it.kind === "core") { await syncCore(it); continue; }
       if (it.kind === "event" || it.kind === "p2h") { await syncProg(it); continue; }
       if (it.kind === "ddr") { await syncDDR(it); continue; }
@@ -496,8 +503,9 @@ async function sync() {
       if (it.kind === "arsip") { await syncArsip(it); continue; }
       if (it.kind === "mapping") { await syncMapping(it); continue; }
       if (it.kind === "stasiun") { await syncStasiun(it); continue; }
-      if (it.kind === "marking") { const r = await sb.from("marking").upsert(it.row, { onConflict: "client_uuid", ignoreDuplicates: true });
-        if (r.error) { it.error = r.error.message; await qPut(it); } else await qDel(it.client_uuid); continue; }
+      if (it.kind === "marking") { let k = sb.from("marking").upsert(it.row, { onConflict: "client_uuid", ignoreDuplicates: true });
+        if (AbortSignal.timeout) k = k.abortSignal(AbortSignal.timeout(20e3)); const r = await k; // v.231: jangan menahan antrean bila server tidak menjawab
+        if (r.error) { it.error = r.error.message; await qPut(it); if (!r.error.code || r.status === 0) { clearTimeout(ulangMarking); ulangMarking = setTimeout(sync, 15e3); } } else await qDel(it.client_uuid); continue; }
       const path = `${session.user.id}/${it.client_uuid}.jpg`;
       const up = await sb.storage.from("scan-photos").upload(path, it.blob, { contentType: "image/jpeg", upsert: false });
       if (up.error && !/exists|Duplicate/i.test(up.error.message)) { it.error = up.error.message; await qPut(it); continue; }
@@ -556,7 +564,7 @@ async function render() {
     });
     return;
   }
-  if (online() && !sessionStorage.getItem("tugasLoaded")) { sessionStorage.setItem("tugasLoaded", "1"); await loadTugas(); tugasDimuatPada = Date.now(); tampilAkun(); loadLanjutan(); }
+  if (online() && !sessionStorage.getItem("tugasLoaded")) { sessionStorage.setItem("tugasLoaded", "1"); await batasWaktu(loadTugas(), localStorage.getItem("myTugas") ? 3000 : 20000); tugasDimuatPada = Date.now(); tampilAkun(); loadLanjutan(); }
   else if (online() && me?.role === "admin_lapangan" && !myTugas?.project) { await loadTugas().catch(() => {}); tugasDimuatPada = Date.now(); } // v.184: penugasan baru langsung terbaca
   setTimeout(() => cekZonaBaru(), 1500);
   if (me?.role === "admin_lapangan" && !myTugas?.project) { app.innerHTML = `<div class="card"><h2>Belum ada proyek</h2><p>Akun admin lapangan ini belum ditetapkan ke proyek. Minta admin menetapkan proyek di menu Pengguna, lalu tekan Muat ulang penugasan.</p><button id="mtg">🔄 Muat ulang penugasan</button> <button class="sec" id="out">Keluar</button></div>`;
@@ -1781,7 +1789,8 @@ function markingForm() {
     const g = m.querySelector("#mkg"); g.style.background = tolak ? "#F6C9C3" : warna;
     g.innerHTML = `<b>±${acc.toFixed(1)} m</b> ${acc <= 5 ? "akurasi baik" : acc <= 15 ? "cukup — tunggu sebentar" : "kurang — tunggu GPS terkunci"}<br>${c.latitude.toFixed(7)}, ${c.longitude.toFixed(7)} · UTM 51S E ${u[0].toFixed(1)} N ${u[1].toFixed(1)}${c.altitude != null ? `<br>Tinggi GPS ${c.altitude.toFixed(1)} m${c.altitudeAccuracy != null ? ` ±${c.altitudeAccuracy.toFixed(1)} m` : ""}` : ""}${d != null ? `<br>Jarak ke titik rencana ${esc(r.bhid)}: <b>${d < 1000 ? d.toFixed(1) + " m" : (d / 1000).toFixed(2) + " km"}</b>` : bh ? `<br>Titik rencana ${esc(bh)} tidak ada di HP ini, jarak tidak bisa diperiksa.` : ""}${tolak ? `<br><b style="color:#8A1C12">Belum bisa disimpan.</b> ${esc(tolak)}` : ""}`; };
   const wid = navigator.geolocation?.watchPosition((p) => { c = p.coords; ct = p.timestamp; tampil(); },
-    () => (m.querySelector("#mkg").textContent = "GPS tidak didapat — aktifkan Lokasi HP dan izinkan untuk aplikasi."), { enableHighAccuracy: true, maximumAge: 0, timeout: 60000 });
+    (g) => (m.querySelector("#mkg").textContent = g.code === 1 ? "Izin lokasi ditolak — aktifkan Lokasi HP dan izinkan untuk aplikasi."
+      : "Masih mencari satelit GPS. Tanpa sinyal internet, pembacaan pertama bisa perlu beberapa menit. Pastikan Lokasi HP menyala, tetap di tempat terbuka, dan biarkan layar ini terbuka."), { enableHighAccuracy: true, maximumAge: 0, timeout: 60000 });
   m.querySelector("#mkb").addEventListener("input", tampil);
   m.querySelector("#mkx").onclick = () => { if (wid != null) navigator.geolocation.clearWatch(wid); m.remove(); render(); };
   m.querySelector("#mks").onclick = async () => {
@@ -1791,12 +1800,12 @@ function markingForm() {
     if (!c) return (e.textContent = "GPS belum didapat.");
     { const uu = UTM.ke(c.longitude, c.latitude); if (!(uu[0] >= 100000 && uu[0] <= 900000 && uu[1] > 0 && uu[1] < 10000000)) return (e.textContent = "Posisi GPS di luar zona UTM 51S (bukan di lokasi proyek) — marking tidak disimpan. Lakukan marking di titik bor."); }
     { const tolak = tolakMarking(bhid, c); if (tolak) return (e.textContent = `Marking tidak disimpan. ${tolak}`); }
-    const u = UTM.ke(c.longitude, c.latitude), z = await tinggiDi(c.longitude, c.latitude).catch(() => null), id = crypto.randomUUID();
-    const row = { client_uuid: id, bhid, lat: c.latitude, lon: c.longitude, x_utm: +u[0].toFixed(3), y_utm: +u[1].toFixed(3), akurasi_m: +c.accuracy.toFixed(1),
-      z_gps: c.altitude != null ? +c.altitude.toFixed(2) : null, akurasi_z_m: c.altitudeAccuracy != null ? +c.altitudeAccuracy.toFixed(1) : null, z_dem: z != null ? +z.toFixed(1) : null,
-      instrument: "GPS HP", catatan: m.querySelector("#mkc").value.trim() || null, rig: localStorage.getItem("rig") || null, project: myTugas?.project ?? null, captured_at: new Date(ct || Date.now()).toISOString() };
+    const u = UTM.ke(c.longitude, c.latitude), p = c, wkt = ct, z = await batasWaktu(tinggiDi(c.longitude, c.latitude).catch(() => null), 1500), id = crypto.randomUUID();
+    const row = { client_uuid: id, bhid, lat: p.latitude, lon: p.longitude, x_utm: +u[0].toFixed(3), y_utm: +u[1].toFixed(3), akurasi_m: +p.accuracy.toFixed(1),
+      z_gps: p.altitude != null ? +p.altitude.toFixed(2) : null, akurasi_z_m: p.altitudeAccuracy != null ? +p.altitudeAccuracy.toFixed(1) : null, z_dem: z != null ? +z.toFixed(1) : null,
+      instrument: "GPS HP", catatan: m.querySelector("#mkc").value.trim() || null, rig: localStorage.getItem("rig") || null, project: myTugas?.project ?? null, captured_at: new Date(wkt || Date.now()).toISOString() };
     await qPut({ kind: "marking", client_uuid: id, row }); localStorage.setItem("bhid", bhid); ke++;
-    m.querySelector("#mkl").insertAdjacentHTML("afterbegin", `<li><span class="pill ANTRE">antre</span><span>Pembacaan ${ke} · ${esc(bhid)} · ${fmtT(row.captured_at).slice(-8)} · ±${row.akurasi_m} m</span></li>`);
+    m.querySelector("#mkl").insertAdjacentHTML("afterbegin", `<li><span class="pill ANTRE">antre</span><span>Pembacaan ${ke} · ${esc(bhid)} · ${fmtT(row.captured_at).slice(-8)} · ±${row.akurasi_m} m<br><small class="muted">Sudah tersimpan di HP, terkirim otomatis saat ada sinyal.</small></span></li>`);
     sync();
   };
 }
@@ -6975,7 +6984,7 @@ document.addEventListener("visibilitychange", async () => {
 async function loadTugas() {
   if (!online()) return myTugas;
   const [{ data: a, error }, { data: pj }] = await Promise.all([sb.rpc("my_assignment"), sbAsli.from("project").select("*").eq("aktif", true).order("nama")]);
-  localStorage.setItem("projects", JSON.stringify(pj ?? []));
+  if (pj) localStorage.setItem("projects", JSON.stringify(pj)); // v.231: gagal jaringan tidak mengosongkan daftar proyek di HP
   if (!error) {
     const rigs = a?.rigs ?? [], simpan = localStorage.getItem("rig");
     myTugas = a?.ada_penugasan ? { project: a.proyek, nama: a.nama_proyek ?? a.proyek, rigs, pilih_rig: !!a.pilih_rig, akses_geologi: !!a.akses_geologi, wajib_harian: a.wajib_harian,
@@ -8911,9 +8920,18 @@ async function editSample(no, done) {
 }
 
 // ---------- sesi ----------
+// v.231: identitas tersimpan dipakai bila server tidak menjawab dalam 3 detik; jawaban yang terlambat tetap diterapkan
 async function loadMe() {
+  const lama = JSON.parse(localStorage.getItem("me") || "null");
   if (!session) { me = null; return; }
-  if (session.offline) { me = JSON.parse(localStorage.getItem("me") || "null"); return; }
+  if (session.offline || (!navigator.onLine && lama)) { me = lama; return; }
+  if (!lama) return muatMe();
+  let selesai = false, telat = false;
+  const p = muatMe().then(() => { selesai = true; if (telat && !session) render(); });
+  await batasWaktu(p, 3000);
+  if (!selesai) { telat = true; me ??= lama; }
+}
+async function muatMe() {
   const { data, error } = await sb.from("app_user").select("*").eq("user_id", session.user.id).maybeSingle(); // v.181: * agar batas_proyek (peran Database) ikut terbaca tanpa error sebelum kolomnya ada
   if (error) { me = JSON.parse(localStorage.getItem("me") || "null"); return; }   // gangguan jaringan: pakai identitas terakhir
   if (!data || data.role === "nonaktif") {
@@ -8941,10 +8959,28 @@ async function aksesDicabut(jenis) {
 }
 // Mode offline: bila token tidak bisa diperbarui karena tidak ada sinyal, pakai identitas terakhir
 // supaya tetap bisa memotret. Antrean baru dikirim setelah login sah saat online.
+// v.231: berlaku juga saat HP merasa online tetapi server tidak terjangkau. Token masih tersimpan = server belum pernah menolak sesi ini
+// (pustaka login menghapusnya hanya bila server benar-benar menolak).
+const adaToken = () => !!localStorage.getItem(sb.auth.storageKey);
 function offlineSession() {
   const u = JSON.parse(localStorage.getItem("lastUser") || "null");
-  return !navigator.onLine && u ? { user: u, offline: true } : null;
+  return (!navigator.onLine || adaToken()) && u ? { user: u, offline: true } : null;
 }
+// v.231: kembali dari mode offline ke sesi sah. Dulu satu kali gagal langsung ke layar masuk, padahal pustaka login menyimpan kegagalan
+// saat offline selama beberapa saat → antrean tidak terkirim sampai pengguna mengetik kata sandi lagi. Sekarang dicoba ulang tiap 15 detik.
+let memulihkan = false;
+async function pulihkanSesi() {
+  if (memulihkan || !navigator.onLine || !session?.offline) return;
+  memulihkan = true;
+  try {
+    sb.auth.lastRefreshFailure = null; // abaikan kegagalan lama yang terjadi saat offline
+    const d = await batasWaktu(sb.auth.getSession().catch(() => null), 40e3), s = d?.data?.session;
+    if (!session?.offline) return; // sudah pulih lewat onAuthStateChange
+    if (s) { session = s; tokenKeSW(s); await loadMe(); render(); sync(); }
+    else if (d && !adaToken()) { session = null; render(); } // server menolak sesi: harus masuk lagi
+  } finally { memulihkan = false; }
+}
+setInterval(pulihkanSesi, 15e3);
 // ---------- v.186: SOW per proyek (project_sow) + modul Mapping geologi (mapping_stasiun) ----------
 const JENIS_SOW = { pemboran: "Pemboran", mapping: "Mapping geologi", test_pit: "Test pit", topografi: "Survei topografi", geofisika: "Geofisika", lainnya: "Lainnya" };
 const sowCache = (p = proyekAktif()) => { try { return JSON.parse(localStorage.getItem("sow|" + p) || "null"); } catch { return null; } };
@@ -9472,14 +9508,16 @@ sb.auth.onAuthStateChange(async (e, s) => {
   if (s?.access_token) tokenKeSW(s); else if (e === "SIGNED_OUT" && (localStorage.getItem("manualLogout") || navigator.onLine)) tokenKeSW(null, true);
   if (s) localStorage.setItem("lastUser", JSON.stringify({ id: s.user.id, email: s.user.email }));
   if (!s && e === "SIGNED_OUT" && navigator.onLine) { localStorage.removeItem("lastUser"); localStorage.removeItem("me"); } // sesi ditolak server saat online (akun dihapus/diblokir): mode offline ikut ditutup
-  session = s ?? (e === "SIGNED_OUT" && !localStorage.getItem("manualLogout") ? offlineSession() : null);
+  if (!s && e !== "SIGNED_OUT" && session?.offline) return; // v.231: sudah dalam mode offline, jangan dilempar ke layar masuk
+  session = s ?? (!localStorage.getItem("manualLogout") ? offlineSession() : null);
   localStorage.removeItem("manualLogout");
   await loadMe(); render(); if (s) sync();
   if (e === "PASSWORD_RECOVERY") setTimeout(() => buatSandiBaru("Anda membuka link reset kata sandi dari email. Buat kata sandi baru untuk akun ini."), 300);
 });
-addEventListener("online", async () => { const { data } = await sb.auth.getSession(); if (data.session) { session = data.session; render(); sync(); } else if (session?.offline) { session = null; render(); } });
-const { data: s0 } = await sb.auth.getSession().catch(() => ({ data: { session: null } }));
-session = s0?.session ?? offlineSession(); if (s0?.session) tokenKeSW(s0.session); await loadMe(); render(); sync();
+addEventListener("online", async () => { if (session?.offline) return pulihkanSesi(); const { data } = await sb.auth.getSession(); if (data.session) { session = data.session; render(); sync(); } });
+// v.231: tidak menunggu pembaruan token (±26 detik saat offline); sesi sah menyusul lewat onAuthStateChange / pulihkanSesi
+const s0 = (await batasWaktu(sb.auth.getSession().catch(() => null), navigator.onLine ? 4000 : 1000))?.data;
+session ??= s0?.session ?? offlineSession(); if (s0?.session) tokenKeSW(s0.session); await loadMe(); render(); sync();
 
 // =====================================================================================================
 // ---------- ADMIN LAPANGAN: keuangan lapangan (nota, bukti transfer/pembayaran) + absensi tim berangkat/pulang ----------
