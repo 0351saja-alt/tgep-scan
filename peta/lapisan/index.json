@@ -44,18 +44,17 @@
    "luas_ha": "Luas (ha)",
    "lintasan_km": "Lintasan indikatif (km)",
    "satuan": "Satuan / kontak",
-   "titik_bor": "Titik bor rencana",
    "jarak_camp_terra_km": "Jarak ke Camp Terra (km)"
   },
   "file": "peta/lapisan/DSN/blok_mapping_dsn.geojson",
   "catatan": "14 blok ±108 ha (Voronoi berbobot, disetujui user 13 Des 2026), 7 blok per tim tanpa jadwal harian; nomor blok hanya penanda. Garis putus = lintasan indikatif W–E spasi 350 m + ruas kontak (total 51,6 km). Kontak dari peta regional 1:250.000.",
   "dokumen": [
    {
-    "nama": "Peta blok A3 (topo, kontur 5 m)",
+    "nama": "Arsip 13 Des (titik bor lama): peta blok A3 (topo, kontur 5 m)",
     "file": "peta/dokumen/DSN/09_Peta_Rencana_Blok_Mapping_DSN_A3.jpg"
    },
    {
-    "nama": "Peta blok A3 (geologi regional)",
+    "nama": "Arsip 13 Des (titik bor lama): peta blok A3 (geologi regional)",
     "file": "peta/dokumen/DSN/09a_Peta_Blok_Mapping_DSN_Geologi_Regional_A3.jpg"
    }
   ]
