@@ -161,9 +161,10 @@ public class MainActivity extends ComponentActivity {
       if (punya(Manifest.permission.ACCESS_FINE_LOCATION)) { cekGps(); cb.invoke(asal, true, false); return; }
       minta(new String[]{ Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION }, h -> {
         boolean tepat = punya(Manifest.permission.ACCESS_FINE_LOCATION), kasar = punya(Manifest.permission.ACCESS_COARSE_LOCATION);
-        cb.invoke(asal, tepat || kasar, false);
+        // izin "perkiraan" (±2 km) ditolak ke halaman: bila diteruskan, WebView tetap memakai posisi kasar sampai aplikasi ditutup walau izin sudah diganti ke akurat
+        cb.invoke(asal, tepat, false);
         if (tepat) cekGps(); else if (!sudahIngatkanAkurat) { sudahIngatkanAkurat = true; tawarkan(kasar ? "Lokasi masih \"perkiraan\"" : "Izin lokasi belum diberikan",
-          "Marking titik bor perlu lokasi akurat. Buka Izin > Lokasi, pilih \"Izinkan saat aplikasi digunakan\" dan aktifkan \"Gunakan lokasi akurat\".", new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); }
+          "Marking titik bor perlu lokasi akurat. Buka Izin > Lokasi, pilih \"Izinkan saat aplikasi digunakan\" dan aktifkan \"Gunakan lokasi akurat\", lalu kembali ke X-Terra dan buka Marking lagi.", new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); }
       });
     }
     @Override public void onPermissionRequest(PermissionRequest q) {

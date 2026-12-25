@@ -37,6 +37,7 @@ async function ketuk(re, detik = 15) { const t0 = Date.now(); while (Date.now() 
 try { adb("root"); await tidur(3000); adb("wait-for-device"); } catch {}
 for (let i = 0; i < 60 && sh("getprop sys.boot_completed; id -u").replace(/\s+/g, ",") !== "1,0"; i++) await tidur(2000);
 fs.writeFileSync(`${OUT}/webview.txt`, sh("dumpsys webviewupdate | grep -i current"));
+sh("settings put global hide_error_dialogs 1");
 await uji("00 alat ukur jaringan sah: hidup terbaca hidup, mati terbaca mati", async () => { await pesawat(false); const a = jaringan(); await pesawat(true); return `hidup=${a} mati=${jaringan()}`; });
 await uji("01 pasang tanpa jaringan", async () => { harusMati(); return adb("install", "-r", "android/app/build/outputs/apk/debug/app-debug.apk").split("\n").pop(); });
 const mesin = +(fs.readFileSync(`${OUT}/webview.txt`, "utf8").match(/\(com\.[\w.]+, (\d+)/)?.[1] ?? 999);
