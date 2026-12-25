@@ -1,460 +1,434 @@
-12-25 08:37:25.695   482  2036 I ActivityTaskManager: START u0 {cmp=com.android.chrome/org.chromium.chrome.browser.firstrun.FirstRunActivity (has extras)} from uid 10125
-12-25 08:37:25.780  2713  6352 W cr_PartnerCustomize: Partner homepage must be HTTP(S) or NewTabPage. Got invalid URL ""
-12-25 08:37:25.783  2713  6351 W cr_PartnerCustomize: Partner homepage must be HTTP(S) or NewTabPage. Got invalid URL ""
-12-25 08:37:25.801  2713  2713 I cr_SplitCompatClassLoader: Splits: null
-12-25 08:37:25.828   482  1665 D CoreBackPreview: Window{a965062 u0 com.android.chrome/org.chromium.chrome.browser.firstrun.FirstRunActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@a8d10ae, mPriority=-1}
-12-25 08:37:25.828   482  1665 D CoreBackPreview: Window{a965062 u0 com.android.chrome/org.chromium.chrome.browser.firstrun.FirstRunActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@db94e4f, mPriority=0}
-12-25 08:37:25.876  2713  2713 I cr_StartSurfaceConfig: Recorded Startup.Android.FirstDrawCompletedTime.NoInstant = 99 ms
-12-25 08:37:25.890  2713  6352 W cr_VariationsSeedFetch: UnknownHostException unknown host when fetching variations seed.
-12-25 08:37:26.172   482   522 I ActivityTaskManager: Displayed com.android.chrome/org.chromium.chrome.browser.firstrun.FirstRunActivity: +478ms
-12-25 08:37:26.434  6374  6374 I cr_ZygotePreload: Loaded Zygote. version=109.0.5414.123 minSdkVersion=29 isBundle=true
-12-25 08:37:26.435  6374  6374 I cr_LibraryLoader: Using ModernLinker
-12-25 08:37:26.453  6374  6374 I cr_LibraryLoader: Loading monochrome_64 from within /data/app/~~n5u0jIwTE8euNMdOXxdWJQ==/com.android.chrome-0SgTc7hymI6NCZKrIHO_cA==/Chrome.apk
-12-25 08:37:26.455  6374  6374 I cr_ModernLinker: loadLibraryImplLocked: monochrome_64, relroMode=1
-12-25 08:37:26.616   482   534 I ActivityManager: Start proc 6393:com.android.chrome:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0ai0 for  {com.android.chrome/org.chromium.content.app.SandboxedProcessService0:0}
-12-25 08:37:26.657  2713  6390 W chromium: [WARNING:dns_config_service_android.cc(115)] Failed to read DnsConfig.
-12-25 08:37:26.708   482   534 I ActivityManager: Start proc 6413:com.android.chrome:privileged_process0/u0a125 for service {com.android.chrome/org.chromium.content.app.PrivilegedProcessService0}
-12-25 08:37:26.721  6393  6393 I cr_SplitCompatApp: Launched version=109.0.5414.123 minSdkVersion=29 isBundle=true processName=com.android.chrome:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 isIsolated=true
-12-25 08:37:26.724  6393  6393 I cr_ChildProcessService: Creating new ChildProcessService pid=6393
-12-25 08:37:26.748  6413  6413 I cr_SplitCompatApp: Launched version=109.0.5414.123 minSdkVersion=29 isBundle=true processName=com.android.chrome:privileged_process0 isIsolated=false
-12-25 08:37:26.750  6413  6413 I cr_ChildProcessService: Creating new ChildProcessService pid=6413
-12-25 08:37:26.753  2713  2713 I cr_SmsProviderGms: construction successfull LT2@c548913, IT2@9745750
-12-25 08:37:26.777  6413  6429 I cr_LibraryLoader: Using ModernLinker
-12-25 08:37:26.780  6413  6431 I cr_LibraryLoader: Loading monochrome_64 from within /data/app/~~n5u0jIwTE8euNMdOXxdWJQ==/com.android.chrome-0SgTc7hymI6NCZKrIHO_cA==/Chrome.apk
-12-25 08:37:26.780  6413  6431 I cr_ModernLinker: loadLibraryImplLocked: monochrome_64, relroMode=2
-12-25 08:37:26.830  6413  6431 I cr_LibraryLoader: Successfully loaded native library
-12-25 08:37:26.839  6413  6431 I cr_CachingUmaRecorder: Flushed 12 samples from 12 histograms.
-12-25 08:37:26.871  2713  2713 W cr_KnoxSettingsProvider: Permission to read device policy denied.
-12-25 08:37:26.918  2713  2713 W cr_SplitCompatClassLoader: No class android.widget.View amongst og@0
-12-25 08:37:26.918  2713  2713 W cr_SplitCompatClassLoader: No class android.webkit.View amongst og@0
-12-25 08:37:26.919  2713  2713 W cr_SplitCompatClassLoader: No class android.app.View amongst og@0
-12-25 08:37:27.970   482   532 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.android.chrome/org.chromium.chrome.browser.quickactionsearchwidget.QuickActionSearchWidgetProvider$QuickActionSearchWidgetProviderSearch} won't be persisted.
-12-25 08:37:27.970   482   532 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.android.chrome/org.chromium.chrome.browser.quickactionsearchwidget.QuickActionSearchWidgetProvider$QuickActionSearchWidgetProviderDino} won't be persisted.
-12-25 08:37:27.970   482   532 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.android.chrome/org.chromium.chrome.browser.searchwidget.SearchWidgetProvider} won't be persisted.
-12-25 08:37:28.918  2713  2713 E cr_BTSPrefs: No data found for task id: 53
-12-25 08:37:28.918  2713  2713 E cr_BkgrdTaskScheduler: Task cannot be canceled because no data was found instorage or data was invalid
-12-25 08:37:29.442   482  1744 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=id.tgep.xterra/.MainActivity} from uid 0
-12-25 08:37:29.685   482   522 W ziparchive: Unable to open '/data/app/~~YnLRuBvTqNARaO8SjcnuJQ==/id.tgep.xterra-pFG9yGpU5V7XODem91Hmcg==/base.dm': No such file or directory
-12-25 08:37:29.712   482  1744 D CoreBackPreview: Window{a965062 u0 com.android.chrome/org.chromium.chrome.browser.firstrun.FirstRunActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@8317064, mPriority=-1}
-12-25 08:37:30.185  1517  1517 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=id.tgep.xterra fieldId=-1 fieldName=null extras=null}, false)
-12-25 08:37:31.129  2713  6367 W cr_ChildProcessConn: onServiceDisconnected (crash or killed by oom): pid=0 bindings:WV  
-12-25 08:37:31.130   482  1670 I ActivityManager: Process com.android.chrome:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 (pid 6393) has died: prev LAST
-12-25 08:37:31.131   482  1670 W ActivityManager: Scheduling restart of crashed service com.android.chrome/org.chromium.content.app.SandboxedProcessService0:0 in 1000ms for connection
-12-25 08:37:31.180   482   532 W ActivityManager: Rescheduling restart of crashed service com.android.chrome/org.chromium.content.app.SandboxedProcessService0:0 in 9951ms for mem-pressure-event
-12-25 08:37:31.240  5763  5763 E chromium: [ERROR:aw_browser_terminator.cc(156)] Renderer process (5799) crash detected (code -1).
-12-25 08:37:31.251   482  1744 W ActivityManager: Exception when unbinding service id.tgep.xterra/org.chromium.content.app.SandboxedProcessService0:0
-12-25 08:37:31.255   482  1744 I ActivityManager: Killing 5799:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a174i2 (adj 905): isolated not needed
-12-25 08:37:31.310   482   534 I ActivityManager: Start proc 6524:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:1/u0i5 for  {id.tgep.xterra/org.chromium.content.app.SandboxedProcessService0:1}
-12-25 08:37:31.383  6524  6524 I cr_WebViewApkApp: Launched version=109.0.5414.123 minSdkVersion=29 isBundle=false processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:1
-12-25 08:37:31.386  6524  6524 I cr_ChildProcessService: Creating new ChildProcessService pid=6524
-12-25 08:37:31.396  6524  6538 I cr_LibraryLoader: Successfully loaded native library
-12-25 08:37:31.397  6524  6538 I cr_CachingUmaRecorder: Flushed 3 samples from 3 histograms.
-12-25 08:37:36.673   482   556 I AppsFilter: interaction: PackageSetting{26b2783 id.tgep.xterra/10174} -> PackageSetting{39fd74e com.google.android.partnersetup/10104} BLOCKED
-12-25 08:37:37.322   482   534 I ActivityManager: Start proc 6842:com.google.android.webview:webview_apk/u0a124 for service {com.google.android.webview/org.chromium.android_webview.nonembedded.AwComponentUpdateService}
-12-25 08:37:37.624  6842  6842 I cr_WebViewApkApp: Launched version=109.0.5414.123 minSdkVersion=29 isBundle=false processName=com.google.android.webview:webview_apk
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: Exception in upload method
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: com.google.android.apps.gsa.shared.r.d: Error code: 262182
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.android.apps.gsa.shared.ab.bk.d(PG:5)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.android.libraries.gsa.c.a.ar.d(PG:1)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.android.libraries.gsa.c.a.bo.b(PG:5)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.android.libraries.gsa.c.a.e.a(PG:2)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.android.libraries.gsa.c.a.a.run(PG:2)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.bf.execute(PG:1)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.i(PG:1)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.l(PG:12)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.cancel(PG:8)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.m(PG:2)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.j.a(PG:1)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.l(PG:3)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.cancel(PG:8)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.m(PG:2)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.j.a(PG:1)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.l(PG:3)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.cancel(PG:8)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.m(PG:2)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.j.a(PG:1)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.l(PG:3)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.cancel(PG:8)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.m(PG:2)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.j.a(PG:1)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.l(PG:3)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.cancel(PG:8)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.m(PG:2)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.c.a(PG:1)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.l(PG:3)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.cancel(PG:8)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.bu.cancel(PG:1)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.cancel(PG:17)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.android.apps.gsa.staticplugins.bk.b.h.run(PG:2)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.bf.execute(PG:1)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.i(PG:1)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.l(PG:12)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.cancel(PG:8)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.m(PG:2)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.j.a(PG:1)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.l(PG:3)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.cancel(PG:8)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.android.apps.gsa.shared.util.c.aj.a(PG:2)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.l(PG:3)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.cancel(PG:8)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.m(PG:2)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.c.a(PG:1)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.l(PG:3)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.cancel(PG:8)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.android.apps.gsa.s3.o.c(PG:2)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.android.apps.gsa.s3.r.a(PG:1)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.android.apps.gsa.staticplugins.dc.a.c.e(PG:2)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.android.apps.gsa.staticplugins.dc.a.c.c(PG:3)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.android.apps.gsa.staticplugins.dc.a.e.a(PG:5)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.android.apps.gsa.s3.n.hh(PG:1)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.cd.g.a.f.e(PG:2)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.android.apps.gsa.speech.k.a.g.d(PG:22)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.android.apps.gsa.speech.k.a.g.ks(PG:6)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.android.apps.gsa.s3.o.e(PG:14)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.android.apps.gsa.s3.p.run(PG:1)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:463)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.android.apps.gsa.shared.util.c.a.e.run(PG:2)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.android.apps.gsa.shared.util.c.a.bi.run(PG:1)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.android.apps.gsa.shared.util.c.a.bi.run(PG:1)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1137)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:637)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at java.lang.Thread.run(Thread.java:1012)
-12-25 08:37:37.837  1846  2189 E cr_CronetUrlRequestContext: 	at com.google.android.apps.gsa.shared.util.c.a.l.run(PG:5)
-12-25 08:37:37.934  6842  6842 I cr_LibraryLoader: Successfully loaded native library
-12-25 08:37:38.088  6842  6879 W cr_AWNetworkFetcherTask: IOException during downloadToFile.
-12-25 08:37:38.088  6842  6879 W cr_AWNetworkFetcherTask: java.io.IOException: Cleartext HTTP traffic to edgedl.me.gvt1.com not permitted
-12-25 08:37:38.088  6842  6879 W cr_AWNetworkFetcherTask: 	at com.android.okhttp.HttpHandler$CleartextURLFilter.checkURLPermitted(HttpHandler.java:127)
-12-25 08:37:38.088  6842  6879 W cr_AWNetworkFetcherTask: 	at com.android.okhttp.internal.huc.HttpURLConnectionImpl.execute(HttpURLConnectionImpl.java:462)
-12-25 08:37:38.088  6842  6879 W cr_AWNetworkFetcherTask: 	at com.android.okhttp.internal.huc.HttpURLConnectionImpl.getResponse(HttpURLConnectionImpl.java:411)
-12-25 08:37:38.088  6842  6879 W cr_AWNetworkFetcherTask: 	at com.android.okhttp.internal.huc.HttpURLConnectionImpl.getResponseCode(HttpURLConnectionImpl.java:542)
-12-25 08:37:38.088  6842  6879 W cr_AWNetworkFetcherTask: 	at org.chromium.android_webview.nonembedded.NetworkFetcherTask.download(chromium-TrichromeWebViewGoogle6432.apk-stable-541412337:48)
-12-25 08:37:38.265  6842  6878 W cr_AWNetworkFetcherTask: IOException during downloadToFile.
-12-25 08:37:38.265  6842  6878 W cr_AWNetworkFetcherTask: java.io.IOException: Cleartext HTTP traffic to edgedl.me.gvt1.com not permitted
-12-25 08:37:38.265  6842  6878 W cr_AWNetworkFetcherTask: 	at com.android.okhttp.HttpHandler$CleartextURLFilter.checkURLPermitted(HttpHandler.java:127)
-12-25 08:37:38.265  6842  6878 W cr_AWNetworkFetcherTask: 	at com.android.okhttp.internal.huc.HttpURLConnectionImpl.execute(HttpURLConnectionImpl.java:462)
-12-25 08:37:38.265  6842  6878 W cr_AWNetworkFetcherTask: 	at com.android.okhttp.internal.huc.HttpURLConnectionImpl.getResponse(HttpURLConnectionImpl.java:411)
-12-25 08:37:38.265  6842  6878 W cr_AWNetworkFetcherTask: 	at com.android.okhttp.internal.huc.HttpURLConnectionImpl.getResponseCode(HttpURLConnectionImpl.java:542)
-12-25 08:37:38.265  6842  6878 W cr_AWNetworkFetcherTask: 	at org.chromium.android_webview.nonembedded.NetworkFetcherTask.download(chromium-TrichromeWebViewGoogle6432.apk-stable-541412337:48)
-12-25 08:37:38.297  6842  6879 W cr_AWNetworkFetcherTask: IOException during downloadToFile.
-12-25 08:37:38.297  6842  6879 W cr_AWNetworkFetcherTask: java.io.IOException: Cleartext HTTP traffic to edgedl.me.gvt1.com not permitted
-12-25 08:37:38.297  6842  6879 W cr_AWNetworkFetcherTask: 	at com.android.okhttp.HttpHandler$CleartextURLFilter.checkURLPermitted(HttpHandler.java:127)
-12-25 08:37:38.297  6842  6879 W cr_AWNetworkFetcherTask: 	at com.android.okhttp.internal.huc.HttpURLConnectionImpl.execute(HttpURLConnectionImpl.java:462)
-12-25 08:37:38.297  6842  6879 W cr_AWNetworkFetcherTask: 	at com.android.okhttp.internal.huc.HttpURLConnectionImpl.getResponse(HttpURLConnectionImpl.java:411)
-12-25 08:37:38.297  6842  6879 W cr_AWNetworkFetcherTask: 	at com.android.okhttp.internal.huc.HttpURLConnectionImpl.getResponseCode(HttpURLConnectionImpl.java:542)
-12-25 08:37:38.297  6842  6879 W cr_AWNetworkFetcherTask: 	at org.chromium.android_webview.nonembedded.NetworkFetcherTask.download(chromium-TrichromeWebViewGoogle6432.apk-stable-541412337:48)
-12-25 08:37:38.298  6842  6879 W cr_AWNetworkFetcherTask: IOException during downloadToFile.
-12-25 08:37:38.298  6842  6879 W cr_AWNetworkFetcherTask: java.io.IOException: Cleartext HTTP traffic to redirector.gvt1.com not permitted
-12-25 08:37:38.298  6842  6879 W cr_AWNetworkFetcherTask: 	at com.android.okhttp.HttpHandler$CleartextURLFilter.checkURLPermitted(HttpHandler.java:127)
-12-25 08:37:38.298  6842  6879 W cr_AWNetworkFetcherTask: 	at com.android.okhttp.internal.huc.HttpURLConnectionImpl.execute(HttpURLConnectionImpl.java:462)
-12-25 08:37:38.298  6842  6879 W cr_AWNetworkFetcherTask: 	at com.android.okhttp.internal.huc.HttpURLConnectionImpl.getResponse(HttpURLConnectionImpl.java:411)
-12-25 08:37:38.298  6842  6879 W cr_AWNetworkFetcherTask: 	at com.android.okhttp.internal.huc.HttpURLConnectionImpl.getResponseCode(HttpURLConnectionImpl.java:542)
-12-25 08:37:38.298  6842  6879 W cr_AWNetworkFetcherTask: 	at org.chromium.android_webview.nonembedded.NetworkFetcherTask.download(chromium-TrichromeWebViewGoogle6432.apk-stable-541412337:48)
-12-25 08:37:38.994   482  1744 I ActivityManager: Force stopping id.tgep.xterra appid=10174 user=0: from pid 6968
-12-25 08:37:39.009   482  1744 I ActivityManager: Killing 5763:id.tgep.xterra/u0a174 (adj 0): stop id.tgep.xterra due to from pid 6968
-12-25 08:37:39.037  6524  6524 I cr_ChildProcessService: Destroying ChildProcessService pid=6524
-12-25 08:37:39.039   482  1744 I ActivityManager: Killing 6524:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:1/u0a174i5 (adj 0): isolated not needed
-12-25 08:37:39.039  6524  6524 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
-12-25 08:37:39.057   482   716 D ConnectivityService: releasing NetworkRequest [ REQUEST id=136, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ] (release request)
-12-25 08:37:39.067   482  2361 D AutofillSession: handling death of Token{65a575d ActivityRecord{a03b8d2 u0 id.tgep.xterra/.MainActivity} t11}} when saving=false
-12-25 08:37:39.068   482  1078 I WindowManager: WIN DEATH: Window{15ab04c u0 id.tgep.xterra/id.tgep.xterra.MainActivity}
-12-25 08:37:39.075   482  1078 W InputManager-JNI: Input channel object '15ab04c id.tgep.xterra/id.tgep.xterra.MainActivity (client)' was disposed without first being removed with the input manager!
-12-25 08:37:39.084   482  1744 W ActivityTaskManager: Force removing ActivityRecord{a03b8d2 u0 id.tgep.xterra/.MainActivity} t11 f}}: app died, no saved state
-12-25 08:37:39.141   482   889 V ActivityManager: Got obituary of 5763:id.tgep.xterra
-12-25 08:37:39.153  1006  1006 D CarrierSvcBindHelper: onHandleForceStop: [id.tgep.xterra]
-12-25 08:37:39.162   482  1744 D CoreBackPreview: Window{a965062 u0 com.android.chrome/org.chromium.chrome.browser.firstrun.FirstRunActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@feded58, mPriority=0}
-12-25 08:37:39.247   482  1670 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=id.tgep.xterra/.MainActivity} from uid 0
-12-25 08:37:39.328   482   534 I ActivityManager: Start proc 6987:id.tgep.xterra/u0a174 for next-top-activity {id.tgep.xterra/id.tgep.xterra.MainActivity}
-12-25 08:37:39.352  6987  6987 I id.tgep.xterra: Late-enabling -Xcheck:jni
-12-25 08:37:39.594   482  1402 D CoreBackPreview: Window{28b5dcd u0 Splash Screen id.tgep.xterra}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@bba03ef, mPriority=0}
-12-25 08:37:40.012  6987  6987 I id.tgep.xterra: Using CollectorTypeCC GC.
-12-25 08:37:40.013  6987  6987 W id.tgep.xterra: Unexpected CPU variant for x86: x86_64.
-12-25 08:37:40.013  6987  6987 W id.tgep.xterra: Known variants: atom, sandybridge, silvermont, kabylake, default
-12-25 08:37:40.339  6987  6987 W ziparchive: Unable to open '/data/app/~~YnLRuBvTqNARaO8SjcnuJQ==/id.tgep.xterra-pFG9yGpU5V7XODem91Hmcg==/base.dm': No such file or directory
-12-25 08:37:40.339  6987  6987 W ziparchive: Unable to open '/data/app/~~YnLRuBvTqNARaO8SjcnuJQ==/id.tgep.xterra-pFG9yGpU5V7XODem91Hmcg==/base.dm': No such file or directory
-12-25 08:37:40.414  6987  6987 D nativeloader: Configuring classloader-namespace for other apk /data/app/~~YnLRuBvTqNARaO8SjcnuJQ==/id.tgep.xterra-pFG9yGpU5V7XODem91Hmcg==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~YnLRuBvTqNARaO8SjcnuJQ==/id.tgep.xterra-pFG9yGpU5V7XODem91Hmcg==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/id.tgep.xterra
-12-25 08:37:40.429  6987  6987 V GraphicsEnvironment: ANGLE Developer option for 'id.tgep.xterra' set to: 'default'
-12-25 08:37:40.430  6987  6987 V GraphicsEnvironment: ANGLE GameManagerService for id.tgep.xterra: false
-12-25 08:37:40.514  6987  6987 W id.tgep.xterra: Entry not found
-12-25 08:37:40.543  6987  6987 W id.tgep.xterra: Accessing hidden method Landroid/os/Trace;->isTagEnabled(J)Z (unsupported, reflection, allowed)
-12-25 08:37:40.543  6987  6987 W id.tgep.xterra: Accessing hidden method Landroid/os/Trace;->traceBegin(JLjava/lang/String;)V (unsupported, reflection, allowed)
-12-25 08:37:40.543  6987  6987 W id.tgep.xterra: Accessing hidden method Landroid/os/Trace;->traceEnd(J)V (unsupported, reflection, allowed)
-12-25 08:37:40.543  6987  6987 W id.tgep.xterra: Accessing hidden method Landroid/os/Trace;->asyncTraceBegin(JLjava/lang/String;I)V (unsupported, reflection, allowed)
-12-25 08:37:40.543  6987  6987 W id.tgep.xterra: Accessing hidden method Landroid/os/Trace;->asyncTraceEnd(JLjava/lang/String;I)V (unsupported, reflection, allowed)
-12-25 08:37:40.545  6987  6987 I cr_WVCFactoryProvider: Loaded version=109.0.5414.123 minSdkVersion=29 isBundle=false multiprocess=true packageId=2
-12-25 08:37:40.560  6987  6987 I cr_LibraryLoader: Successfully loaded native library
-12-25 08:37:40.560  6987  6987 I cr_CachingUmaRecorder: Flushed 9 samples from 9 histograms.
-12-25 08:37:40.562  6987  7020 I cr_VariationsUtils: Failed reading seed file "/data/user/0/id.tgep.xterra/app_webview/variations_seed_new"
-12-25 08:37:40.577  6987  6987 I cr_VariationsUtils: Loaded seed with age 200s
-12-25 08:37:40.599   482   534 I ActivityManager: Start proc 7024:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i6 for  {id.tgep.xterra/org.chromium.content.app.SandboxedProcessService0:0}
-12-25 08:37:40.641  7024  7024 I cr_WebViewApkApp: Launched version=109.0.5414.123 minSdkVersion=29 isBundle=false processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
-12-25 08:37:40.642  7024  7024 I cr_ChildProcessService: Creating new ChildProcessService pid=7024
-12-25 08:37:40.696   482  2585 D ConnectivityService: requestNetwork for uid/pid:10174/6987 activeRequest: null callbackRequest: 152 [NetworkRequest [ REQUEST id=153, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
-12-25 08:37:40.697   482   709 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=153, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ]
-12-25 08:37:40.697   482   709 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=153, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ]
-12-25 08:37:40.698   482   709 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=153, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ]
-12-25 08:37:40.698   482   709 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=153, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ]
-12-25 08:37:40.743  6987  7045 W id.tgep.xterra: Accessing hidden method Landroid/media/AudioManager;->getOutputLatency(I)I (unsupported, reflection, allowed)
-12-25 08:37:40.748  7024  7048 I cr_LibraryLoader: Successfully loaded native library
-12-25 08:37:40.748  7024  7048 I cr_CachingUmaRecorder: Flushed 3 samples from 3 histograms.
-12-25 08:37:40.749  6987  7045 W cr_media: BLUETOOTH_CONNECT permission is missing.
-12-25 08:37:40.751  6987  7045 W cr_media: registerBluetoothIntentsIfNeeded: Requires BLUETOOTH permission
-12-25 08:37:40.788   482  2584 D CoreBackPreview: Window{6ccf013 u0 id.tgep.xterra/id.tgep.xterra.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@85bfc49, mPriority=0}
-12-25 08:37:41.259   482   522 W ziparchive: Unable to open '/data/app/~~YnLRuBvTqNARaO8SjcnuJQ==/id.tgep.xterra-pFG9yGpU5V7XODem91Hmcg==/base.dm': No such file or directory
-12-25 08:37:41.260   482   522 I ActivityTaskManager: Displayed id.tgep.xterra/.MainActivity: +2s12ms
-12-25 08:37:41.286   482  1078 W InputManager-JNI: Input channel object '28b5dcd Splash Screen id.tgep.xterra (client)' was disposed without first being removed with the input manager!
-12-25 08:37:41.297   482   867 D CoreBackPreview: Window{28b5dcd u0 Splash Screen id.tgep.xterra EXITING}: Setting back callback null
-12-25 08:37:41.297   482  1744 D CoreBackPreview: Window{a965062 u0 com.android.chrome/org.chromium.chrome.browser.firstrun.FirstRunActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@6a8831, mPriority=-1}
-12-25 08:37:41.320  1517  1517 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=id.tgep.xterra fieldId=-1 fieldName=null extras=null}, false)
-12-25 08:37:46.353  6987  7176 D ProfileInstaller: Installing profile for id.tgep.xterra
-12-25 08:37:47.573   482  2548 I ActivityManager: Force stopping id.tgep.xterra appid=10174 user=0: clear data
-12-25 08:37:47.577   482  2548 I ActivityManager: Killing 6987:id.tgep.xterra/u0a174 (adj 0): stop id.tgep.xterra due to clear data
-12-25 08:37:47.579   482  2548 I ActivityManager: Killing 7024:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a174i6 (adj 0): isolated not needed
-12-25 08:37:47.580   482  2548 W ActivityTaskManager: Force removing ActivityRecord{84649a3 u0 id.tgep.xterra/.MainActivity} t13 f}}: app died, no saved state
-12-25 08:37:47.612   482  2548 W InputManager-JNI: Input channel object '6ccf013 id.tgep.xterra/id.tgep.xterra.MainActivity (client)' was disposed without first being removed with the input manager!
-12-25 08:37:47.631   482   716 D ConnectivityService: releasing NetworkRequest [ REQUEST id=153, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ] (release request)
-12-25 08:37:47.710   482  1078 V ActivityManager: Got obituary of 6987:id.tgep.xterra
-12-25 08:37:47.712   482   533 I ActivityManager: Force stopping id.tgep.xterra appid=10174 user=-1: clearApplicationUserData
-12-25 08:37:47.732   482   767 D CoreBackPreview: Window{a965062 u0 com.android.chrome/org.chromium.chrome.browser.firstrun.FirstRunActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@1708e07, mPriority=0}
-12-25 08:37:48.356  1006  1006 D CarrierSvcBindHelper: onHandleForceStop: [id.tgep.xterra]
-12-25 08:37:48.571  1345  4730 I Icing   : doRemovePackageData id.tgep.xterra
-12-25 08:37:48.606  4605  4605 D PersistedStoragePackageUninstalledReceiver: Received android.intent.action.PACKAGE_DATA_CLEARED for id.tgep.xterra for u0
-12-25 08:37:48.749  1672  2385 D MediaProvider: Deleted 0 Android/media items belonging to id.tgep.xterra on /data/user/0/com.google.android.providers.media.module/databases/external.db
-12-25 08:37:48.790  1672  2385 D MediaProvider: Orphaned 1 items belonging to id.tgep.xterra on /data/user/0/com.google.android.providers.media.module/databases/external.db
-12-25 08:37:48.803  1672  2385 D MediaGrants: Removed 0 media_grants for id.tgep.xterra. Reason: Package orphaned
-12-25 08:37:50.208  4332  4332 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
-12-25 08:37:50.944  7278  7278 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
-12-25 08:37:51.298  7307  7307 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
-12-25 08:37:51.472  7326  7326 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
-12-25 08:37:51.586  7350  7350 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
-12-25 08:37:51.666  7371  7371 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
-12-25 08:37:51.721  7389  7389 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
-12-25 08:37:51.801  7406  7406 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
-12-25 08:37:51.877  7423  7423 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
-12-25 08:37:51.923  7440  7440 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
-12-25 08:37:52.062  7458  7458 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
-12-25 08:37:52.147  7479  7479 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
-12-25 08:37:52.221  7496  7496 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
-12-25 08:37:52.292  7513  7513 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
-12-25 08:37:52.508  7535  7535 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
-12-25 08:37:52.694  7553  7553 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
-12-25 08:37:52.817  7570  7570 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
-12-25 08:37:54.066  7588  7588 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
-12-25 08:37:54.217  7606  7606 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
-12-25 08:37:56.521   482   867 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=id.tgep.xterra/.MainActivity} from uid 0
-12-25 08:37:56.730   482   534 I ActivityManager: Start proc 7671:id.tgep.xterra/u0a174 for next-top-activity {id.tgep.xterra/id.tgep.xterra.MainActivity}
-12-25 08:37:56.734  7671  7671 I id.tgep.xterra: Late-enabling -Xcheck:jni
-12-25 08:37:56.780   482  2363 D CoreBackPreview: Window{7f9668a u0 Splash Screen id.tgep.xterra}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@fb83ce2, mPriority=0}
-12-25 08:37:57.240  7671  7671 I id.tgep.xterra: Using CollectorTypeCC GC.
-12-25 08:37:57.240  7671  7671 W id.tgep.xterra: Unexpected CPU variant for x86: x86_64.
-12-25 08:37:57.240  7671  7671 W id.tgep.xterra: Known variants: atom, sandybridge, silvermont, kabylake, default
-12-25 08:37:57.515  7671  7671 W ziparchive: Unable to open '/data/app/~~YnLRuBvTqNARaO8SjcnuJQ==/id.tgep.xterra-pFG9yGpU5V7XODem91Hmcg==/base.dm': No such file or directory
-12-25 08:37:57.515  7671  7671 W ziparchive: Unable to open '/data/app/~~YnLRuBvTqNARaO8SjcnuJQ==/id.tgep.xterra-pFG9yGpU5V7XODem91Hmcg==/base.dm': No such file or directory
-12-25 08:37:57.754  7671  7671 D nativeloader: Configuring classloader-namespace for other apk /data/app/~~YnLRuBvTqNARaO8SjcnuJQ==/id.tgep.xterra-pFG9yGpU5V7XODem91Hmcg==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~YnLRuBvTqNARaO8SjcnuJQ==/id.tgep.xterra-pFG9yGpU5V7XODem91Hmcg==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/id.tgep.xterra
-12-25 08:37:57.769  7671  7671 V GraphicsEnvironment: ANGLE Developer option for 'id.tgep.xterra' set to: 'default'
-12-25 08:37:57.770  7671  7671 V GraphicsEnvironment: ANGLE GameManagerService for id.tgep.xterra: false
-12-25 08:37:57.882  7671  7671 W id.tgep.xterra: Entry not found
-12-25 08:37:57.953   482   556 I AppsFilter: interaction: PackageSetting{b0a1393 id.tgep.xterra/10174} -> PackageSetting{bf34fd0 com.google.android.as/10117} BLOCKED
-12-25 08:37:57.964  7671  7671 W id.tgep.xterra: Accessing hidden method Landroid/os/Trace;->isTagEnabled(J)Z (unsupported, reflection, allowed)
-12-25 08:37:57.964  7671  7671 W id.tgep.xterra: Accessing hidden method Landroid/os/Trace;->traceBegin(JLjava/lang/String;)V (unsupported, reflection, allowed)
-12-25 08:37:57.964  7671  7671 W id.tgep.xterra: Accessing hidden method Landroid/os/Trace;->traceEnd(J)V (unsupported, reflection, allowed)
-12-25 08:37:57.964  7671  7671 W id.tgep.xterra: Accessing hidden method Landroid/os/Trace;->asyncTraceBegin(JLjava/lang/String;I)V (unsupported, reflection, allowed)
-12-25 08:37:57.964  7671  7671 W id.tgep.xterra: Accessing hidden method Landroid/os/Trace;->asyncTraceEnd(JLjava/lang/String;I)V (unsupported, reflection, allowed)
-12-25 08:37:57.973  7671  7671 I cr_WVCFactoryProvider: Loaded version=109.0.5414.123 minSdkVersion=29 isBundle=false multiprocess=true packageId=2
-12-25 08:37:58.004  7671  7671 I cr_LibraryLoader: Successfully loaded native library
-12-25 08:37:58.010  7671  7671 I cr_CachingUmaRecorder: Flushed 9 samples from 9 histograms.
-12-25 08:37:58.017  7671  7713 I cr_VariationsUtils: Failed reading seed file "/data/user/0/id.tgep.xterra/app_webview/variations_seed_new"
-12-25 08:37:58.017  7671  7713 I cr_VariationsUtils: Failed reading seed file "/data/user/0/id.tgep.xterra/app_webview/variations_seed"
-12-25 08:37:58.017  7671  7713 I cr_VariationsUtils: Requesting new seed from IVariationsSeedServer
-12-25 08:37:58.132   482   534 I ActivityManager: Start proc 7724:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i7 for  {id.tgep.xterra/org.chromium.content.app.SandboxedProcessService0:0}
-12-25 08:37:58.299  7724  7724 I cr_WebViewApkApp: Launched version=109.0.5414.123 minSdkVersion=29 isBundle=false processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
-12-25 08:37:58.300  7724  7724 I cr_ChildProcessService: Creating new ChildProcessService pid=7724
-12-25 08:37:58.399   482  2363 D ConnectivityService: requestNetwork for uid/pid:10174/7671 activeRequest: null callbackRequest: 163 [NetworkRequest [ REQUEST id=164, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
-12-25 08:37:58.402   482   709 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=164, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ]
-12-25 08:37:58.404   482   709 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=164, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ]
-12-25 08:37:58.405   482   709 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=164, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ]
-12-25 08:37:58.406   482   709 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=164, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ]
-12-25 08:37:58.462  7671  7737 W id.tgep.xterra: Accessing hidden method Landroid/media/AudioManager;->getOutputLatency(I)I (unsupported, reflection, allowed)
-12-25 08:37:58.504  7724  7762 I cr_LibraryLoader: Successfully loaded native library
-12-25 08:37:58.514  7724  7762 I cr_CachingUmaRecorder: Flushed 3 samples from 3 histograms.
-12-25 08:37:58.543  7671  7737 W cr_media: BLUETOOTH_CONNECT permission is missing.
-12-25 08:37:58.549  7671  7737 W cr_media: registerBluetoothIntentsIfNeeded: Requires BLUETOOTH permission
-12-25 08:37:58.573   482   703 D CoreBackPreview: Window{20d23da u0 id.tgep.xterra/id.tgep.xterra.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@6c4eee8, mPriority=0}
-12-25 08:37:59.189  2812  2971 I cr_VariationsUtils: Throttling seed download job
-12-25 08:37:59.193  2812  2971 I cr_VariationsUtils: Writing new seed to app's data directory
-12-25 08:37:59.219   482   522 W ziparchive: Unable to open '/data/app/~~YnLRuBvTqNARaO8SjcnuJQ==/id.tgep.xterra-pFG9yGpU5V7XODem91Hmcg==/base.dm': No such file or directory
-12-25 08:37:59.233   482   522 I ActivityTaskManager: Displayed id.tgep.xterra/.MainActivity: +2s693ms
-12-25 08:37:59.297   482  2036 W InputManager-JNI: Input channel object '7f9668a Splash Screen id.tgep.xterra (client)' was disposed without first being removed with the input manager!
-12-25 08:37:59.300   482   851 D CoreBackPreview: Window{7f9668a u0 Splash Screen id.tgep.xterra EXITING}: Setting back callback null
-12-25 08:37:59.317   482  2585 D CoreBackPreview: Window{a965062 u0 com.android.chrome/org.chromium.chrome.browser.firstrun.FirstRunActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@291c182, mPriority=-1}
-12-25 08:37:59.464  1517  1517 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=id.tgep.xterra fieldId=-1 fieldName=null extras=null}, false)
-12-25 08:38:00.679   482   556 I AppsFilter: interaction: PackageSetting{b0a1393 id.tgep.xterra/10174} -> PackageSetting{bbfc6ae com.google.android.apps.messaging/10111} BLOCKED
-12-25 08:38:01.222  1036  1036 I ContentCaptureHelper: Setting logging level to DEBUG
-12-25 08:38:02.598  7886  7886 I cr_WebViewApkApp: Launched version=109.0.5414.123 minSdkVersion=29 isBundle=false processName=com.google.android.webview
-12-25 08:38:03.112   482  2584 I AppsFilter: interaction: PackageSetting{b0a1393 id.tgep.xterra/10174} -> PackageSetting{e844d41 com.google.android.settings.intelligence/10107} BLOCKED
-12-25 08:38:03.852  2713  2713 W chromium: [WARNING:controller_impl.cc(1190)] Background download complete, client: 6, completion type: 0, file size:5398
-12-25 08:38:03.886  2713  2713 W chromium: [WARNING:controller_impl.cc(1190)] Background download complete, client: 6, completion type: 0, file size:5225
-12-25 08:38:03.909  2713  2713 W chromium: [WARNING:controller_impl.cc(1190)] Background download complete, client: 6, completion type: 0, file size:5112
-12-25 08:38:04.012  8000  8000 I cr_ZygotePreload: Loaded Zygote. version=109.0.5414.123 minSdkVersion=29 isBundle=true
-12-25 08:38:04.016  8000  8000 I cr_LibraryLoader: Using ModernLinker
-12-25 08:38:04.020  8000  8000 I cr_LibraryLoader: Loading monochrome_64 from within /data/app/~~n5u0jIwTE8euNMdOXxdWJQ==/com.android.chrome-0SgTc7hymI6NCZKrIHO_cA==/Chrome.apk
-12-25 08:38:04.021  8000  8000 I cr_ModernLinker: loadLibraryImplLocked: monochrome_64, relroMode=1
-12-25 08:38:04.095   482   534 I ActivityManager: Start proc 8012:com.android.chrome:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:1/u0ai0 for  {com.android.chrome/org.chromium.content.app.SandboxedProcessService0:1}
-12-25 08:38:04.098   482   556 I AppsFilter: interaction: PackageSetting{b0a1393 id.tgep.xterra/10174} -> PackageSetting{374bfb8 com.google.android.googlequicksearchbox/10119} BLOCKED
-12-25 08:38:04.171   482   534 I ActivityManager: Start proc 8014:com.android.chrome:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:2/u0ai1 for  {com.android.chrome/org.chromium.content.app.SandboxedProcessService0:2}
-12-25 08:38:04.214   482   534 I ActivityManager: Start proc 8035:com.android.chrome:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:3/u0ai2 for  {com.android.chrome/org.chromium.content.app.SandboxedProcessService0:3}
-12-25 08:38:04.287  7671  8059 D ProfileInstaller: Installing profile for id.tgep.xterra
-12-25 08:38:04.303  8014  8014 I cr_SplitCompatApp: Launched version=109.0.5414.123 minSdkVersion=29 isBundle=true processName=com.android.chrome:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:2 isIsolated=true
-12-25 08:38:04.304  8012  8012 I cr_SplitCompatApp: Launched version=109.0.5414.123 minSdkVersion=29 isBundle=true processName=com.android.chrome:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:1 isIsolated=true
-12-25 08:38:04.314  8012  8012 I cr_ChildProcessService: Creating new ChildProcessService pid=8012
-12-25 08:38:04.314  8014  8014 I cr_ChildProcessService: Creating new ChildProcessService pid=8014
-12-25 08:38:04.323  8012  8061 I cr_LibraryLoader: Successfully loaded native library
-12-25 08:38:04.324  8012  8061 I cr_CachingUmaRecorder: Flushed 11 samples from 11 histograms.
-12-25 08:38:04.328  8014  8062 I cr_LibraryLoader: Successfully loaded native library
-12-25 08:38:04.329  8014  8062 I cr_CachingUmaRecorder: Flushed 11 samples from 11 histograms.
-12-25 08:38:04.334  8035  8035 I cr_SplitCompatApp: Launched version=109.0.5414.123 minSdkVersion=29 isBundle=true processName=com.android.chrome:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:3 isIsolated=true
-12-25 08:38:04.373  8014  8062 I chromium: [INFO:child_process_service.cc(69)] ChildProcessService: Exiting child process.
-12-25 08:38:04.385  8035  8035 I cr_ChildProcessService: Creating new ChildProcessService pid=8035
-12-25 08:38:04.399   482  1665 W ActivityManager: Exception when unbinding service com.android.chrome/org.chromium.content.app.SandboxedProcessService0:2
-12-25 08:38:04.399   124   124 W lowmemorykiller: Failed to open /proc/8014/oom_score_adj; errno=2: process 8014 might have been killed
-12-25 08:38:04.400   482  1665 I ActivityManager: Killing 8014:com.android.chrome:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:2/u0a125i-8999 (adj 905): isolated not needed
-12-25 08:38:04.404  8035  8077 I cr_LibraryLoader: Successfully loaded native library
-12-25 08:38:04.404  8035  8077 I cr_CachingUmaRecorder: Flushed 11 samples from 11 histograms.
-12-25 08:38:04.413  8012  8061 I chromium: [INFO:child_process_service.cc(69)] ChildProcessService: Exiting child process.
-12-25 08:38:04.440   482  1593 I ActivityManager: Process com.android.chrome:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:1 (pid 8012) has died: prev LAST
-12-25 08:38:04.441   482  1593 W ActivityManager: Scheduling restart of crashed service com.android.chrome/org.chromium.content.app.SandboxedProcessService0:1 in 48678ms for connection
-12-25 08:38:04.468  8035  8077 I chromium: [INFO:child_process_service.cc(69)] ChildProcessService: Exiting child process.
-12-25 08:38:04.486   482  1593 W ActivityManager: Exception when unbinding service com.android.chrome/org.chromium.content.app.SandboxedProcessService0:3
-12-25 08:38:04.486   124   124 W lowmemorykiller: Failed to open /proc/8035/oom_score_adj; errno=2: process 8035 might have been killed
-12-25 08:38:04.487   482  1593 I ActivityManager: Killing 8035:com.android.chrome:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:3/u0a125i-8998 (adj 905): isolated not needed
-12-25 08:38:04.617   124   124 I lowmemorykiller: lmkd data connection established
-12-25 08:38:04.638   124   124 I lowmemorykiller: Using psi monitors for memory pressure detection
-12-25 08:38:04.638   124   124 I lowmemorykiller: Properties reinitilized
-12-25 08:38:04.638  8090  8090 I lowmemorykiller: lmkd updated properties successfully
-12-25 08:38:04.638   124   124 I lowmemorykiller: lmkd data connection dropped
-12-25 08:38:04.638   124   124 I lowmemorykiller: closing lmkd data connection
-12-25 08:38:04.654   124   124 I lowmemorykiller: Kill 'com.android.localtransport' (2097), uid 1000, oom_score_adj 999 to free 44868kB rss, 27732kB swap; reason: device is not responding
-12-25 08:38:04.662   124   128 E lowmemorykiller: process_mrelease 2097 failed: No such process
-12-25 08:38:07.889  8112  8112 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
-12-25 08:38:07.991  8143  8143 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
-12-25 08:38:11.828  7671  7687 I id.tgep.xterra: Background concurrent copying GC freed 62434(3536KB) AllocSpace objects, 35(2188KB) LOS objects, 49% free, 2990KB/5981KB, paused 78us,12us total 276.487ms
-12-25 08:38:13.145   482   556 I AppsFilter: interaction: PackageSetting{b0a1393 id.tgep.xterra/10174} -> PackageSetting{80652a4 com.google.android.youtube/10143} BLOCKED
-12-25 08:38:13.145   482   556 I AppsFilter: interaction: PackageSetting{b0a1393 id.tgep.xterra/10174} -> PackageSetting{f6a8fd1 com.google.android.apps.maps/10140} BLOCKED
-12-25 08:38:17.085  8359  8405 I cr_CronetLibraryLoader: Cronet version: 113.0.5672.51, arch: x86_64
-12-25 08:38:17.652   482   867 I ActivityManager: Force stopping id.tgep.xterra appid=10174 user=0: from pid 8651
-12-25 08:38:17.655   482   867 I ActivityManager: Killing 7671:id.tgep.xterra/u0a174 (adj 0): stop id.tgep.xterra due to from pid 8651
-12-25 08:38:17.673   482   867 I ActivityManager: Killing 7724:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a174i7 (adj 0): isolated not needed
-12-25 08:38:17.673   482   867 W ActivityTaskManager: Force removing ActivityRecord{eecef3d u0 id.tgep.xterra/.MainActivity} t14 f}}: app died, no saved state
-12-25 08:38:17.695   482   716 D ConnectivityService: releasing NetworkRequest [ REQUEST id=164, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ] (release request)
-12-25 08:38:17.737   482   867 W WindowManager: Exception thrown during dispatchAppVisibility Window{20d23da u0 id.tgep.xterra/id.tgep.xterra.MainActivity}
-12-25 08:38:17.747   482   867 W InputManager-JNI: Input channel object '20d23da id.tgep.xterra/id.tgep.xterra.MainActivity (client)' was disposed without first being removed with the input manager!
-12-25 08:38:17.801  1006  1006 D CarrierSvcBindHelper: onHandleForceStop: [id.tgep.xterra]
-12-25 08:38:17.813   482  2585 V ActivityManager: Got obituary of 7671:id.tgep.xterra
-12-25 08:38:17.822   482  2339 D CoreBackPreview: Window{a965062 u0 com.android.chrome/org.chromium.chrome.browser.firstrun.FirstRunActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@21f08a4, mPriority=0}
-12-25 08:38:19.061  2713  2713 E cr_BTSPrefs: No data found for task id: 53
-12-25 08:38:19.061  2713  2713 E cr_BkgrdTaskScheduler: Task cannot be canceled because no data was found instorage or data was invalid
-12-25 08:38:20.530  6572  6572 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
-12-25 08:38:22.907   482  1078 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=id.tgep.xterra/.MainActivity} from uid 0
-12-25 08:38:22.968   482   534 I ActivityManager: Start proc 8754:id.tgep.xterra/u0a174 for next-top-activity {id.tgep.xterra/id.tgep.xterra.MainActivity}
-12-25 08:38:22.981  8754  8754 I id.tgep.xterra: Late-enabling -Xcheck:jni
-12-25 08:38:22.990   482   832 D CoreBackPreview: Window{c28b0a2 u0 Splash Screen id.tgep.xterra}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@551fcf0, mPriority=0}
-12-25 08:38:23.559  8754  8754 I id.tgep.xterra: Using CollectorTypeCC GC.
-12-25 08:38:23.591  8754  8754 W id.tgep.xterra: Unexpected CPU variant for x86: x86_64.
-12-25 08:38:23.591  8754  8754 W id.tgep.xterra: Known variants: atom, sandybridge, silvermont, kabylake, default
-12-25 08:38:23.784  8754  8754 W ziparchive: Unable to open '/data/app/~~YnLRuBvTqNARaO8SjcnuJQ==/id.tgep.xterra-pFG9yGpU5V7XODem91Hmcg==/base.dm': No such file or directory
-12-25 08:38:23.784  8754  8754 W ziparchive: Unable to open '/data/app/~~YnLRuBvTqNARaO8SjcnuJQ==/id.tgep.xterra-pFG9yGpU5V7XODem91Hmcg==/base.dm': No such file or directory
-12-25 08:38:23.917  8754  8754 D nativeloader: Configuring classloader-namespace for other apk /data/app/~~YnLRuBvTqNARaO8SjcnuJQ==/id.tgep.xterra-pFG9yGpU5V7XODem91Hmcg==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~YnLRuBvTqNARaO8SjcnuJQ==/id.tgep.xterra-pFG9yGpU5V7XODem91Hmcg==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/id.tgep.xterra
-12-25 08:38:23.935  8754  8754 V GraphicsEnvironment: ANGLE Developer option for 'id.tgep.xterra' set to: 'default'
-12-25 08:38:23.935  8754  8754 V GraphicsEnvironment: ANGLE GameManagerService for id.tgep.xterra: false
-12-25 08:38:24.061  8754  8754 W id.tgep.xterra: Entry not found
-12-25 08:38:24.118  8754  8754 W id.tgep.xterra: Accessing hidden method Landroid/os/Trace;->isTagEnabled(J)Z (unsupported, reflection, allowed)
-12-25 08:38:24.118  8754  8754 W id.tgep.xterra: Accessing hidden method Landroid/os/Trace;->traceBegin(JLjava/lang/String;)V (unsupported, reflection, allowed)
-12-25 08:38:24.118  8754  8754 W id.tgep.xterra: Accessing hidden method Landroid/os/Trace;->traceEnd(J)V (unsupported, reflection, allowed)
-12-25 08:38:24.118  8754  8754 W id.tgep.xterra: Accessing hidden method Landroid/os/Trace;->asyncTraceBegin(JLjava/lang/String;I)V (unsupported, reflection, allowed)
-12-25 08:38:24.118  8754  8754 W id.tgep.xterra: Accessing hidden method Landroid/os/Trace;->asyncTraceEnd(JLjava/lang/String;I)V (unsupported, reflection, allowed)
-12-25 08:38:24.124  8754  8754 I cr_WVCFactoryProvider: Loaded version=109.0.5414.123 minSdkVersion=29 isBundle=false multiprocess=true packageId=2
-12-25 08:38:24.157  8754  8754 I cr_LibraryLoader: Successfully loaded native library
-12-25 08:38:24.158  8754  8754 I cr_CachingUmaRecorder: Flushed 9 samples from 9 histograms.
-12-25 08:38:24.164  8754  8754 I cr_VariationsUtils: Loaded seed with age 243s
-12-25 08:38:24.200   482   534 I ActivityManager: Start proc 8789:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i8 for  {id.tgep.xterra/org.chromium.content.app.SandboxedProcessService0:0}
-12-25 08:38:24.258  8789  8789 I cr_WebViewApkApp: Launched version=109.0.5414.123 minSdkVersion=29 isBundle=false processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
-12-25 08:38:24.260  8789  8789 I cr_ChildProcessService: Creating new ChildProcessService pid=8789
-12-25 08:38:24.370  8754  8808 W chromium: [WARNING:dns_config_service_android.cc(115)] Failed to read DnsConfig.
-12-25 08:38:24.411  8754  8808 E chromium: [ERROR:simple_file_enumerator.cc(21)] opendir /data/user/0/id.tgep.xterra/cache/WebView/Default/HTTP Cache/Code Cache/js: No such file or directory (2)
-12-25 08:38:24.411  8754  8808 E chromium: [ERROR:simple_index_file.cc(614)] Could not reconstruct index from disk
-12-25 08:38:24.462   482  2585 D ConnectivityService: requestNetwork for uid/pid:10174/8754 activeRequest: null callbackRequest: 183 [NetworkRequest [ REQUEST id=184, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
-12-25 08:38:24.462   482   709 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=184, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ]
-12-25 08:38:24.462   482   709 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=184, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ]
-12-25 08:38:24.462   482   709 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=184, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ]
-12-25 08:38:24.462   482   709 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=184, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ]
-12-25 08:38:24.496  8754  8818 W id.tgep.xterra: Accessing hidden method Landroid/media/AudioManager;->getOutputLatency(I)I (unsupported, reflection, allowed)
-12-25 08:38:24.500  8789  8804 I cr_LibraryLoader: Successfully loaded native library
-12-25 08:38:24.500  8789  8804 I cr_CachingUmaRecorder: Flushed 3 samples from 3 histograms.
-12-25 08:38:24.502  8754  8818 W cr_media: BLUETOOTH_CONNECT permission is missing.
-12-25 08:38:24.502  8754  8818 W cr_media: registerBluetoothIntentsIfNeeded: Requires BLUETOOTH permission
-12-25 08:38:24.585   482  2585 D CoreBackPreview: Window{130a50f u0 id.tgep.xterra/id.tgep.xterra.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@598cfa5, mPriority=0}
-12-25 08:38:25.101   482   522 W ziparchive: Unable to open '/data/app/~~YnLRuBvTqNARaO8SjcnuJQ==/id.tgep.xterra-pFG9yGpU5V7XODem91Hmcg==/base.dm': No such file or directory
-12-25 08:38:25.149   482  2585 D CoreBackPreview: Window{a965062 u0 com.android.chrome/org.chromium.chrome.browser.firstrun.FirstRunActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@8209239, mPriority=-1}
-12-25 08:38:25.194   482   832 W InputManager-JNI: Input channel object 'c28b0a2 Splash Screen id.tgep.xterra (client)' was disposed without first being removed with the input manager!
-12-25 08:38:25.220  1517  1517 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=id.tgep.xterra fieldId=-1 fieldName=null extras=null}, false)
-12-25 08:38:25.334   482   522 I ActivityTaskManager: Displayed id.tgep.xterra/.MainActivity: +2s113ms
-12-25 08:38:26.743  2713  6399 I cr_media: Create MediaDrmBridge with level L3 and origin 70CCFAB2E069D15F02890380A23D7B85
-12-25 08:38:26.904  2713  2713 E cr_media: EventListener: No session for event 1.
-12-25 08:38:27.037  2713  6399 I cr_media: Provisioning origin ID 70CCFAB2E069D15F02890380A23D7B85
-12-25 08:38:27.051  2713  6399 I cr_media: Create MediaDrmBridge with level L1 and origin 70CCFAB2E069D15F02890380A23D7B85
-12-25 08:38:27.068  2713  6399 E cr_media: Security level L1 not supported!
-12-25 08:38:27.069  2713  6399 W chromium: [WARNING:media_drm_origin_id_manager.cc(250)] Failed to provision origin ID
-12-25 08:38:27.824   482  2076 I ActivityManager: Force stopping id.tgep.xterra appid=10174 user=0: from pid 8923
-12-25 08:38:27.828   482  2076 I ActivityManager: Killing 8754:id.tgep.xterra/u0a174 (adj 0): stop id.tgep.xterra due to from pid 8923
-12-25 08:38:27.830   482  2076 I ActivityManager: Killing 8789:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a174i8 (adj 0): isolated not needed
-12-25 08:38:27.840   482  2076 W ActivityTaskManager: Force removing ActivityRecord{32abe31 u0 id.tgep.xterra/.MainActivity} t15 f}}: app died, no saved state
-12-25 08:38:27.849   482   716 D ConnectivityService: releasing NetworkRequest [ REQUEST id=184, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ] (release request)
-12-25 08:38:27.877   482  2076 W WindowManager: Exception thrown during dispatchAppVisibility Window{130a50f u0 id.tgep.xterra/id.tgep.xterra.MainActivity}
-12-25 08:38:27.879   482  2076 W InputManager-JNI: Input channel object '130a50f id.tgep.xterra/id.tgep.xterra.MainActivity (client)' was disposed without first being removed with the input manager!
-12-25 08:38:27.940  1006  1006 D CarrierSvcBindHelper: onHandleForceStop: [id.tgep.xterra]
-12-25 08:38:27.941   482  1593 V ActivityManager: Got obituary of 8754:id.tgep.xterra
-12-25 08:38:27.960   482  1593 D CoreBackPreview: Window{a965062 u0 com.android.chrome/org.chromium.chrome.browser.firstrun.FirstRunActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@9d71af1, mPriority=0}
-12-25 08:38:28.119   482   520 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=id.tgep.xterra/.MainActivity} from uid 0
-12-25 08:38:28.162   482   534 I ActivityManager: Start proc 8937:id.tgep.xterra/u0a174 for next-top-activity {id.tgep.xterra/id.tgep.xterra.MainActivity}
-12-25 08:38:28.191  8937  8937 I id.tgep.xterra: Late-enabling -Xcheck:jni
-12-25 08:38:28.241   482   520 D CoreBackPreview: Window{ad50e0d u0 Splash Screen id.tgep.xterra}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@decabd3, mPriority=0}
-12-25 08:38:28.655  8937  8937 I id.tgep.xterra: Using CollectorTypeCC GC.
-12-25 08:38:28.656  8937  8937 W id.tgep.xterra: Unexpected CPU variant for x86: x86_64.
-12-25 08:38:28.656  8937  8937 W id.tgep.xterra: Known variants: atom, sandybridge, silvermont, kabylake, default
-12-25 08:38:28.758  8937  8937 W ziparchive: Unable to open '/data/app/~~YnLRuBvTqNARaO8SjcnuJQ==/id.tgep.xterra-pFG9yGpU5V7XODem91Hmcg==/base.dm': No such file or directory
-12-25 08:38:28.759  8937  8937 W ziparchive: Unable to open '/data/app/~~YnLRuBvTqNARaO8SjcnuJQ==/id.tgep.xterra-pFG9yGpU5V7XODem91Hmcg==/base.dm': No such file or directory
-12-25 08:38:29.083  8937  8937 D nativeloader: Configuring classloader-namespace for other apk /data/app/~~YnLRuBvTqNARaO8SjcnuJQ==/id.tgep.xterra-pFG9yGpU5V7XODem91Hmcg==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~YnLRuBvTqNARaO8SjcnuJQ==/id.tgep.xterra-pFG9yGpU5V7XODem91Hmcg==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/id.tgep.xterra
-12-25 08:38:29.198  8937  8937 V GraphicsEnvironment: ANGLE Developer option for 'id.tgep.xterra' set to: 'default'
-12-25 08:38:29.198  8937  8937 V GraphicsEnvironment: ANGLE GameManagerService for id.tgep.xterra: false
-12-25 08:38:29.265  8937  8937 W id.tgep.xterra: Entry not found
-12-25 08:38:29.358  8937  8937 W id.tgep.xterra: Accessing hidden method Landroid/os/Trace;->isTagEnabled(J)Z (unsupported, reflection, allowed)
-12-25 08:38:29.362  8937  8937 W id.tgep.xterra: Accessing hidden method Landroid/os/Trace;->traceBegin(JLjava/lang/String;)V (unsupported, reflection, allowed)
-12-25 08:38:29.362  8937  8937 W id.tgep.xterra: Accessing hidden method Landroid/os/Trace;->traceEnd(J)V (unsupported, reflection, allowed)
-12-25 08:38:29.362  8937  8937 W id.tgep.xterra: Accessing hidden method Landroid/os/Trace;->asyncTraceBegin(JLjava/lang/String;I)V (unsupported, reflection, allowed)
-12-25 08:38:29.363  8937  8937 W id.tgep.xterra: Accessing hidden method Landroid/os/Trace;->asyncTraceEnd(JLjava/lang/String;I)V (unsupported, reflection, allowed)
-12-25 08:38:29.368  8937  8937 I cr_WVCFactoryProvider: Loaded version=109.0.5414.123 minSdkVersion=29 isBundle=false multiprocess=true packageId=2
-12-25 08:38:29.373  8937  8965 I cr_VariationsUtils: Failed reading seed file "/data/user/0/id.tgep.xterra/app_webview/variations_seed_new"
-12-25 08:38:29.375  8937  8937 I cr_LibraryLoader: Successfully loaded native library
-12-25 08:38:29.375  8937  8937 I cr_CachingUmaRecorder: Flushed 9 samples from 9 histograms.
-12-25 08:38:29.378  8937  8937 I cr_VariationsUtils: Loaded seed with age 248s
-12-25 08:38:29.406   482   534 I ActivityManager: Start proc 8970:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i9 for  {id.tgep.xterra/org.chromium.content.app.SandboxedProcessService0:0}
-12-25 08:38:29.428  8937  8984 W chromium: [WARNING:dns_config_service_android.cc(115)] Failed to read DnsConfig.
-12-25 08:38:29.436  8970  8970 I cr_WebViewApkApp: Launched version=109.0.5414.123 minSdkVersion=29 isBundle=false processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
-12-25 08:38:29.436  8970  8970 I cr_ChildProcessService: Creating new ChildProcessService pid=8970
-12-25 08:38:29.475   482  2076 D ConnectivityService: requestNetwork for uid/pid:10174/8937 activeRequest: null callbackRequest: 189 [NetworkRequest [ REQUEST id=190, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
-12-25 08:38:29.476   482   709 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=190, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ]
-12-25 08:38:29.476   482   709 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=190, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ]
-12-25 08:38:29.476   482   709 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=190, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ]
-12-25 08:38:29.476   482   709 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=190, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ]
-12-25 08:38:29.507  8937  8990 W id.tgep.xterra: Accessing hidden method Landroid/media/AudioManager;->getOutputLatency(I)I (unsupported, reflection, allowed)
-12-25 08:38:29.509  8970  8999 I cr_LibraryLoader: Successfully loaded native library
-12-25 08:38:29.509  8970  8999 I cr_CachingUmaRecorder: Flushed 3 samples from 3 histograms.
-12-25 08:38:29.517  8937  8990 W cr_media: BLUETOOTH_CONNECT permission is missing.
-12-25 08:38:29.518  8937  8990 W cr_media: registerBluetoothIntentsIfNeeded: Requires BLUETOOTH permission
-12-25 08:38:29.547   482   851 D CoreBackPreview: Window{46adc90 u0 id.tgep.xterra/id.tgep.xterra.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@f7f2d8e, mPriority=0}
-12-25 08:38:29.960   482   522 W ziparchive: Unable to open '/data/app/~~YnLRuBvTqNARaO8SjcnuJQ==/id.tgep.xterra-pFG9yGpU5V7XODem91Hmcg==/base.dm': No such file or directory
-12-25 08:38:29.969   482   522 I ActivityTaskManager: Displayed id.tgep.xterra/.MainActivity: +1s840ms
-12-25 08:38:30.067  1517  1517 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=id.tgep.xterra fieldId=-1 fieldName=null extras=null}, false)
-12-25 08:38:30.137   482  2076 D CoreBackPreview: Window{ad50e0d u0 Splash Screen id.tgep.xterra}: Setting back callback null
-12-25 08:38:30.143   482  1078 W InputManager-JNI: Input channel object 'ad50e0d Splash Screen id.tgep.xterra (client)' was disposed without first being removed with the input manager!
-12-25 08:38:30.150   482  1670 D CoreBackPreview: Window{a965062 u0 com.android.chrome/org.chromium.chrome.browser.firstrun.FirstRunActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@aef8b9e, mPriority=-1}
+12-25 08:45:11.146   484  2078 I ActivityTaskManager: START u0 {cmp=com.android.chrome/org.chromium.chrome.browser.firstrun.FirstRunActivity (has extras)} from uid 10126
+12-25 08:45:11.227  2730  6453 W cr_PartnerCustomize: Partner homepage must be HTTP(S) or NewTabPage. Got invalid URL ""
+12-25 08:45:11.227  2730  6454 W cr_PartnerCustomize: Partner homepage must be HTTP(S) or NewTabPage. Got invalid URL ""
+12-25 08:45:11.235  2730  2730 I cr_SplitCompatClassLoader: Splits: null
+12-25 08:45:11.257   484   872 D CoreBackPreview: Window{e4c3c99 u0 com.android.chrome/org.chromium.chrome.browser.firstrun.FirstRunActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@4cfe5d1, mPriority=-1}
+12-25 08:45:11.257   484   872 D CoreBackPreview: Window{e4c3c99 u0 com.android.chrome/org.chromium.chrome.browser.firstrun.FirstRunActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@530b836, mPriority=0}
+12-25 08:45:11.273  2730  2730 I cr_StartSurfaceConfig: Recorded Startup.Android.FirstDrawCompletedTime.NoInstant = 54 ms
+12-25 08:45:11.310  2730  6453 W cr_VariationsSeedFetch: UnknownHostException unknown host when fetching variations seed.
+12-25 08:45:11.643   484   504 I ActivityTaskManager: Displayed com.android.chrome/org.chromium.chrome.browser.firstrun.FirstRunActivity: +479ms
+12-25 08:45:12.026  6476  6476 I cr_ZygotePreload: Loaded Zygote. version=109.0.5414.123 minSdkVersion=29 isBundle=true
+12-25 08:45:12.028  6476  6476 I cr_LibraryLoader: Using ModernLinker
+12-25 08:45:12.031  6476  6476 I cr_LibraryLoader: Loading monochrome_64 from within /data/app/~~q06b4-OvnNE6SyMo2ZrFDA==/com.android.chrome-KBply1NI0pR5fIERvsoxtA==/Chrome.apk
+12-25 08:45:12.031  6476  6476 I cr_ModernLinker: loadLibraryImplLocked: monochrome_64, relroMode=1
+12-25 08:45:12.118   484   516 I ActivityManager: Start proc 6486:com.android.chrome:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0ai0 for  {com.android.chrome/org.chromium.content.app.SandboxedProcessService0:0}
+12-25 08:45:12.334  6486  6486 I cr_SplitCompatApp: Launched version=109.0.5414.123 minSdkVersion=29 isBundle=true processName=com.android.chrome:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 isIsolated=true
+12-25 08:45:12.339  6486  6486 I cr_ChildProcessService: Creating new ChildProcessService pid=6486
+12-25 08:45:12.374  2730  6504 W chromium: [WARNING:dns_config_service_android.cc(115)] Failed to read DnsConfig.
+12-25 08:45:12.405   484   516 I ActivityManager: Start proc 6515:com.android.chrome:privileged_process0/u0a126 for service {com.android.chrome/org.chromium.content.app.PrivilegedProcessService0}
+12-25 08:45:12.478  6515  6515 I cr_SplitCompatApp: Launched version=109.0.5414.123 minSdkVersion=29 isBundle=true processName=com.android.chrome:privileged_process0 isIsolated=false
+12-25 08:45:12.483  6515  6515 I cr_ChildProcessService: Creating new ChildProcessService pid=6515
+12-25 08:45:12.498  6515  6528 I cr_LibraryLoader: Using ModernLinker
+12-25 08:45:12.514  2730  2730 I cr_SmsProviderGms: construction successfull LT2@6956157, IT2@18d2444
+12-25 08:45:12.516  6515  6531 E cr_ChromiumAndroidLinker: ReserveAddressWithHint: Address range starting at 0x711b3c1fb000 was not free to use
+12-25 08:45:12.517  6515  6531 I cr_LibraryLoader: Loading monochrome_64 from within /data/app/~~q06b4-OvnNE6SyMo2ZrFDA==/com.android.chrome-KBply1NI0pR5fIERvsoxtA==/Chrome.apk
+12-25 08:45:12.518  6515  6531 I cr_ModernLinker: loadLibraryImplLocked: monochrome_64, relroMode=2
+12-25 08:45:12.550  6515  6531 E cr_ChromiumAndroidLinker: RelroIsIdentical: Incoming RELRO size does not match RELRO of the loaded library
+12-25 08:45:12.550  6515  6531 E cr_ChromiumAndroidLinker: CompareRelroAndReplaceItBy: RELRO is not identical
+12-25 08:45:12.552  6515  6531 I cr_LibraryLoader: Successfully loaded native library
+12-25 08:45:12.553  6515  6531 I cr_CachingUmaRecorder: Flushed 12 samples from 12 histograms.
+12-25 08:45:12.610  2730  6511 W cr_KnoxSettingsProvider: Permission to read device policy denied.
+12-25 08:45:12.698  2730  2730 W cr_SplitCompatClassLoader: No class android.widget.View amongst og@0
+12-25 08:45:12.699  2730  2730 W cr_SplitCompatClassLoader: No class android.webkit.View amongst og@0
+12-25 08:45:12.699  2730  2730 W cr_SplitCompatClassLoader: No class android.app.View amongst og@0
+12-25 08:45:13.783   484   514 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.android.chrome/org.chromium.chrome.browser.quickactionsearchwidget.QuickActionSearchWidgetProvider$QuickActionSearchWidgetProviderSearch} won't be persisted.
+12-25 08:45:13.784   484   514 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.android.chrome/org.chromium.chrome.browser.quickactionsearchwidget.QuickActionSearchWidgetProvider$QuickActionSearchWidgetProviderDino} won't be persisted.
+12-25 08:45:13.784   484   514 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.android.chrome/org.chromium.chrome.browser.searchwidget.SearchWidgetProvider} won't be persisted.
+12-25 08:45:14.667  2730  2730 E cr_BTSPrefs: No data found for task id: 53
+12-25 08:45:14.667  2730  2730 E cr_BkgrdTaskScheduler: Task cannot be canceled because no data was found instorage or data was invalid
+12-25 08:45:14.883   484   810 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=id.tgep.xterra/.MainActivity} from uid 0
+12-25 08:45:15.219   484  1728 D CoreBackPreview: Window{e4c3c99 u0 com.android.chrome/org.chromium.chrome.browser.firstrun.FirstRunActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@9df012e, mPriority=-1}
+12-25 08:45:15.224   484   504 W ziparchive: Unable to open '/data/app/~~Ou092TfdOycyOP50BaNmwg==/id.tgep.xterra-l7oxAskI6zrJxh6F4W891w==/base.dm': No such file or directory
+12-25 08:45:15.653  1487  1487 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=id.tgep.xterra fieldId=-1 fieldName=null extras=null}, false)
+12-25 08:45:16.974  2730  6468 W cr_ChildProcessConn: onServiceDisconnected (crash or killed by oom): pid=0 bindings:WV  
+12-25 08:45:16.976   484   501 I ActivityManager: Process com.android.chrome:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 (pid 6486) has died: prev LAST
+12-25 08:45:16.976   484   501 W ActivityManager: Scheduling restart of crashed service com.android.chrome/org.chromium.content.app.SandboxedProcessService0:0 in 1000ms for connection
+12-25 08:45:16.984   484  2078 I ActivityManager: Process com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 (pid 5360) has died: fg  BTOP
+12-25 08:45:16.985   484  2078 W ActivityManager: Scheduling restart of crashed service id.tgep.xterra/org.chromium.content.app.SandboxedProcessService0:0 in 1000ms for connection
+12-25 08:45:16.985  5304  5355 W cr_ChildProcessConn: onServiceDisconnected (crash or killed by oom): pid=5360 bindings:W  S
+12-25 08:45:17.019  5304  5304 E chromium: [ERROR:aw_browser_terminator.cc(156)] Renderer process (5360) crash detected (code -1).
+12-25 08:45:17.153   484   516 I ActivityManager: Start proc 6619:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:1/u0i5 for  {id.tgep.xterra/org.chromium.content.app.SandboxedProcessService0:1}
+12-25 08:45:17.318  6619  6619 I cr_WebViewApkApp: Launched version=109.0.5414.123 minSdkVersion=29 isBundle=false processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:1
+12-25 08:45:17.319  6619  6619 I cr_ChildProcessService: Creating new ChildProcessService pid=6619
+12-25 08:45:17.356  6619  6634 I cr_LibraryLoader: Successfully loaded native library
+12-25 08:45:17.357  6619  6634 I cr_CachingUmaRecorder: Flushed 3 samples from 3 histograms.
+12-25 08:45:21.751   484   538 I AppsFilter: interaction: PackageSetting{ea30f09 id.tgep.xterra/10174} -> PackageSetting{cd37d1f com.google.android.partnersetup/10103} BLOCKED
+12-25 08:45:22.469   484   516 I ActivityManager: Start proc 6866:com.google.android.webview:webview_apk/u0a124 for service {com.google.android.webview/org.chromium.android_webview.nonembedded.AwComponentUpdateService}
+12-25 08:45:23.048  6866  6866 I cr_WebViewApkApp: Launched version=109.0.5414.123 minSdkVersion=29 isBundle=false processName=com.google.android.webview:webview_apk
+12-25 08:45:23.175  6866  6866 I cr_LibraryLoader: Successfully loaded native library
+12-25 08:45:23.291  6866  6930 W cr_AWNetworkFetcherTask: IOException during downloadToFile.
+12-25 08:45:23.291  6866  6930 W cr_AWNetworkFetcherTask: java.io.IOException: Cleartext HTTP traffic to edgedl.me.gvt1.com not permitted
+12-25 08:45:23.291  6866  6930 W cr_AWNetworkFetcherTask: 	at com.android.okhttp.HttpHandler$CleartextURLFilter.checkURLPermitted(HttpHandler.java:127)
+12-25 08:45:23.291  6866  6930 W cr_AWNetworkFetcherTask: 	at com.android.okhttp.internal.huc.HttpURLConnectionImpl.execute(HttpURLConnectionImpl.java:462)
+12-25 08:45:23.291  6866  6930 W cr_AWNetworkFetcherTask: 	at com.android.okhttp.internal.huc.HttpURLConnectionImpl.getResponse(HttpURLConnectionImpl.java:411)
+12-25 08:45:23.291  6866  6930 W cr_AWNetworkFetcherTask: 	at com.android.okhttp.internal.huc.HttpURLConnectionImpl.getResponseCode(HttpURLConnectionImpl.java:542)
+12-25 08:45:23.291  6866  6930 W cr_AWNetworkFetcherTask: 	at org.chromium.android_webview.nonembedded.NetworkFetcherTask.download(chromium-TrichromeWebViewGoogle6432.apk-stable-541412337:48)
+12-25 08:45:23.381  6866  6930 W cr_AWNetworkFetcherTask: IOException during downloadToFile.
+12-25 08:45:23.381  6866  6930 W cr_AWNetworkFetcherTask: java.io.IOException: Cleartext HTTP traffic to edgedl.me.gvt1.com not permitted
+12-25 08:45:23.381  6866  6930 W cr_AWNetworkFetcherTask: 	at com.android.okhttp.HttpHandler$CleartextURLFilter.checkURLPermitted(HttpHandler.java:127)
+12-25 08:45:23.381  6866  6930 W cr_AWNetworkFetcherTask: 	at com.android.okhttp.internal.huc.HttpURLConnectionImpl.execute(HttpURLConnectionImpl.java:462)
+12-25 08:45:23.381  6866  6930 W cr_AWNetworkFetcherTask: 	at com.android.okhttp.internal.huc.HttpURLConnectionImpl.getResponse(HttpURLConnectionImpl.java:411)
+12-25 08:45:23.381  6866  6930 W cr_AWNetworkFetcherTask: 	at com.android.okhttp.internal.huc.HttpURLConnectionImpl.getResponseCode(HttpURLConnectionImpl.java:542)
+12-25 08:45:23.381  6866  6930 W cr_AWNetworkFetcherTask: 	at org.chromium.android_webview.nonembedded.NetworkFetcherTask.download(chromium-TrichromeWebViewGoogle6432.apk-stable-541412337:48)
+12-25 08:45:23.410  6866  6929 W cr_AWNetworkFetcherTask: IOException during downloadToFile.
+12-25 08:45:23.410  6866  6929 W cr_AWNetworkFetcherTask: java.io.IOException: Cleartext HTTP traffic to edgedl.me.gvt1.com not permitted
+12-25 08:45:23.410  6866  6929 W cr_AWNetworkFetcherTask: 	at com.android.okhttp.HttpHandler$CleartextURLFilter.checkURLPermitted(HttpHandler.java:127)
+12-25 08:45:23.410  6866  6929 W cr_AWNetworkFetcherTask: 	at com.android.okhttp.internal.huc.HttpURLConnectionImpl.execute(HttpURLConnectionImpl.java:462)
+12-25 08:45:23.410  6866  6929 W cr_AWNetworkFetcherTask: 	at com.android.okhttp.internal.huc.HttpURLConnectionImpl.getResponse(HttpURLConnectionImpl.java:411)
+12-25 08:45:23.410  6866  6929 W cr_AWNetworkFetcherTask: 	at com.android.okhttp.internal.huc.HttpURLConnectionImpl.getResponseCode(HttpURLConnectionImpl.java:542)
+12-25 08:45:23.410  6866  6929 W cr_AWNetworkFetcherTask: 	at org.chromium.android_webview.nonembedded.NetworkFetcherTask.download(chromium-TrichromeWebViewGoogle6432.apk-stable-541412337:48)
+12-25 08:45:23.410  6866  6929 W cr_AWNetworkFetcherTask: IOException during downloadToFile.
+12-25 08:45:23.410  6866  6929 W cr_AWNetworkFetcherTask: java.io.IOException: Cleartext HTTP traffic to redirector.gvt1.com not permitted
+12-25 08:45:23.410  6866  6929 W cr_AWNetworkFetcherTask: 	at com.android.okhttp.HttpHandler$CleartextURLFilter.checkURLPermitted(HttpHandler.java:127)
+12-25 08:45:23.410  6866  6929 W cr_AWNetworkFetcherTask: 	at com.android.okhttp.internal.huc.HttpURLConnectionImpl.execute(HttpURLConnectionImpl.java:462)
+12-25 08:45:23.410  6866  6929 W cr_AWNetworkFetcherTask: 	at com.android.okhttp.internal.huc.HttpURLConnectionImpl.getResponse(HttpURLConnectionImpl.java:411)
+12-25 08:45:23.410  6866  6929 W cr_AWNetworkFetcherTask: 	at com.android.okhttp.internal.huc.HttpURLConnectionImpl.getResponseCode(HttpURLConnectionImpl.java:542)
+12-25 08:45:23.410  6866  6929 W cr_AWNetworkFetcherTask: 	at org.chromium.android_webview.nonembedded.NetworkFetcherTask.download(chromium-TrichromeWebViewGoogle6432.apk-stable-541412337:48)
+12-25 08:45:24.892   484  1726 I ActivityManager: Force stopping id.tgep.xterra appid=10174 user=0: from pid 7004
+12-25 08:45:24.895   484  1726 I ActivityManager: Killing 5304:id.tgep.xterra/u0a174 (adj 0): stop id.tgep.xterra due to from pid 7004
+12-25 08:45:24.997   484  1062 I WindowManager: WIN DEATH: Window{ff9d361 u0 id.tgep.xterra/id.tgep.xterra.MainActivity}
+12-25 08:45:25.040   484  1726 W ActivityManager: Exception when unbinding service id.tgep.xterra/org.chromium.content.app.SandboxedProcessService0:1
+12-25 08:45:25.040   125   125 W lowmemorykiller: Failed to open /proc/6619/oom_score_adj; errno=2: process 6619 might have been killed
+12-25 08:45:25.044   484  1726 I ActivityManager: Killing 6619:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:1/u0a174i5 (adj 900): isolated not needed
+12-25 08:45:25.079   484  1062 W InputManager-JNI: Input channel object 'ff9d361 id.tgep.xterra/id.tgep.xterra.MainActivity (client)' was disposed without first being removed with the input manager!
+12-25 08:45:25.092   484  1548 D AutofillSession: handling death of Token{521f5ba ActivityRecord{307c6b u0 id.tgep.xterra/.MainActivity} t11}} when saving=false
+12-25 08:45:25.122   484  1726 W ActivityTaskManager: Force removing ActivityRecord{307c6b u0 id.tgep.xterra/.MainActivity} t11 f}}: app died, no saved state
+12-25 08:45:25.250   484  2445 V ActivityManager: Got obituary of 5304:id.tgep.xterra
+12-25 08:45:25.271   484  2194 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=id.tgep.xterra/.MainActivity} from uid 0
+12-25 08:45:25.275   985   985 D CarrierSvcBindHelper: onHandleForceStop: [id.tgep.xterra]
+12-25 08:45:25.312   484   563 D CoreBackPreview: Window{e4c3c99 u0 com.android.chrome/org.chromium.chrome.browser.firstrun.FirstRunActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@2912654, mPriority=0}
+12-25 08:45:25.329   484   516 I ActivityManager: Start proc 7013:id.tgep.xterra/u0a174 for next-top-activity {id.tgep.xterra/id.tgep.xterra.MainActivity}
+12-25 08:45:25.355  7013  7013 I id.tgep.xterra: Late-enabling -Xcheck:jni
+12-25 08:45:25.449  7013  7013 I id.tgep.xterra: Using CollectorTypeCC GC.
+12-25 08:45:25.450  7013  7013 W id.tgep.xterra: Unexpected CPU variant for x86: x86_64.
+12-25 08:45:25.450  7013  7013 W id.tgep.xterra: Known variants: atom, sandybridge, silvermont, kabylake, default
+12-25 08:45:25.466   484  2445 D CoreBackPreview: Window{160dad8 u0 Splash Screen id.tgep.xterra}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@4ebc916, mPriority=0}
+12-25 08:45:25.706  7013  7013 W ziparchive: Unable to open '/data/app/~~Ou092TfdOycyOP50BaNmwg==/id.tgep.xterra-l7oxAskI6zrJxh6F4W891w==/base.dm': No such file or directory
+12-25 08:45:25.706  7013  7013 W ziparchive: Unable to open '/data/app/~~Ou092TfdOycyOP50BaNmwg==/id.tgep.xterra-l7oxAskI6zrJxh6F4W891w==/base.dm': No such file or directory
+12-25 08:45:25.709   484   702 E ConnectivityService: RemoteException caught trying to send a callback msg for NetworkRequest [ LISTEN id=137, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&FOREGROUND&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ]
+12-25 08:45:25.880   484   832 D CoreBackPreview: Window{e4c3c99 u0 com.android.chrome/org.chromium.chrome.browser.firstrun.FirstRunActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@a95add, mPriority=-1}
+12-25 08:45:26.098   484   702 E ConnectivityService: RemoteException caught trying to send a callback msg for NetworkRequest [ TRACK_DEFAULT id=135, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ]
+12-25 08:45:26.098   484   702 E ConnectivityService: RemoteException caught trying to send a callback msg for NetworkRequest [ LISTEN id=137, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&FOREGROUND&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ]
+12-25 08:45:26.129   484   702 D ConnectivityService: releasing NetworkRequest [ REQUEST id=136, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ] (release request)
+12-25 08:45:26.230  7013  7013 D nativeloader: Configuring classloader-namespace for other apk /data/app/~~Ou092TfdOycyOP50BaNmwg==/id.tgep.xterra-l7oxAskI6zrJxh6F4W891w==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~Ou092TfdOycyOP50BaNmwg==/id.tgep.xterra-l7oxAskI6zrJxh6F4W891w==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/id.tgep.xterra
+12-25 08:45:26.270  7013  7013 V GraphicsEnvironment: ANGLE Developer option for 'id.tgep.xterra' set to: 'default'
+12-25 08:45:26.270  7013  7013 V GraphicsEnvironment: ANGLE GameManagerService for id.tgep.xterra: false
+12-25 08:45:26.420  7013  7013 W id.tgep.xterra: Entry not found
+12-25 08:45:26.466  7013  7013 W id.tgep.xterra: Accessing hidden method Landroid/os/Trace;->isTagEnabled(J)Z (unsupported, reflection, allowed)
+12-25 08:45:26.466  7013  7013 W id.tgep.xterra: Accessing hidden method Landroid/os/Trace;->traceBegin(JLjava/lang/String;)V (unsupported, reflection, allowed)
+12-25 08:45:26.466  7013  7013 W id.tgep.xterra: Accessing hidden method Landroid/os/Trace;->traceEnd(J)V (unsupported, reflection, allowed)
+12-25 08:45:26.466  7013  7013 W id.tgep.xterra: Accessing hidden method Landroid/os/Trace;->asyncTraceBegin(JLjava/lang/String;I)V (unsupported, reflection, allowed)
+12-25 08:45:26.466  7013  7013 W id.tgep.xterra: Accessing hidden method Landroid/os/Trace;->asyncTraceEnd(JLjava/lang/String;I)V (unsupported, reflection, allowed)
+12-25 08:45:26.482  7013  7013 I cr_WVCFactoryProvider: Loaded version=109.0.5414.123 minSdkVersion=29 isBundle=false multiprocess=true packageId=2
+12-25 08:45:26.505  7013  7013 I cr_LibraryLoader: Successfully loaded native library
+12-25 08:45:26.509  7013  7013 I cr_CachingUmaRecorder: Flushed 9 samples from 9 histograms.
+12-25 08:45:26.513  7013  7064 I cr_VariationsUtils: Failed reading seed file "/data/user/0/id.tgep.xterra/app_webview/variations_seed_new"
+12-25 08:45:26.513  7013  7064 I cr_VariationsUtils: Failed reading seed file "/data/user/0/id.tgep.xterra/app_webview/variations_seed"
+12-25 08:45:26.613   484   516 I ActivityManager: Start proc 7071:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i6 for  {id.tgep.xterra/org.chromium.content.app.SandboxedProcessService0:0}
+12-25 08:45:26.722  7013  7084 E chromium: [ERROR:simple_file_enumerator.cc(21)] opendir /data/user/0/id.tgep.xterra/cache/WebView/Default/HTTP Cache/Code Cache/js: No such file or directory (2)
+12-25 08:45:26.722  7013  7084 E chromium: [ERROR:simple_index_file.cc(614)] Could not reconstruct index from disk
+12-25 08:45:26.722  7013  7083 E chromium: [ERROR:simple_file_enumerator.cc(21)] opendir /data/user/0/id.tgep.xterra/cache/WebView/Default/HTTP Cache/Code Cache/wasm: No such file or directory (2)
+12-25 08:45:26.722  7013  7083 E chromium: [ERROR:simple_index_file.cc(614)] Could not reconstruct index from disk
+12-25 08:45:26.773   484  1723 D ConnectivityService: requestNetwork for uid/pid:10174/7013 activeRequest: null callbackRequest: 152 [NetworkRequest [ REQUEST id=153, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-25 08:45:26.774   484   695 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=153, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ]
+12-25 08:45:26.774   484   695 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=153, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ]
+12-25 08:45:26.774   484   695 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=153, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ]
+12-25 08:45:26.774   484   695 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=153, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ]
+12-25 08:45:26.789  7071  7071 I cr_WebViewApkApp: Launched version=109.0.5414.123 minSdkVersion=29 isBundle=false processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+12-25 08:45:26.790  7071  7071 I cr_ChildProcessService: Creating new ChildProcessService pid=7071
+12-25 08:45:26.835  7013  7081 W id.tgep.xterra: Accessing hidden method Landroid/media/AudioManager;->getOutputLatency(I)I (unsupported, reflection, allowed)
+12-25 08:45:26.853  7013  7081 W cr_media: BLUETOOTH_CONNECT permission is missing.
+12-25 08:45:26.857  7071  7111 I cr_LibraryLoader: Successfully loaded native library
+12-25 08:45:26.857  7071  7111 I cr_CachingUmaRecorder: Flushed 3 samples from 3 histograms.
+12-25 08:45:26.869  7013  7081 W cr_media: registerBluetoothIntentsIfNeeded: Requires BLUETOOTH permission
+12-25 08:45:26.960   484  2194 D CoreBackPreview: Window{c566ff6 u0 id.tgep.xterra/id.tgep.xterra.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@577f8cd, mPriority=0}
+12-25 08:45:27.049  1058  1348 W FontLog : No resolver, short-circuit {Noto Color Emoji Compat, wdth 100.0, wght 400, ital 0.0, bestEffort false} for id.tgep.xterra to failure [CONTEXT service_id=132 ]
+12-25 08:45:27.086  2577  7038 E DG      : 	at org.chromium.net.impl.CronetUrlRequest.onError(:com.google.android.gms.dynamite_cronetdynamite@231818047@23.18.18 (190800-0):5)
+12-25 08:45:27.514   484   504 W ziparchive: Unable to open '/data/app/~~Ou092TfdOycyOP50BaNmwg==/id.tgep.xterra-l7oxAskI6zrJxh6F4W891w==/base.dm': No such file or directory
+12-25 08:45:27.518   484   504 I ActivityTaskManager: Displayed id.tgep.xterra/.MainActivity: +2s239ms
+12-25 08:45:27.549   484  1726 W InputManager-JNI: Input channel object '160dad8 Splash Screen id.tgep.xterra (client)' was disposed without first being removed with the input manager!
+12-25 08:45:27.550   484   563 D CoreBackPreview: Window{160dad8 u0 Splash Screen id.tgep.xterra EXITING}: Setting back callback null
+12-25 08:45:27.629  1487  1487 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=id.tgep.xterra fieldId=-1 fieldName=null extras=null}, false)
+12-25 08:45:27.892  1058  6965 W CCTUploader: 	at org.chromium.net.impl.CronetUrlRequest.onNativeAdapterDestroyed(:com.google.android.gms.dynamite_cronetdynamite@231818047@23.18.18 (190800-0):4)
+12-25 08:45:27.892  1058  6965 W CCTUploader: 	at org.chromium.net.impl.CronetUrlRequest.onError(:com.google.android.gms.dynamite_cronetdynamite@231818047@23.18.18 (190800-0):5)
+12-25 08:45:28.016  2577  7038 E DG      : 	at org.chromium.net.impl.CronetUrlRequest.onError(:com.google.android.gms.dynamite_cronetdynamite@231818047@23.18.18 (190800-0):5)
+12-25 08:45:30.549  1058  5497 W HeterodyneSyncer: 	at org.chromium.net.impl.CronetUrlRequest.onError(:com.google.android.gms.dynamite_cronetdynamite@231818047@23.18.18 (190800-0):5)
+12-25 08:45:30.596  1058  5497 E HeterodyneSyncTaskChime: 	at org.chromium.net.impl.CronetUrlRequest.onError(:com.google.android.gms.dynamite_cronetdynamite@231818047@23.18.18 (190800-0):5)
+12-25 08:45:32.369  7013  7248 D ProfileInstaller: Installing profile for id.tgep.xterra
+12-25 08:45:34.229  4765  4765 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-25 08:45:34.545  7271  7271 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-25 08:45:34.723  7293  7293 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-25 08:45:34.785   484  1072 I ActivityManager: Force stopping id.tgep.xterra appid=10174 user=0: clear data
+12-25 08:45:34.796   484  1072 I ActivityManager: Killing 7013:id.tgep.xterra/u0a174 (adj 0): stop id.tgep.xterra due to clear data
+12-25 08:45:34.812  7071  7071 I cr_ChildProcessService: Destroying ChildProcessService pid=7071
+12-25 08:45:34.813   484  1072 I ActivityManager: Killing 7071:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a174i6 (adj 0): isolated not needed
+12-25 08:45:34.814   484  1072 W ActivityTaskManager: Force removing ActivityRecord{89ee1a7 u0 id.tgep.xterra/.MainActivity} t13 f}}: app died, no saved state
+12-25 08:45:34.831   484   702 D ConnectivityService: releasing NetworkRequest [ REQUEST id=153, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ] (release request)
+12-25 08:45:34.907   484  1072 W WindowManager: Exception thrown during dispatchAppVisibility Window{c566ff6 u0 id.tgep.xterra/id.tgep.xterra.MainActivity}
+12-25 08:45:34.916   484  1072 W InputManager-JNI: Input channel object 'c566ff6 id.tgep.xterra/id.tgep.xterra.MainActivity (client)' was disposed without first being removed with the input manager!
+12-25 08:45:35.028   484   837 V ActivityManager: Got obituary of 7013:id.tgep.xterra
+12-25 08:45:35.076   484   515 I ActivityManager: Force stopping id.tgep.xterra appid=10174 user=-1: clearApplicationUserData
+12-25 08:45:35.157   484  2078 D CoreBackPreview: Window{e4c3c99 u0 com.android.chrome/org.chromium.chrome.browser.firstrun.FirstRunActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@8823a18, mPriority=0}
+12-25 08:45:35.823   985   985 D CarrierSvcBindHelper: onHandleForceStop: [id.tgep.xterra]
+12-25 08:45:35.903  7322  7322 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-25 08:45:36.333  7360  7360 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-25 08:45:36.535  7384  7384 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-25 08:45:36.701  7402  7402 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-25 08:45:37.271  7419  7419 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-25 08:45:37.446  7440  7440 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-25 08:45:37.599  7462  7462 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-25 08:45:37.717  7481  7481 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-25 08:45:37.883  7498  7498 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-25 08:45:38.016  7516  7516 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-25 08:45:38.191  7533  7533 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-25 08:45:38.393  7550  7550 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-25 08:45:38.542  7571  7571 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-25 08:45:38.724  7590  7590 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-25 08:45:39.008  7608  7608 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-25 08:45:39.179  7625  7625 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-25 08:45:42.251   484   538 I AppsFilter: interaction: PackageSetting{8adae9b id.tgep.xterra/10174} -> PackageSetting{408c238 com.google.android.as/10116} BLOCKED
+12-25 08:45:42.882  1010  1010 I ContentCaptureHelper: Setting logging level to DEBUG
+12-25 08:45:44.113   125   125 I lowmemorykiller: lmkd data connection established
+12-25 08:45:44.114   484   502 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=id.tgep.xterra/.MainActivity} from uid 0
+12-25 08:45:44.148   125   125 I lowmemorykiller: Using psi monitors for memory pressure detection
+12-25 08:45:44.148   125   125 I lowmemorykiller: Properties reinitilized
+12-25 08:45:44.148  7759  7759 I lowmemorykiller: lmkd updated properties successfully
+12-25 08:45:44.148   125   125 I lowmemorykiller: lmkd data connection dropped
+12-25 08:45:44.148   125   125 I lowmemorykiller: closing lmkd data connection
+12-25 08:45:44.239   484   516 I ActivityManager: Start proc 7766:id.tgep.xterra/u0a174 for next-top-activity {id.tgep.xterra/id.tgep.xterra.MainActivity}
+12-25 08:45:44.245   125   125 I lowmemorykiller: Kill 'com.android.bluetooth' (1123), uid 1002, oom_score_adj 999 to free 46392kB rss, 28032kB swap; reason: device is not responding
+12-25 08:45:44.249   125   130 E lowmemorykiller: process_mrelease 1123 failed: No such process
+12-25 08:45:44.257  7766  7766 I id.tgep.xterra: Late-enabling -Xcheck:jni
+12-25 08:45:44.362  7766  7766 I id.tgep.xterra: Using CollectorTypeCC GC.
+12-25 08:45:44.362  7766  7766 W id.tgep.xterra: Unexpected CPU variant for x86: x86_64.
+12-25 08:45:44.362  7766  7766 W id.tgep.xterra: Known variants: atom, sandybridge, silvermont, kabylake, default
+12-25 08:45:44.379   484  1725 D CoreBackPreview: Window{289908c u0 Splash Screen id.tgep.xterra}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@cca2adb, mPriority=0}
+12-25 08:45:44.876   484   538 I AppsFilter: interaction: PackageSetting{8adae9b id.tgep.xterra/10174} -> PackageSetting{6661cc0 com.google.android.apps.messaging/10112} BLOCKED
+12-25 08:45:45.092  7766  7766 W ziparchive: Unable to open '/data/app/~~Ou092TfdOycyOP50BaNmwg==/id.tgep.xterra-l7oxAskI6zrJxh6F4W891w==/base.dm': No such file or directory
+12-25 08:45:45.092  7766  7766 W ziparchive: Unable to open '/data/app/~~Ou092TfdOycyOP50BaNmwg==/id.tgep.xterra-l7oxAskI6zrJxh6F4W891w==/base.dm': No such file or directory
+12-25 08:45:45.232  7766  7766 D nativeloader: Configuring classloader-namespace for other apk /data/app/~~Ou092TfdOycyOP50BaNmwg==/id.tgep.xterra-l7oxAskI6zrJxh6F4W891w==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~Ou092TfdOycyOP50BaNmwg==/id.tgep.xterra-l7oxAskI6zrJxh6F4W891w==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/id.tgep.xterra
+12-25 08:45:45.269  7766  7766 V GraphicsEnvironment: ANGLE Developer option for 'id.tgep.xterra' set to: 'default'
+12-25 08:45:45.271  7766  7766 V GraphicsEnvironment: ANGLE GameManagerService for id.tgep.xterra: false
+12-25 08:45:45.609  7766  7766 W id.tgep.xterra: Entry not found
+12-25 08:45:45.679  7766  7766 W id.tgep.xterra: Accessing hidden method Landroid/os/Trace;->isTagEnabled(J)Z (unsupported, reflection, allowed)
+12-25 08:45:45.679  7766  7766 W id.tgep.xterra: Accessing hidden method Landroid/os/Trace;->traceBegin(JLjava/lang/String;)V (unsupported, reflection, allowed)
+12-25 08:45:45.679  7766  7766 W id.tgep.xterra: Accessing hidden method Landroid/os/Trace;->traceEnd(J)V (unsupported, reflection, allowed)
+12-25 08:45:45.679  7766  7766 W id.tgep.xterra: Accessing hidden method Landroid/os/Trace;->asyncTraceBegin(JLjava/lang/String;I)V (unsupported, reflection, allowed)
+12-25 08:45:45.679  7766  7766 W id.tgep.xterra: Accessing hidden method Landroid/os/Trace;->asyncTraceEnd(JLjava/lang/String;I)V (unsupported, reflection, allowed)
+12-25 08:45:45.739  7766  7766 I cr_WVCFactoryProvider: Loaded version=109.0.5414.123 minSdkVersion=29 isBundle=false multiprocess=true packageId=2
+12-25 08:45:45.764  7766  7839 I cr_VariationsUtils: Failed reading seed file "/data/user/0/id.tgep.xterra/app_webview/variations_seed_new"
+12-25 08:45:45.764  7766  7839 I cr_VariationsUtils: Failed reading seed file "/data/user/0/id.tgep.xterra/app_webview/variations_seed"
+12-25 08:45:45.765  7766  7766 I cr_LibraryLoader: Successfully loaded native library
+12-25 08:45:45.765  7766  7766 I cr_CachingUmaRecorder: Flushed 9 samples from 9 histograms.
+12-25 08:45:45.804  7766  7839 I cr_VariationsUtils: Requesting new seed from IVariationsSeedServer
+12-25 08:45:45.878   484   516 I ActivityManager: Start proc 7845:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i7 for  {id.tgep.xterra/org.chromium.content.app.SandboxedProcessService0:0}
+12-25 08:45:46.015  7845  7845 I cr_WebViewApkApp: Launched version=109.0.5414.123 minSdkVersion=29 isBundle=false processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+12-25 08:45:46.015  7845  7845 I cr_ChildProcessService: Creating new ChildProcessService pid=7845
+12-25 08:45:46.283  1802  2307 E cr_CronetUrlRequestContext: Exception in upload method
+12-25 08:45:46.283  1802  2307 E cr_CronetUrlRequestContext: com.google.android.apps.gsa.shared.r.d: Error code: 262182
+12-25 08:45:46.283  1802  2307 E cr_CronetUrlRequestContext: 	at com.google.android.libraries.gsa.c.a.ar.b(PG:1)
+12-25 08:45:46.283  1802  2307 E cr_CronetUrlRequestContext: 	at com.google.android.libraries.gsa.c.a.o.read(PG:2)
+12-25 08:45:46.283  1802  2307 E cr_CronetUrlRequestContext: 	at org.chromium.net.impl.r.run(PG:5)
+12-25 08:45:46.283  1802  2307 E cr_CronetUrlRequestContext: 	at com.google.android.libraries.gsa.c.a.al.run(Unknown Source:2)
+12-25 08:45:46.283  1802  2307 E cr_CronetUrlRequestContext: 	at com.google.android.libraries.gsa.k.a.h.run(PG:2)
+12-25 08:45:46.283  1802  2307 E cr_CronetUrlRequestContext: 	at com.google.android.apps.gsa.shared.util.c.a.cf.b(PG:1)
+12-25 08:45:46.283  1802  2307 E cr_CronetUrlRequestContext: 	at com.google.android.apps.gsa.shared.util.c.a.ci.run(PG:1)
+12-25 08:45:46.283  1802  2307 E cr_CronetUrlRequestContext: 	at com.google.android.libraries.i.ae.run(PG:1)
+12-25 08:45:46.283  1802  2307 E cr_CronetUrlRequestContext: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1137)
+12-25 08:45:46.283  1802  2307 E cr_CronetUrlRequestContext: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:637)
+12-25 08:45:46.283  1802  2307 E cr_CronetUrlRequestContext: 	at com.google.android.libraries.i.k.run(PG:2)
+12-25 08:45:46.283  1802  2307 E cr_CronetUrlRequestContext: 	at com.google.android.libraries.i.p.run(PG:4)
+12-25 08:45:46.283  1802  2307 E cr_CronetUrlRequestContext: 	at java.lang.Thread.run(Thread.java:1012)
+12-25 08:45:46.426   484   564 D ConnectivityService: requestNetwork for uid/pid:10174/7766 activeRequest: null callbackRequest: 165 [NetworkRequest [ REQUEST id=166, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-25 08:45:46.429   484   695 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=166, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ]
+12-25 08:45:46.429   484   695 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=166, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ]
+12-25 08:45:46.429   484   695 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=166, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ]
+12-25 08:45:46.429   484   695 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=166, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ]
+12-25 08:45:46.549  7766  7882 W id.tgep.xterra: Accessing hidden method Landroid/media/AudioManager;->getOutputLatency(I)I (unsupported, reflection, allowed)
+12-25 08:45:46.554  7845  7866 I cr_LibraryLoader: Successfully loaded native library
+12-25 08:45:46.554  7845  7866 I cr_CachingUmaRecorder: Flushed 3 samples from 3 histograms.
+12-25 08:45:46.571  7766  7882 W cr_media: BLUETOOTH_CONNECT permission is missing.
+12-25 08:45:46.572  7766  7882 W cr_media: registerBluetoothIntentsIfNeeded: Requires BLUETOOTH permission
+12-25 08:45:46.625  7890  7890 I cr_WebViewApkApp: Launched version=109.0.5414.123 minSdkVersion=29 isBundle=false processName=com.google.android.webview
+12-25 08:45:46.743   484  1725 D CoreBackPreview: Window{bad7532 u0 id.tgep.xterra/id.tgep.xterra.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@4253c00, mPriority=0}
+12-25 08:45:47.450  2662  2929 I cr_VariationsUtils: Seed download job already scheduled
+12-25 08:45:47.472   484   504 W ziparchive: Unable to open '/data/app/~~Ou092TfdOycyOP50BaNmwg==/id.tgep.xterra-l7oxAskI6zrJxh6F4W891w==/base.dm': No such file or directory
+12-25 08:45:47.493   484  2445 D CoreBackPreview: Window{289908c u0 Splash Screen id.tgep.xterra EXITING}: Setting back callback null
+12-25 08:45:47.506   484   504 I ActivityTaskManager: Displayed id.tgep.xterra/.MainActivity: +3s358ms
+12-25 08:45:47.510   484  1725 W InputManager-JNI: Input channel object '289908c Splash Screen id.tgep.xterra (client)' was disposed without first being removed with the input manager!
+12-25 08:45:47.600   484  2445 D CoreBackPreview: Window{e4c3c99 u0 com.android.chrome/org.chromium.chrome.browser.firstrun.FirstRunActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@621b8d9, mPriority=-1}
+12-25 08:45:47.623  1487  1487 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=id.tgep.xterra fieldId=-1 fieldName=null extras=null}, false)
+12-25 08:45:47.748   484   502 I AppsFilter: interaction: PackageSetting{8adae9b id.tgep.xterra/10174} -> PackageSetting{be8e502 com.google.android.settings.intelligence/10106} BLOCKED
+12-25 08:45:50.466  2730  2730 W chromium: [WARNING:controller_impl.cc(1190)] Background download complete, client: 6, completion type: 0, file size:5398
+12-25 08:45:50.481  2730  2730 W chromium: [WARNING:controller_impl.cc(1190)] Background download complete, client: 6, completion type: 0, file size:5225
+12-25 08:45:50.567  2730  2730 W chromium: [WARNING:controller_impl.cc(1190)] Background download complete, client: 6, completion type: 0, file size:5112
+12-25 08:45:50.735  8029  8029 I cr_ZygotePreload: Loaded Zygote. version=109.0.5414.123 minSdkVersion=29 isBundle=true
+12-25 08:45:50.749  8029  8029 I cr_LibraryLoader: Using ModernLinker
+12-25 08:45:50.813  8029  8029 I cr_LibraryLoader: Loading monochrome_64 from within /data/app/~~q06b4-OvnNE6SyMo2ZrFDA==/com.android.chrome-KBply1NI0pR5fIERvsoxtA==/Chrome.apk
+12-25 08:45:50.813  8029  8029 I cr_ModernLinker: loadLibraryImplLocked: monochrome_64, relroMode=1
+12-25 08:45:50.896   484   516 I ActivityManager: Start proc 8049:com.android.chrome:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:1/u0ai0 for  {com.android.chrome/org.chromium.content.app.SandboxedProcessService0:1}
+12-25 08:45:50.902   484   516 I ActivityManager: Start proc 8050:com.android.chrome:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:2/u0ai1 for  {com.android.chrome/org.chromium.content.app.SandboxedProcessService0:2}
+12-25 08:45:50.925   484   516 I ActivityManager: Start proc 8058:com.android.chrome:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:3/u0ai2 for  {com.android.chrome/org.chromium.content.app.SandboxedProcessService0:3}
+12-25 08:45:51.128  8058  8058 I cr_SplitCompatApp: Launched version=109.0.5414.123 minSdkVersion=29 isBundle=true processName=com.android.chrome:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:3 isIsolated=true
+12-25 08:45:51.129  8050  8050 I cr_SplitCompatApp: Launched version=109.0.5414.123 minSdkVersion=29 isBundle=true processName=com.android.chrome:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:2 isIsolated=true
+12-25 08:45:51.130  8049  8049 I cr_SplitCompatApp: Launched version=109.0.5414.123 minSdkVersion=29 isBundle=true processName=com.android.chrome:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:1 isIsolated=true
+12-25 08:45:51.133  8050  8050 I cr_ChildProcessService: Creating new ChildProcessService pid=8050
+12-25 08:45:51.140  8050  8087 I cr_LibraryLoader: Successfully loaded native library
+12-25 08:45:51.140  8050  8087 I cr_CachingUmaRecorder: Flushed 11 samples from 11 histograms.
+12-25 08:45:51.147  8049  8049 I cr_ChildProcessService: Creating new ChildProcessService pid=8049
+12-25 08:45:51.148  8058  8058 I cr_ChildProcessService: Creating new ChildProcessService pid=8058
+12-25 08:45:51.163  8058  8091 I cr_LibraryLoader: Successfully loaded native library
+12-25 08:45:51.163  8058  8091 I cr_CachingUmaRecorder: Flushed 11 samples from 11 histograms.
+12-25 08:45:51.170  8049  8090 I cr_LibraryLoader: Successfully loaded native library
+12-25 08:45:51.170  8049  8090 I cr_CachingUmaRecorder: Flushed 11 samples from 11 histograms.
+12-25 08:45:51.200  8050  8087 I chromium: [INFO:child_process_service.cc(69)] ChildProcessService: Exiting child process.
+12-25 08:45:51.207   484  2078 I ActivityManager: Killing 8050:com.android.chrome:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:2/u0a126i-8999 (adj 0): isolated not needed
+12-25 08:45:51.239  8058  8091 I chromium: [INFO:child_process_service.cc(69)] ChildProcessService: Exiting child process.
+12-25 08:45:51.265   484  2078 W ActivityManager: Exception when unbinding service com.android.chrome/org.chromium.content.app.SandboxedProcessService0:3
+12-25 08:45:51.266  8049  8090 I chromium: [INFO:child_process_service.cc(69)] ChildProcessService: Exiting child process.
+12-25 08:45:51.267   125   125 W lowmemorykiller: Failed to open /proc/8058/oom_score_adj; errno=2: process 8058 might have been killed
+12-25 08:45:51.267   484  2078 I ActivityManager: Killing 8058:com.android.chrome:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:3/u0a126i-8998 (adj 905): isolated not needed
+12-25 08:45:51.277   484  2078 E ProcessStats: Executing service ServiceState{ff181c0 org.chromium.content.app.SandboxedProcessService0 pkg=com.android.chrome proc=603051f} without owner
+12-25 08:45:51.281   125   125 W lowmemorykiller: Failed to open /proc/8049/oom_score_adj; errno=2: process 8049 might have been killed
+12-25 08:45:51.281   484  2078 W ActivityManager: Exception when unbinding service com.android.chrome/org.chromium.content.app.SandboxedProcessService0:1
+12-25 08:45:51.281   484  2078 E ProcessStats: Executing service ServiceState{ff181c0 org.chromium.content.app.SandboxedProcessService0 pkg=com.android.chrome proc=603051f} without owner
+12-25 08:45:51.281   484  2078 E ProcessStats: Foregrounding service ServiceState{ff181c0 org.chromium.content.app.SandboxedProcessService0 pkg=com.android.chrome proc=603051f} without owner
+12-25 08:45:51.281   484  2078 E ProcessStats: Binding service ServiceState{ff181c0 org.chromium.content.app.SandboxedProcessService0 pkg=com.android.chrome proc=603051f} without owner
+12-25 08:45:51.281   484  2078 E ProcessStats: Starting service ServiceState{ff181c0 org.chromium.content.app.SandboxedProcessService0 pkg=com.android.chrome proc=603051f} without owner
+12-25 08:45:51.281   484  2078 E ProcessStats: Executing service ServiceState{ff181c0 org.chromium.content.app.SandboxedProcessService0 pkg=com.android.chrome proc=603051f} without owner
+12-25 08:45:51.281   484  2078 E ProcessStats: Foregrounding service ServiceState{ff181c0 org.chromium.content.app.SandboxedProcessService0 pkg=com.android.chrome proc=603051f} without owner
+12-25 08:45:51.282   125   125 W lowmemorykiller: Failed to open /proc/8049/oom_score_adj; errno=2: process 8049 might have been killed
+12-25 08:45:51.282   484  2078 I ActivityManager: Killing 8049:com.android.chrome:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:1/u0a126i-9000 (adj 905): isolated not needed
+12-25 08:45:51.605  7766  7869 W id.tgep.xterra: Long monitor contention with owner ThreadPoolForeg (7867) at org.chromium.components.embedder_support.util.WebResourceResponseInfo qb.a(X9)(chromium-TrichromeWebViewGoogle6432.apk-stable-541412337:18) waiters=1 in org.chromium.components.embedder_support.util.WebResourceResponseInfo qb.a(X9) for 371ms
+12-25 08:45:52.262  7766  7867 W id.tgep.xterra: Long monitor contention with owner ThreadPoolForeg (7894) at org.chromium.components.embedder_support.util.WebResourceResponseInfo qb.a(X9)(chromium-TrichromeWebViewGoogle6432.apk-stable-541412337:18) waiters=1 in org.chromium.components.embedder_support.util.WebResourceResponseInfo qb.a(X9) for 340ms
+12-25 08:45:52.459  7766  8119 D ProfileInstaller: Installing profile for id.tgep.xterra
+12-25 08:45:53.727  1294  7798 I Icing   : doRemovePackageData id.tgep.xterra
+12-25 08:45:53.750  5022  5022 D PersistedStoragePackageUninstalledReceiver: Received android.intent.action.PACKAGE_DATA_CLEARED for id.tgep.xterra for u0
+12-25 08:45:53.839  1654  2532 D MediaProvider: Deleted 0 Android/media items belonging to id.tgep.xterra on /data/user/0/com.google.android.providers.media.module/databases/external.db
+12-25 08:45:53.850  1654  2532 D MediaProvider: Orphaned 1 items belonging to id.tgep.xterra on /data/user/0/com.google.android.providers.media.module/databases/external.db
+12-25 08:45:53.850  1654  2532 D MediaGrants: Removed 0 media_grants for id.tgep.xterra. Reason: Package orphaned
+12-25 08:45:57.553   125   125 W lowmemorykiller: Failed to open /proc/5208/oom_score_adj; errno=2: process 5208 might have been killed
+12-25 08:45:57.555   125   125 W lowmemorykiller: Failed to open /proc/5208/oom_score_adj; errno=2: process 5208 might have been killed
+12-25 08:45:57.683   484  2118 I ActivityManager: Killing 7766:id.tgep.xterra/u0a174 (adj 0): depends on provider com.google.android.gms/.fonts.provider.FontsProvider in dying proc com.google.android.gms.persistent (adj -10000)
+12-25 08:45:57.704   484  1046 I WindowManager: WIN DEATH: Window{bad7532 u0 id.tgep.xterra/id.tgep.xterra.MainActivity}
+12-25 08:45:57.706   484   702 D ConnectivityService: releasing NetworkRequest [ REQUEST id=166, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ] (release request)
+12-25 08:45:57.712   484  1046 W InputManager-JNI: Input channel object 'bad7532 id.tgep.xterra/id.tgep.xterra.MainActivity (client)' was disposed without first being removed with the input manager!
+12-25 08:45:57.759   484  1072 W ActivityManager: Exception when unbinding service id.tgep.xterra/org.chromium.content.app.SandboxedProcessService0:0
+12-25 08:45:57.761   125   125 W lowmemorykiller: Failed to open /proc/7845/oom_score_adj; errno=2: process 7845 might have been killed
+12-25 08:45:57.769   484  1072 I ActivityManager: Killing 7845:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a174i7 (adj 900): isolated not needed
+12-25 08:45:57.772   484  1072 W ActivityTaskManager: Force removing ActivityRecord{67f6cf u0 id.tgep.xterra/.MainActivity} t14}: app died, no saved state
+12-25 08:45:57.881   484  1046 D CoreBackPreview: Window{e4c3c99 u0 com.android.chrome/org.chromium.chrome.browser.firstrun.FirstRunActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@40e59b6, mPriority=0}
+12-25 08:46:00.378   484  1726 I ActivityManager: Force stopping id.tgep.xterra appid=10174 user=0: from pid 8445
+12-25 08:46:00.388   985   985 D CarrierSvcBindHelper: onHandleForceStop: [id.tgep.xterra]
+12-25 08:46:01.224  2730  2730 E cr_BTSPrefs: No data found for task id: 53
+12-25 08:46:01.224  2730  2730 E cr_BkgrdTaskScheduler: Task cannot be canceled because no data was found instorage or data was invalid
+12-25 08:46:03.498  6664  6664 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-25 08:46:05.139   484   872 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=id.tgep.xterra/.MainActivity} from uid 0
+12-25 08:46:05.212   484   516 I ActivityManager: Start proc 8647:id.tgep.xterra/u0a174 for next-top-activity {id.tgep.xterra/id.tgep.xterra.MainActivity}
+12-25 08:46:05.232  8647  8647 I id.tgep.xterra: Late-enabling -Xcheck:jni
+12-25 08:46:05.303   484   502 D CoreBackPreview: Window{ae4759e u0 Splash Screen id.tgep.xterra}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@44d604c, mPriority=0}
+12-25 08:46:05.426  8647  8647 I id.tgep.xterra: Using CollectorTypeCC GC.
+12-25 08:46:05.429  8647  8647 W id.tgep.xterra: Unexpected CPU variant for x86: x86_64.
+12-25 08:46:05.429  8647  8647 W id.tgep.xterra: Known variants: atom, sandybridge, silvermont, kabylake, default
+12-25 08:46:05.786  8647  8647 W ziparchive: Unable to open '/data/app/~~Ou092TfdOycyOP50BaNmwg==/id.tgep.xterra-l7oxAskI6zrJxh6F4W891w==/base.dm': No such file or directory
+12-25 08:46:05.786  8647  8647 W ziparchive: Unable to open '/data/app/~~Ou092TfdOycyOP50BaNmwg==/id.tgep.xterra-l7oxAskI6zrJxh6F4W891w==/base.dm': No such file or directory
+12-25 08:46:05.914  8647  8647 D nativeloader: Configuring classloader-namespace for other apk /data/app/~~Ou092TfdOycyOP50BaNmwg==/id.tgep.xterra-l7oxAskI6zrJxh6F4W891w==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~Ou092TfdOycyOP50BaNmwg==/id.tgep.xterra-l7oxAskI6zrJxh6F4W891w==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/id.tgep.xterra
+12-25 08:46:05.965  8647  8647 V GraphicsEnvironment: ANGLE Developer option for 'id.tgep.xterra' set to: 'default'
+12-25 08:46:05.966  8647  8647 V GraphicsEnvironment: ANGLE GameManagerService for id.tgep.xterra: false
+12-25 08:46:06.346  8647  8647 W id.tgep.xterra: Entry not found
+12-25 08:46:06.413  8647  8647 W id.tgep.xterra: Accessing hidden method Landroid/os/Trace;->isTagEnabled(J)Z (unsupported, reflection, allowed)
+12-25 08:46:06.413  8647  8647 W id.tgep.xterra: Accessing hidden method Landroid/os/Trace;->traceBegin(JLjava/lang/String;)V (unsupported, reflection, allowed)
+12-25 08:46:06.413  8647  8647 W id.tgep.xterra: Accessing hidden method Landroid/os/Trace;->traceEnd(J)V (unsupported, reflection, allowed)
+12-25 08:46:06.413  8647  8647 W id.tgep.xterra: Accessing hidden method Landroid/os/Trace;->asyncTraceBegin(JLjava/lang/String;I)V (unsupported, reflection, allowed)
+12-25 08:46:06.413  8647  8647 W id.tgep.xterra: Accessing hidden method Landroid/os/Trace;->asyncTraceEnd(JLjava/lang/String;I)V (unsupported, reflection, allowed)
+12-25 08:46:06.417  8647  8647 I cr_WVCFactoryProvider: Loaded version=109.0.5414.123 minSdkVersion=29 isBundle=false multiprocess=true packageId=2
+12-25 08:46:06.442  8647  8689 I cr_VariationsUtils: Failed reading seed file "/data/user/0/id.tgep.xterra/app_webview/variations_seed_new"
+12-25 08:46:06.443  8647  8689 I cr_VariationsUtils: Failed reading seed file "/data/user/0/id.tgep.xterra/app_webview/variations_seed"
+12-25 08:46:06.462  8647  8647 I cr_LibraryLoader: Successfully loaded native library
+12-25 08:46:06.463  8647  8647 I cr_CachingUmaRecorder: Flushed 9 samples from 9 histograms.
+12-25 08:46:06.499   484   516 I ActivityManager: Start proc 8693:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i8 for  {id.tgep.xterra/org.chromium.content.app.SandboxedProcessService0:0}
+12-25 08:46:06.558  8693  8693 I cr_WebViewApkApp: Launched version=109.0.5414.123 minSdkVersion=29 isBundle=false processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+12-25 08:46:06.560  8693  8693 I cr_ChildProcessService: Creating new ChildProcessService pid=8693
+12-25 08:46:06.581  8647  8708 W chromium: [WARNING:dns_config_service_android.cc(115)] Failed to read DnsConfig.
+12-25 08:46:06.631  8647  8707 E chromium: [ERROR:simple_file_enumerator.cc(21)] opendir /data/user/0/id.tgep.xterra/cache/WebView/Default/HTTP Cache/Code Cache/wasm: No such file or directory (2)
+12-25 08:46:06.635  8647  8707 E chromium: [ERROR:simple_index_file.cc(614)] Could not reconstruct index from disk
+12-25 08:46:06.638  8647  8706 E chromium: [ERROR:simple_file_enumerator.cc(21)] opendir /data/user/0/id.tgep.xterra/cache/WebView/Default/HTTP Cache/Code Cache/js: No such file or directory (2)
+12-25 08:46:06.639  8647  8706 E chromium: [ERROR:simple_index_file.cc(614)] Could not reconstruct index from disk
+12-25 08:46:06.647   484  2434 D ConnectivityService: requestNetwork for uid/pid:10174/8647 activeRequest: null callbackRequest: 180 [NetworkRequest [ REQUEST id=181, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-25 08:46:06.648   484   695 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=181, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ]
+12-25 08:46:06.648   484   695 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=181, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ]
+12-25 08:46:06.648   484   695 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=181, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ]
+12-25 08:46:06.648   484   695 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=181, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ]
+12-25 08:46:06.691  8647  8714 W id.tgep.xterra: Accessing hidden method Landroid/media/AudioManager;->getOutputLatency(I)I (unsupported, reflection, allowed)
+12-25 08:46:06.697  8693  8713 I cr_LibraryLoader: Successfully loaded native library
+12-25 08:46:06.697  8693  8713 I cr_CachingUmaRecorder: Flushed 3 samples from 3 histograms.
+12-25 08:46:06.721  8647  8714 W cr_media: BLUETOOTH_CONNECT permission is missing.
+12-25 08:46:06.732  8647  8714 W cr_media: registerBluetoothIntentsIfNeeded: Requires BLUETOOTH permission
+12-25 08:46:06.798   484  1731 D CoreBackPreview: Window{2a98d3d u0 id.tgep.xterra/id.tgep.xterra.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@4f7b683, mPriority=0}
+12-25 08:46:07.306   484   504 W ziparchive: Unable to open '/data/app/~~Ou092TfdOycyOP50BaNmwg==/id.tgep.xterra-l7oxAskI6zrJxh6F4W891w==/base.dm': No such file or directory
+12-25 08:46:07.338   484   504 I ActivityTaskManager: Displayed id.tgep.xterra/.MainActivity: +2s141ms
+12-25 08:46:07.339   484  1548 D CoreBackPreview: Window{ae4759e u0 Splash Screen id.tgep.xterra}: Setting back callback null
+12-25 08:46:07.350   484  1581 W InputManager-JNI: Input channel object 'ae4759e Splash Screen id.tgep.xterra (client)' was disposed without first being removed with the input manager!
+12-25 08:46:07.441  1487  1487 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=id.tgep.xterra fieldId=-1 fieldName=null extras=null}, false)
+12-25 08:46:07.529   484  1731 D CoreBackPreview: Window{e4c3c99 u0 com.android.chrome/org.chromium.chrome.browser.firstrun.FirstRunActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@b3d188e, mPriority=-1}
+12-25 08:46:09.567   484  1548 I ActivityManager: Force stopping id.tgep.xterra appid=10174 user=0: from pid 8772
+12-25 08:46:09.572   484  1548 I ActivityManager: Killing 8647:id.tgep.xterra/u0a174 (adj 0): stop id.tgep.xterra due to from pid 8772
+12-25 08:46:09.598  8693  8693 I cr_ChildProcessService: Destroying ChildProcessService pid=8693
+12-25 08:46:09.599   484  1548 I ActivityManager: Killing 8693:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a174i8 (adj 0): isolated not needed
+12-25 08:46:09.605   484  1548 W ActivityTaskManager: Force removing ActivityRecord{f9db81c u0 id.tgep.xterra/.MainActivity} t15 f}}: app died, no saved state
+12-25 08:46:09.630   484   702 D ConnectivityService: releasing NetworkRequest [ REQUEST id=181, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ] (release request)
+12-25 08:46:09.657   484  1548 W WindowManager: Exception thrown during dispatchAppVisibility Window{2a98d3d u0 id.tgep.xterra/id.tgep.xterra.MainActivity}
+12-25 08:46:09.661   484  1548 W InputManager-JNI: Input channel object '2a98d3d id.tgep.xterra/id.tgep.xterra.MainActivity (client)' was disposed without first being removed with the input manager!
+12-25 08:46:09.704   484  1581 V ActivityManager: Got obituary of 8647:id.tgep.xterra
+12-25 08:46:09.722   985   985 D CarrierSvcBindHelper: onHandleForceStop: [id.tgep.xterra]
+12-25 08:46:09.738   484  1731 D CoreBackPreview: Window{e4c3c99 u0 com.android.chrome/org.chromium.chrome.browser.firstrun.FirstRunActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@6a72769, mPriority=0}
+12-25 08:46:09.819   484  1072 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=id.tgep.xterra/.MainActivity} from uid 0
+12-25 08:46:09.858   484   837 D CoreBackPreview: Window{2872e11 u0 Splash Screen id.tgep.xterra}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@7c63577, mPriority=0}
+12-25 08:46:09.858   484   516 I ActivityManager: Start proc 8787:id.tgep.xterra/u0a174 for next-top-activity {id.tgep.xterra/id.tgep.xterra.MainActivity}
+12-25 08:46:09.869  8787  8787 I id.tgep.xterra: Late-enabling -Xcheck:jni
+12-25 08:46:09.910  8787  8787 I id.tgep.xterra: Using CollectorTypeCC GC.
+12-25 08:46:09.911  8787  8787 W id.tgep.xterra: Unexpected CPU variant for x86: x86_64.
+12-25 08:46:09.911  8787  8787 W id.tgep.xterra: Known variants: atom, sandybridge, silvermont, kabylake, default
+12-25 08:46:10.134  8787  8787 W ziparchive: Unable to open '/data/app/~~Ou092TfdOycyOP50BaNmwg==/id.tgep.xterra-l7oxAskI6zrJxh6F4W891w==/base.dm': No such file or directory
+12-25 08:46:10.134  8787  8787 W ziparchive: Unable to open '/data/app/~~Ou092TfdOycyOP50BaNmwg==/id.tgep.xterra-l7oxAskI6zrJxh6F4W891w==/base.dm': No such file or directory
+12-25 08:46:10.315  8787  8787 D nativeloader: Configuring classloader-namespace for other apk /data/app/~~Ou092TfdOycyOP50BaNmwg==/id.tgep.xterra-l7oxAskI6zrJxh6F4W891w==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~Ou092TfdOycyOP50BaNmwg==/id.tgep.xterra-l7oxAskI6zrJxh6F4W891w==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/id.tgep.xterra
+12-25 08:46:10.416  8787  8787 V GraphicsEnvironment: ANGLE Developer option for 'id.tgep.xterra' set to: 'default'
+12-25 08:46:10.417  8787  8787 V GraphicsEnvironment: ANGLE GameManagerService for id.tgep.xterra: false
+12-25 08:46:10.764  8787  8787 W id.tgep.xterra: Entry not found
+12-25 08:46:10.811  8787  8787 W id.tgep.xterra: Accessing hidden method Landroid/os/Trace;->isTagEnabled(J)Z (unsupported, reflection, allowed)
+12-25 08:46:10.811  8787  8787 W id.tgep.xterra: Accessing hidden method Landroid/os/Trace;->traceBegin(JLjava/lang/String;)V (unsupported, reflection, allowed)
+12-25 08:46:10.811  8787  8787 W id.tgep.xterra: Accessing hidden method Landroid/os/Trace;->traceEnd(J)V (unsupported, reflection, allowed)
+12-25 08:46:10.811  8787  8787 W id.tgep.xterra: Accessing hidden method Landroid/os/Trace;->asyncTraceBegin(JLjava/lang/String;I)V (unsupported, reflection, allowed)
+12-25 08:46:10.811  8787  8787 W id.tgep.xterra: Accessing hidden method Landroid/os/Trace;->asyncTraceEnd(JLjava/lang/String;I)V (unsupported, reflection, allowed)
+12-25 08:46:10.819  8787  8787 I cr_WVCFactoryProvider: Loaded version=109.0.5414.123 minSdkVersion=29 isBundle=false multiprocess=true packageId=2
+12-25 08:46:10.832  8787  8787 I cr_LibraryLoader: Successfully loaded native library
+12-25 08:46:10.832  8787  8787 I cr_CachingUmaRecorder: Flushed 9 samples from 9 histograms.
+12-25 08:46:10.834  8787  8813 I cr_VariationsUtils: Failed reading seed file "/data/user/0/id.tgep.xterra/app_webview/variations_seed_new"
+12-25 08:46:10.834  8787  8813 I cr_VariationsUtils: Failed reading seed file "/data/user/0/id.tgep.xterra/app_webview/variations_seed"
+12-25 08:46:10.888   484   516 I ActivityManager: Start proc 8825:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i9 for  {id.tgep.xterra/org.chromium.content.app.SandboxedProcessService0:0}
+12-25 08:46:10.907  8787  8829 W chromium: [WARNING:dns_config_service_android.cc(115)] Failed to read DnsConfig.
+12-25 08:46:10.956  8825  8825 I cr_WebViewApkApp: Launched version=109.0.5414.123 minSdkVersion=29 isBundle=false processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+12-25 08:46:10.958  8825  8825 I cr_ChildProcessService: Creating new ChildProcessService pid=8825
+12-25 08:46:10.960   484   563 D ConnectivityService: requestNetwork for uid/pid:10174/8787 activeRequest: null callbackRequest: 186 [NetworkRequest [ REQUEST id=187, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-25 08:46:10.962   484   695 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=187, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ]
+12-25 08:46:10.963   484   695 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=187, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ]
+12-25 08:46:10.963   484   695 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=187, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ]
+12-25 08:46:10.963   484   695 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=187, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: id.tgep.xterra UnderlyingNetworks: Null] ]
+12-25 08:46:10.999  8787  8826 W id.tgep.xterra: Accessing hidden method Landroid/media/AudioManager;->getOutputLatency(I)I (unsupported, reflection, allowed)
+12-25 08:46:11.003  8825  8853 I cr_LibraryLoader: Successfully loaded native library
+12-25 08:46:11.003  8825  8853 I cr_CachingUmaRecorder: Flushed 3 samples from 3 histograms.
+12-25 08:46:11.021  8787  8826 W cr_media: BLUETOOTH_CONNECT permission is missing.
+12-25 08:46:11.023  8787  8826 W cr_media: registerBluetoothIntentsIfNeeded: Requires BLUETOOTH permission
+12-25 08:46:11.057   484  1072 D CoreBackPreview: Window{2f28621 u0 id.tgep.xterra/id.tgep.xterra.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@e6f407, mPriority=0}
+12-25 08:46:11.468   484   504 W ziparchive: Unable to open '/data/app/~~Ou092TfdOycyOP50BaNmwg==/id.tgep.xterra-l7oxAskI6zrJxh6F4W891w==/base.dm': No such file or directory
+12-25 08:46:11.469   484   504 I ActivityTaskManager: Displayed id.tgep.xterra/.MainActivity: +1s646ms
+12-25 08:46:11.537   484  1581 D CoreBackPreview: Window{2872e11 u0 Splash Screen id.tgep.xterra EXITING}: Setting back callback null
+12-25 08:46:11.538  1487  1487 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=id.tgep.xterra fieldId=-1 fieldName=null extras=null}, false)
+12-25 08:46:11.544   484  1581 D CoreBackPreview: Window{e4c3c99 u0 com.android.chrome/org.chromium.chrome.browser.firstrun.FirstRunActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@a8dd471, mPriority=-1}
+12-25 08:46:11.590   484  1057 W InputManager-JNI: Input channel object '2872e11 Splash Screen id.tgep.xterra (client)' was disposed without first being removed with the input manager!
+12-25 08:46:12.515  2730  6509 I cr_media: Create MediaDrmBridge with level L3 and origin F189535C8F03823C880AA36B011508FF
+12-25 08:46:12.684  2730  2730 E cr_media: EventListener: No session for event 1.
+12-25 08:46:12.820  2730  6509 I cr_media: Provisioning origin ID F189535C8F03823C880AA36B011508FF
+12-25 08:46:12.853  2730  6509 I cr_media: Create MediaDrmBridge with level L1 and origin F189535C8F03823C880AA36B011508FF
+12-25 08:46:12.890  2730  6509 E cr_media: Security level L1 not supported!
+12-25 08:46:12.894  2730  6509 W chromium: [WARNING:media_drm_origin_id_manager.cc(250)] Failed to provision origin ID
