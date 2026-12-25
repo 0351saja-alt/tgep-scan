@@ -2,19 +2,107 @@
  {
   "nama": "00 alat ukur jaringan sah: hidup terbaca hidup, mati terbaca mati",
   "lulus": true,
-  "detik": "9.4",
-  "ket": "hidup=101 mati=none"
+  "detik": "8.5",
+  "ket": "hidup=100\nFailed to write while dumping service connectivity: Broken pipe mati=none"
  },
  {
   "nama": "01 pasang tanpa jaringan",
   "lulus": true,
-  "detik": "1.0",
+  "detik": "1.4",
   "ket": "Success"
  },
  {
-  "nama": "02 WebView 83 terlalu tua: pengguna diberi tahu",
+  "nama": "02 buka pertama kali tanpa sinyal",
+  "lulus": false,
+  "ket": "uji tidak sah: masih ada jaringan none"
+ },
+ {
+  "nama": "03 service worker terpasang tanpa sinyal",
+  "lulus": false,
+  "ket": "tidak tercapai dalam 60 dtk (aplikasi tidak berjalan)"
+ },
+ {
+  "nama": "04 tutup lalu buka lagi tanpa sinyal",
+  "lulus": false,
+  "ket": "tidak tercapai dalam 60 dtk (aplikasi tidak berjalan)"
+ },
+ {
+  "nama": "05 halaman daftar tanpa sinyal",
+  "lulus": false,
+  "ket": "uji tidak sah: masih ada jaringan none"
+ },
+ {
+  "nama": "06 pengguna pernah masuk: menu lapangan terbuka tanpa sinyal",
+  "lulus": false,
+  "ket": "tidak tercapai dalam 60 dtk (fetch failed)"
+ },
+ {
+  "nama": "07 izin lokasi: hanya perkiraan -> diberi tahu",
+  "lulus": false,
+  "ket": "tombol Marking tidak ditemukan"
+ },
+ {
+  "nama": "08 GPS akurat untuk marking tanpa sinyal",
+  "lulus": false,
+  "ket": "tidak tercapai dalam 60 dtk (false)"
+ },
+ {
+  "nama": "09 kamera: potret masuk ke halaman",
   "lulus": true,
-  "detik": "11.2",
-  "ket": "NANTI||android:id/button2"
+  "detik": "24.8",
+  "ket": "XTerra_1798185717730.jpg 72983 image/jpeg"
+ },
+ {
+  "nama": "10 kamera dibatalkan: tidak macet",
+  "lulus": true,
+  "detik": "7.6",
+  "ket": "halaman merespons: 2"
+ },
+ {
+  "nama": "11 unduh file buatan aplikasi",
+  "lulus": false,
+  "ket": "tombol tidak ditemukan: /Tutup/"
+ },
+ {
+  "nama": "12 cetak / simpan PDF",
+  "lulus": true,
+  "detik": "8.8",
+  "ket": "com.android.printspooler/com.android.printspooler.ui.PrintActivity}"
+ },
+ {
+  "nama": "13 tautan luar dibuka di aplikasi lain",
+  "lulus": true,
+  "detik": "5.6",
+  "ket": "ya"
+ },
+ {
+  "nama": "14 mesin tampilan mati (memori habis): pulih sendiri",
+  "lulus": false,
+  "ket": "tidak tercapai dalam 60 dtk (false)"
+ },
+ {
+  "nama": "15 sinyal semu: tetap terbuka",
+  "lulus": false,
+  "ket": "tidak tercapai dalam 60 dtk (fetch failed)"
+ },
+ {
+  "nama": "16 ada sinyal: berkas terbaru diambil dari situs",
+  "lulus": false,
+  "ket": "jaringan gagal dihidupkan: 103\nFailed to write while dumping service connectivity: Broken pipe"
+ },
+ {
+  "nama": "17 login salah ditolak server (jalur data daring)",
+  "lulus": false,
+  "ket": "TypeError: Cannot set property 'value' of null\n    at <anonymous>:1:36"
+ },
+ {
+  "nama": "18 pembaruan web tetap dipakai saat kembali tanpa sinyal",
+  "lulus": false,
+  "ket": "uji tidak sah: masih ada jaringan none"
+ },
+ {
+  "nama": "19 APK lebih baru menggantikan berkas unduhan lama",
+  "lulus": false,
+  "ket": "tidak tercapai dalam 60 dtk (aplikasi tidak berjalan)"
  }
 ]
