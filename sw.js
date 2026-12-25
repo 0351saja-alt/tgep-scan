@@ -28,6 +28,18 @@ async function ambilPeta(req, u) {
     if ((r.status === 400 || r.status === 404) && /(^|\/)(index|area)\.json$/.test(jalur)) BUCKET_KOSONG = Date.now(); } catch {} }
   return fetch(req, { cache: "no-cache" });
 }
+// v.231: versi terbaru dari jaringan dulu, tetapi paling lama 3 detik bila salinan di HP sudah ada. Pada "sinyal semu" (HP merasa online,
+// server tidak menjawab) permintaan menggantung tanpa gagal, sehingga aplikasi tidak pernah terbuka. Unduhan tetap diteruskan di belakang
+// layar untuk pembukaan berikutnya; setelah satu kali lambat, berkas lain langsung dari HP selama 20 detik agar tidak menunggu satu per satu.
+const TUNGGU_MS = 3000; let lambatSampai = 0;
+async function jaringanAtauCache(e, ambil, simpanan) {
+  const net = ambil(); e.waitUntil(net.catch(() => {}));
+  const ada = await simpanan(); if (!ada) return net;
+  if (Date.now() < lambatSampai) { net.catch(() => {}); return ada; }
+  const r = await Promise.race([net.catch(() => ada), new Promise((ok) => setTimeout(() => ok(null), TUNGGU_MS))]);
+  if (!r) lambatSampai = Date.now() + 20e3;
+  return r && (r.ok || r.type === "opaqueredirect") ? r : ada;
+}
 self.addEventListener("fetch", (e) => {
   const u = new URL(e.request.url);
   if (e.request.method !== "GET") return;
@@ -41,15 +53,17 @@ self.addEventListener("fetch", (e) => {
   // v.175: daftar lapisan/dokumen/citra peta (index.json, area.json) selalu ambil versi terbaru dulu (network-first), cache hanya cadangan offline —
   // sebelumnya stale-while-revalidate membuat lapisan baru (mis. Camp DSN) baru muncul setelah aplikasi dibuka dua kali
   if (/\/peta\/.*(index|area)\.json$/.test(u.pathname)) {
-    e.respondWith(caches.open("tgep-peta").then((c) => ambilPeta(e.request, u).then((r) => { if (r.ok) c.put(e.request, r.clone()); return r; })
-      .catch(() => c.match(e.request).then((x) => x || new Response("[]", { status: 200, headers: { "Content-Type": "application/json" } })))));
+    e.respondWith(jaringanAtauCache(e, async () => { const r = await ambilPeta(e.request, u); if (r.ok) await (await caches.open("tgep-peta")).put(e.request, r.clone()); return r; },
+      async () => (await caches.open("tgep-peta")).match(e.request)).catch(() => new Response("[]", { status: 200, headers: { "Content-Type": "application/json" } })));
     return;
   }
   if (/\/(peta|vendor)\//.test(u.pathname)) { // stale-while-revalidate ke cache tetap
     e.respondWith(caches.open("tgep-peta").then(async (c) => { const ada = await c.match(e.request);
       const baru = (/\/peta\//.test(u.pathname) ? ambilPeta(e.request, u) : fetch(e.request, { cache: "no-cache" })).then((r) => { if (r.ok) c.put(e.request, r.clone()); return r; }).catch(() => null);
-      return ada ?? (await baru) ?? caches.match(e.request).then((x) => x || new Response("", { status: 504 })); }));
+      return ada ?? (await caches.match(e.request)) ?? (await baru) ?? new Response("", { status: 504 }); })); // v.231: salinan bawaan aplikasi dulu, tidak menunggu jaringan
     return;
   }
-  e.respondWith(fetch(e.request, { cache: "no-cache" }).then((r) => { const cp = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, cp)); return r; }).catch(() => caches.match(e.request).then((r) => r || caches.match("index.html"))));
+  const buka = e.request.mode === "navigate"; // halaman: abaikan ?proyek=… saat mencari di cache, cadangan terakhir index.html
+  e.respondWith(jaringanAtauCache(e, async () => { const r = await fetch(e.request, { cache: "no-cache" }); if (r.ok) await (await caches.open(CACHE)).put(e.request, r.clone()); return r; },
+    async () => (await caches.match(e.request, { ignoreSearch: buka })) || (buka ? caches.match("index.html") : undefined)));
 });
