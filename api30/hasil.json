@@ -1,0 +1,20 @@
+[
+ {
+  "nama": "00 alat ukur jaringan sah: hidup terbaca hidup, mati terbaca mati",
+  "lulus": true,
+  "detik": "8.2",
+  "ket": "hidup=100 mati=none"
+ },
+ {
+  "nama": "01 pasang tanpa jaringan",
+  "lulus": true,
+  "detik": "0.8",
+  "ket": "Success"
+ },
+ {
+  "nama": "02 WebView 83 terlalu tua: pengguna diberi tahu",
+  "lulus": true,
+  "detik": "11.7",
+  "ket": "NANTI||android:id/button2"
+ }
+]
