@@ -156,12 +156,13 @@ function jsonDariTeks(j: { content?: { type: string; text?: string }[] }) {
   try { const o = JSON.parse(teks.slice(a, z + 1)); return o && typeof o === "object" ? o : null; } catch { return null; }
 }
 
+// max_tokens 16000: lembar panjang (mis. 24 baris) dapat melewati 8000 token; jawaban yang terpotong kehilangan "rows" dan lembar ditolak seolah foto buram.
 async function extract(model: string, prompt: string, form: string, b64: string, mime: string) {
   const r = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "x-api-key": ANTHROPIC_KEY!, "anthropic-version": "2023-06-01", "content-type": "application/json" },
     body: JSON.stringify({
-      model, max_tokens: 8000, tools: [toolFor(form)], tool_choice: { type: "auto" },
+      model, max_tokens: 16000, tools: [toolFor(form)], tool_choice: { type: "auto" },
       messages: [{ role: "user", content: [
         { type: "image", source: { type: "base64", media_type: mime, data: b64 } },
         { type: "text", text: prompt },
