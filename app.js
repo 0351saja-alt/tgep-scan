@@ -453,7 +453,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-25.229";
+const APP_VERSION = "2026-12-25.230";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -8061,6 +8061,8 @@ async function petaView(v) {
   const geo = new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: true, showAccuracyCircle: true }); map.addControl(geo, "top-right");
   let RK = null, CT = []; const opRel = () => Number(localStorage.getItem("petaOpRel") || 0.65), opCt = () => Number(localStorage.getItem("petaOpCitra") || 1);
   const eks = () => Number($("#pmX").value), LBL = { iup: [], lubang: [] }, vis = JSON.parse(localStorage.getItem("petaVis") || "{}");
+  // v.230 (permintaan user 25 Des 2026): titik bor lama DSN tidak dipakai lagi di peta. Centang lama yang tersimpan di HP dimatikan sekali; datanya tetap ada dan bisa dicentang lagi.
+  if (!vis._lama230) { delete vis.kunci; delete vis["ly_b982066c-cc7d-4bb9-9949-0118acc457b5"]; vis._lama230 = 1; localStorage.setItem("petaVis", JSON.stringify(vis)); }
   const tampil = (k, def = true) => vis[k] ?? def, setVis = (k, on) => { vis[k] = on; localStorage.setItem("petaVis", JSON.stringify(vis)); };
   // Label HTML (tanpa font dari server → tetap tampil offline)
   const label = (ll, teks, gaya) => { const el = document.createElement("div"); el.textContent = teks; el.style.cssText = `font:600 11px system-ui;color:#fff;background:rgba(0,0,0,.55);padding:0 4px;border-radius:4px;pointer-events:none;white-space:nowrap;${gaya}`; return new maplibregl.Marker({ element: el, anchor: "bottom-left", offset: [6, -4], opacityWhenCovered: "1" }).setLngLat(ll); };
@@ -8093,6 +8095,7 @@ async function petaView(v) {
     localStorage.setItem("petaLubang", JSON.stringify(L));
   };
   const muatLapisan = async () => {
+    if (online() && !rencanaLokal().some((z) => "terkunci" in z)) await muatRencana().catch(() => {}); // v.230: tanda kunci harus ada sebelum titik lapisan ditandai
     let srv = JSON.parse(localStorage.getItem("petaLayerSrv") || "[]");
     if (online()) { const { data } = await sb.from("peta_layer").select("*").eq("aktif", true).order("created_at"); if (data) { srv = data; try { localStorage.setItem("petaLayerSrv", JSON.stringify(data)); } catch {} } }
     // v.206: lapisan server hanya milik proyek aktif (project kosong = semua); lapisan "internal" (SQL v99) disembunyikan dari client oleh RLS, di sini juga disaring dari cache HP
@@ -8119,7 +8122,7 @@ async function petaView(v) {
       map.addLayer({ id: id + "_p", type: "circle", source: id, filter: ["==", "$type", "Point"], layout: { visibility: on }, paint: { "circle-radius": 4.5, "circle-color": ["coalesce", ["get", "warna"], c], "circle-stroke-color": "#111", "circle-stroke-width": 1 } }, "trk");
       // v.174: lapisan titik ber-"label" (mis. camp) → nama tampil di peta (field label di peta/lapisan/index.json: teks awalan/ikon)
       const lb = ly.label ?? ly.geojson?.label; // v.206: lapisan server boleh menyimpan label di geojson.label
-      if (lb) LBL[id] = (ly.geojson.features ?? []).filter((f) => f.geometry?.type === "Point" && f.properties?.nama).map((f) => label(f.geometry.coordinates, `${lb === true ? "" : lb + " "}${f.properties.nama}`, `background:${c};font-size:12px;border:1px solid #111`));
+      if (lb) LBL[id] = (ly.geojson.features ?? []).filter((f) => f.geometry?.type === "Point" && f.properties?.nama && !f.properties._kunci).map((f) => label(f.geometry.coordinates, `${lb === true ? "" : lb + " "}${f.properties.nama}`, `background:${c};font-size:12px;border:1px solid #111`));
       // v.207: label kode di tengah poligon (field labelPoligon = nama properti, mis. "kode"; titik label = properties.lbl [lon,lat] bila ada)
       if (ly.labelPoligon) LBL[id] = (ly.geojson.features ?? []).filter((f) => /Polygon/.test(f.geometry?.type ?? "") && f.properties?.[ly.labelPoligon] && Array.isArray(f.properties.lbl)).map((f) => {
         const el = document.createElement("div"); el.textContent = f.properties[ly.labelPoligon];
@@ -8286,7 +8289,7 @@ async function petaView(v) {
   function mmGambar() {
     const U = MM.U.filter(mmLolos), S = MM.S.filter(mmLolos), trk = [], wpt = [], FT = [];
     for (const x of U) for (const f of x.geojson?.features ?? []) { const p = { tim: x.tim ?? "", tanggal: x.tanggal, file: x.nama_file, km: Number(x.panjang_km ?? 0), warna: mmWarnaKey(x) };
-      if (f.properties?.foto) FT.push({ x, f }); else if (/LineString/.test(f.geometry?.type ?? "")) trk.push({ ...f, properties: { ...p, nama: f.properties?.nama ?? null } }); else if (f.geometry?.type === "Point") wpt.push({ ...f, properties: { ...p, nama: f.properties?.nama ?? "", ket: f.properties?.ket ?? "" } }); }
+      if (f.properties?.foto) FT.push({ x, f }); else if (/LineString/.test(f.geometry?.type ?? "")) trk.push({ ...f, properties: { ...p, nama: f.properties?.nama ?? null } }); else if (f.geometry?.type === "Point" && (tampilLama() || !titikTerkunci(f.properties?.nama))) wpt.push({ ...f, properties: { ...p, nama: f.properties?.nama ?? "", ket: f.properties?.ket ?? "" } }); }
     if (!map.getSource("mm_trk")) {
       map.addSource("mm_trk", { type: "geojson", data: { type: "FeatureCollection", features: [] } }); map.addSource("mm_wpt", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
       map.addLayer({ id: "mm_trk_c", type: "line", source: "mm_trk", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#111", "line-width": 5.5, "line-opacity": 0.55 } });
