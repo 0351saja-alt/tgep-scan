@@ -2,102 +2,116 @@
  {
   "nama": "00 alat ukur jaringan sah: hidup terbaca hidup, mati terbaca mati",
   "lulus": true,
-  "detik": "13.6",
-  "ket": "hidup=100\nFailed to write while dumping service connectivity: Broken pipe mati=none\nFailed to write while dumping service connectivity: Broken pipe"
+  "detik": "9.5",
+  "ket": "hidup=100 mati=none"
  },
  {
   "nama": "01 pasang tanpa jaringan",
-  "lulus": false,
-  "ket": "uji tidak sah: masih ada jaringan none\nFailed to write while dumping service connectivity: Broken pipe"
+  "lulus": true,
+  "detik": "1.4",
+  "ket": "Success"
  },
  {
   "nama": "02 buka pertama kali tanpa sinyal",
-  "lulus": false,
-  "ket": "uji tidak sah: masih ada jaringan none"
+  "lulus": true,
+  "detik": "8.8",
+  "ket": "{\"online\":false,\"xt\":true,\"xa\":true,\"ms\":5732}"
  },
  {
   "nama": "03 service worker terpasang tanpa sinyal",
-  "lulus": false,
-  "ket": "tidak tercapai dalam 60 dtk (aplikasi tidak berjalan)"
+  "lulus": true,
+  "detik": "0.0",
+  "ket": "\"tgep-scan-v352\""
  },
  {
   "nama": "04 tutup lalu buka lagi tanpa sinyal",
-  "lulus": false,
-  "ket": "uji tidak sah: masih ada jaringan none\nFailed to write while dumping service connectivity: Broken pipe"
+  "lulus": true,
+  "detik": "4.4",
+  "ket": "3853 ms"
  },
  {
   "nama": "05 halaman daftar tanpa sinyal",
-  "lulus": false,
-  "ket": "uji tidak sah: masih ada jaringan none\nFailed to write while dumping service connectivity: Broken pipe"
+  "lulus": true,
+  "detik": "2.5",
+  "ket": "tombol kembali Android berfungsi"
  },
  {
   "nama": "06 pengguna pernah masuk: menu lapangan terbuka tanpa sinyal",
   "lulus": false,
-  "ket": "uji tidak sah: masih ada jaringan none\nFailed to write while dumping service connectivity: Broken pipe"
+  "ket": "tidak tercapai dalam 60 dtk (fetch failed)"
  },
  {
   "nama": "07 izin lokasi: hanya perkiraan -> diberi tahu",
   "lulus": false,
-  "ket": "aplikasi tidak berjalan"
+  "ket": "tombol Marking tidak ditemukan"
  },
  {
   "nama": "08 GPS akurat untuk marking tanpa sinyal",
   "lulus": false,
-  "ket": "uji tidak sah: masih ada jaringan none\nFailed to write while dumping service connectivity: Broken pipe"
+  "ket": "tidak tercapai dalam 60 dtk (false)"
  },
  {
   "nama": "09 kamera: potret masuk ke halaman",
-  "lulus": false,
-  "ket": "aplikasi tidak berjalan"
+  "lulus": true,
+  "detik": "22.9",
+  "ket": "XTerra_1798186193792.jpg 75693 image/jpeg"
  },
  {
   "nama": "10 kamera dibatalkan: tidak macet",
-  "lulus": false,
-  "ket": "aplikasi tidak berjalan"
+  "lulus": true,
+  "detik": "6.2",
+  "ket": "halaman merespons: 2"
  },
  {
   "nama": "11 unduh file buatan aplikasi",
   "lulus": false,
-  "ket": "aplikasi tidak berjalan"
+  "ket": "tombol tidak ditemukan: /Tutup/"
  },
  {
   "nama": "12 cetak / simpan PDF",
-  "lulus": false,
-  "ket": "aplikasi tidak berjalan"
+  "lulus": true,
+  "detik": "8.3",
+  "ket": "com.android.printspooler/com.android.printspooler.ui.PrintActivity}"
  },
  {
   "nama": "13 tautan luar dibuka di aplikasi lain",
-  "lulus": false,
-  "ket": "aplikasi tidak berjalan"
+  "lulus": true,
+  "detik": "5.7",
+  "ket": "ya"
  },
  {
   "nama": "14 mesin tampilan mati (memori habis): pulih sendiri",
   "lulus": false,
-  "ket": "uji tidak sah: masih ada jaringan none\nFailed to write while dumping service connectivity: Broken pipe"
+  "ket": "tidak tercapai dalam 60 dtk (false)"
  },
  {
   "nama": "15 sinyal semu: tetap terbuka",
-  "lulus": false,
-  "ket": "tidak tercapai dalam 60 dtk (aplikasi tidak berjalan)"
+  "lulus": true,
+  "detik": "9.5",
+  "ket": "3998 ms, navigator.onLine=true "
  },
  {
   "nama": "16 ada sinyal: berkas terbaru diambil dari situs",
-  "lulus": false,
-  "ket": "tidak tercapai dalam 60 dtk (aplikasi tidak berjalan)"
+  "lulus": true,
+  "detik": "24.7",
+  "ket": "3706 ms; tgep-scan-v352; app.js 1677234 byte"
  },
  {
   "nama": "17 login salah ditolak server (jalur data daring)",
-  "lulus": false,
-  "ket": "aplikasi tidak berjalan"
+  "lulus": true,
+  "detik": "6.1",
+  "ket": "Email atau kata sandi salah. Lupa kata sandi? Bila akun Anda sudah dihapus admin, daftar ulang lewat tautan di bawah."
  },
  {
   "nama": "18 pembaruan web tetap dipakai saat kembali tanpa sinyal",
-  "lulus": false,
-  "ket": "uji tidak sah: masih ada jaringan none\nFailed to write while dumping service connectivity: Broken pipe"
+  "lulus": true,
+  "detik": "6.1",
+  "ket": "1857 ms"
  },
  {
   "nama": "19 APK lebih baru menggantikan berkas unduhan lama",
-  "lulus": false,
-  "ket": "tidak tercapai dalam 60 dtk (aplikasi tidak berjalan)"
+  "lulus": true,
+  "detik": "2.2",
+  "ket": "ya"
  }
 ]
