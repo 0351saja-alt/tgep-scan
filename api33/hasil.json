@@ -2,20 +2,20 @@
  {
   "nama": "00 alat ukur jaringan sah: hidup terbaca hidup, mati terbaca mati",
   "lulus": true,
-  "detik": "11.2",
+  "detik": "13.0",
   "ket": "hidup=100 mati=none"
  },
  {
   "nama": "01 pasang tanpa jaringan",
   "lulus": true,
-  "detik": "1.5",
+  "detik": "1.0",
   "ket": "Success"
  },
  {
   "nama": "02 buka pertama kali tanpa sinyal",
   "lulus": true,
-  "detik": "7.6",
-  "ket": "{\"online\":false,\"xt\":true,\"xa\":true,\"ms\":5007}"
+  "detik": "6.9",
+  "ket": "{\"online\":false,\"xt\":true,\"xa\":true,\"ms\":4572}"
  },
  {
   "nama": "03 service worker terpasang tanpa sinyal",
@@ -26,94 +26,97 @@
  {
   "nama": "04 tutup lalu buka lagi tanpa sinyal",
   "lulus": true,
-  "detik": "5.9",
-  "ket": "4968 ms"
+  "detik": "3.7",
+  "ket": "2840 ms"
  },
  {
   "nama": "05 halaman daftar tanpa sinyal",
   "lulus": true,
-  "detik": "2.0",
+  "detik": "3.1",
   "ket": "tombol kembali Android berfungsi"
  },
  {
   "nama": "06 pengguna pernah masuk: menu lapangan terbuka tanpa sinyal",
   "lulus": true,
-  "detik": "14.5",
+  "detik": "13.7",
   "ket": "prog:Progres bor · ddr:DDR · foto:Foto formulir · core:Foto core · sampel:Kirim sample · ba:BA & BASTP · dbu:📁 Database utama · data:Data & cek · db:Database · lapor:📄 Laporan · simpan:Data tersimpan · peta:Peta · dok:Dokumen · ttd:TTD saya"
  },
  {
   "nama": "07 izin lokasi: hanya perkiraan -> diberi tahu",
-  "lulus": false,
-  "ket": "tombol tidak ditemukan: /Nanti/"
+  "lulus": true,
+  "detik": "12.0",
+  "ket": "NANTI||android:id/button2"
  },
  {
   "nama": "08 GPS akurat untuk marking tanpa sinyal",
-  "lulus": false,
-  "ket": "tidak ada posisi: Masih mencari satelit GPS. Tanpa sinyal internet, pembacaan pertama bisa perlu beberapa menit. Pastikan Lokasi HP menyala, tetap di tempat terbuka, dan biarkan layar ini terbuka."
+  "lulus": true,
+  "detik": "42.2",
+  "ket": "setelah buka ulang: ±5.0 m akurasi baik | -2.4500000, 121.7999983 · UTM 51S E 366581.3 N 9729140.0 | Tinggi GPS 35.0 m | Titik rencana UJI-01 tidak ada di HP ini, jarak tidak bisa diperiksa."
  },
  {
   "nama": "09 kamera: potret masuk ke halaman",
   "lulus": true,
-  "detik": "23.6",
-  "ket": "XTerra_1798186754877.jpg 72496 image/jpeg"
+  "detik": "22.6",
+  "ket": "XTerra_1798187220365.jpg 72987 image/jpeg"
  },
  {
   "nama": "10 kamera dibatalkan: tidak macet",
   "lulus": true,
-  "detik": "6.4",
+  "detik": "6.0",
   "ket": "halaman merespons: 2"
  },
  {
   "nama": "11 unduh file buatan aplikasi",
   "lulus": true,
-  "detik": "7.6",
+  "detik": "7.3",
   "ket": "1.500.000 byte, isi sama"
  },
  {
   "nama": "12 cetak / simpan PDF",
   "lulus": true,
-  "detik": "8.7",
+  "detik": "8.6",
   "ket": "com.android.printspooler/com.android.printspooler.ui.PrintActivity}"
  },
  {
   "nama": "13 tautan luar dibuka di aplikasi lain",
   "lulus": true,
-  "detik": "5.7",
+  "detik": "5.6",
   "ket": "ya"
  },
  {
   "nama": "14 mesin tampilan mati (memori habis): pulih sendiri",
   "lulus": true,
-  "detik": "1.7",
-  "ket": "41 ms, tetap masuk"
+  "detik": "1.6",
+  "ket": "24 ms, tetap masuk"
  },
  {
   "nama": "15 sinyal semu: tetap terbuka",
   "lulus": true,
-  "detik": "10.7",
-  "ket": "2632 ms, navigator.onLine=true "
+  "detik": "10.1",
+  "ket": "2565 ms, navigator.onLine=true "
  },
  {
   "nama": "16 ada sinyal: berkas terbaru diambil dari situs",
   "lulus": true,
-  "detik": "26.5",
-  "ket": "4143 ms; tgep-scan-v352; app.js 1677234 byte"
+  "detik": "25.5",
+  "ket": "3990 ms; tgep-scan-v352; app.js 1677234 byte"
  },
  {
   "nama": "17 login salah ditolak server (jalur data daring)",
-  "lulus": false,
-  "ket": "aplikasi tidak berjalan"
+  "lulus": true,
+  "detik": "6.1",
+  "ket": "Email atau kata sandi salah. Lupa kata sandi? Bila akun Anda sudah dihapus admin, daftar ulang lewat tautan di bawah."
  },
  {
   "nama": "18 pembaruan web tetap dipakai saat kembali tanpa sinyal",
   "lulus": true,
-  "detik": "9.2",
-  "ket": "4489 ms"
+  "detik": "6.3",
+  "ket": "1809 ms"
  },
  {
   "nama": "19 APK lebih baru menggantikan berkas unduhan lama",
   "lulus": true,
-  "detik": "2.5",
+  "detik": "2.1",
   "ket": "ya"
  }
 ]
