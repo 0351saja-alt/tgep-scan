@@ -1,0 +1,117 @@
+[
+ {
+  "nama": "00 alat ukur jaringan sah: hidup terbaca hidup, mati terbaca mati",
+  "lulus": true,
+  "detik": "9.0",
+  "ket": "hidup=100 mati=none"
+ },
+ {
+  "nama": "01 pasang tanpa jaringan",
+  "lulus": true,
+  "detik": "1.7",
+  "ket": "Success"
+ },
+ {
+  "nama": "02 buka pertama kali tanpa sinyal",
+  "lulus": true,
+  "detik": "7.0",
+  "ket": "{\"online\":false,\"xt\":true,\"xa\":true,\"ms\":4585}"
+ },
+ {
+  "nama": "03 service worker terpasang tanpa sinyal",
+  "lulus": true,
+  "detik": "0.1",
+  "ket": "\"tgep-scan-v352\""
+ },
+ {
+  "nama": "04 tutup lalu buka lagi tanpa sinyal",
+  "lulus": true,
+  "detik": "4.8",
+  "ket": "4267 ms"
+ },
+ {
+  "nama": "05 halaman daftar tanpa sinyal",
+  "lulus": true,
+  "detik": "2.6",
+  "ket": "tombol kembali Android berfungsi"
+ },
+ {
+  "nama": "06 pengguna pernah masuk: menu lapangan terbuka tanpa sinyal",
+  "lulus": false,
+  "ket": "tidak tercapai dalam 60 dtk (fetch failed)"
+ },
+ {
+  "nama": "07 izin lokasi: hanya perkiraan -> diberi tahu",
+  "lulus": false,
+  "ket": "tombol Marking tidak ditemukan"
+ },
+ {
+  "nama": "08 GPS akurat untuk marking tanpa sinyal",
+  "lulus": false,
+  "ket": "tidak tercapai dalam 60 dtk (false)"
+ },
+ {
+  "nama": "09 kamera: potret masuk ke halaman",
+  "lulus": true,
+  "detik": "23.4",
+  "ket": "XTerra_1798186197778.jpg 72588 image/jpeg"
+ },
+ {
+  "nama": "10 kamera dibatalkan: tidak macet",
+  "lulus": true,
+  "detik": "5.9",
+  "ket": "halaman merespons: 2"
+ },
+ {
+  "nama": "11 unduh file buatan aplikasi",
+  "lulus": false,
+  "ket": "tombol tidak ditemukan: /Tutup/"
+ },
+ {
+  "nama": "12 cetak / simpan PDF",
+  "lulus": true,
+  "detik": "8.4",
+  "ket": "com.android.printspooler/com.android.printspooler.ui.PrintActivity}"
+ },
+ {
+  "nama": "13 tautan luar dibuka di aplikasi lain",
+  "lulus": true,
+  "detik": "5.7",
+  "ket": "ya"
+ },
+ {
+  "nama": "14 mesin tampilan mati (memori habis): pulih sendiri",
+  "lulus": false,
+  "ket": "tidak tercapai dalam 60 dtk (false)"
+ },
+ {
+  "nama": "15 sinyal semu: tetap terbuka",
+  "lulus": true,
+  "detik": "10.0",
+  "ket": "2662 ms, navigator.onLine=true "
+ },
+ {
+  "nama": "16 ada sinyal: berkas terbaru diambil dari situs",
+  "lulus": true,
+  "detik": "23.9",
+  "ket": "3021 ms; tgep-scan-v352; app.js 1677234 byte"
+ },
+ {
+  "nama": "17 login salah ditolak server (jalur data daring)",
+  "lulus": true,
+  "detik": "6.1",
+  "ket": "Email atau kata sandi salah. Lupa kata sandi? Bila akun Anda sudah dihapus admin, daftar ulang lewat tautan di bawah."
+ },
+ {
+  "nama": "18 pembaruan web tetap dipakai saat kembali tanpa sinyal",
+  "lulus": true,
+  "detik": "6.4",
+  "ket": "1904 ms"
+ },
+ {
+  "nama": "19 APK lebih baru menggantikan berkas unduhan lama",
+  "lulus": true,
+  "detik": "2.0",
+  "ket": "ya"
+ }
+]
