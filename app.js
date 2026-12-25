@@ -453,7 +453,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-24.228";
+const APP_VERSION = "2026-12-25.229";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -3625,7 +3625,7 @@ async function dashView(v) {
     const d = document.createElement("div"); d.style.cssText = "background:#fff;border-radius:12px;padding:10px 14px;margin-bottom:10px;border-left:6px solid #1E9E69;box-shadow:0 1px 4px rgba(0,0,0,.06)";
     const kotak = (n, l, w, sub = "") => `<div style="flex:1 1 120px;background:${w}14;border:1px solid ${w}55;border-radius:10px;padding:6px 10px"><div style="font-size:11.5px;color:#4b5a52">${l}</div><div style="font:800 24px Arial;color:${w}">${n}</div>${sub ? `<div style="font-size:11px;color:#4b5a52">${sub}</div>` : ""}</div>`;
     const pp = (n) => (total ? `${((100 * n) / total).toLocaleString("id-ID", { maximumFractionDigits: 1 })} % dari target` : "");
-    d.innerHTML = `<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:6px"><b style="font-size:15px">Progres titik bor</b><span class="muted" style="font-size:12px">target ${total} titik${pj?.target_lubang ? " (SOW)" : ""} · lubang redrill menggantikan lubang lamanya</span></div>
+    d.innerHTML = `<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:6px"><b style="font-size:15px">Progres titik bor</b><span class="muted" style="font-size:12px">target ${total} titik${pj?.target_lubang ? (pj.code === "TGEP" ? " (SOW)" : " (rencana berlaku)") : ""} · lubang redrill menggantikan lubang lamanya</span></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">${kotak(`${pct.toLocaleString("id-ID", { maximumFractionDigits: 1 })} %`, "Titik selesai dari target", "#1E9E69", `${sel.length} / ${total} titik`)}
         ${kotak(sel.length, "Selesai (EOH / STB)", "#1E9E69", `${pp(sel.length)} · ${mtr.toLocaleString("id-ID", { maximumFractionDigits: 1 })} m`)}${kotak(`${prog.length} <small style="font-size:14px;opacity:.75">/ ${total}</small>`, "On progress (sedang dibor)", "#E0A100", `${pp(prog.length)}${prog.length ? ` · bila selesai → ${total ? ((100 * (sel.length + prog.length)) / total).toLocaleString("id-ID", { maximumFractionDigits: 1 }) : 0} %` : ""}`)}
         ${kotak(`${Math.max(0, total - sel.length - prog.length)} <small style="font-size:14px;opacity:.75">/ ${total}</small>`, "Belum dibor", "#7A8B83", pp(Math.max(0, total - sel.length - prog.length)))}</div>
@@ -4727,6 +4727,8 @@ function taruhDash(el, key) {
 // v.70: lubang lama yang sudah di-REDRILL (mis. DH-NPG 08 → 08R) tidak ditampilkan di peta, Dashboard & laporan — yang tampil lubang redrill-nya.
 // Data DDR lubang lama tetap ada (meter, jam, BBM) dan arsip geologinya tetap bisa dilihat di Database (pilihan "arsip").
 async function ambilLubangPeta({ denganTerkunci = false } = {}) { // v.228: titik rencana lama yang dikunci & belum dibor hanya untuk menu Peta
+  // v.229: HP / akun yang daftar rencananya belum memuat tanda kunci (baru masuk, cache lama) mengambilnya dulu, supaya titik terkunci tidak ikut terhitung sebagai rencana
+  if (online() && !rencanaLokal().some((z) => "terkunci" in z)) await muatRencana().catch(() => {});
   const [r0, RDR] = await Promise.all([sb.rpc("peta_lubang"), petaRedrill().catch(() => ({}))]);
   const r = r0.error ? await sb.from("v_peta_lubang").select("*") : { ...r0, data: Array.isArray(r0.data) ? r0.data.filter(cocokProyek) : r0.data };
   if (r.error || !Array.isArray(r.data)) return r;
