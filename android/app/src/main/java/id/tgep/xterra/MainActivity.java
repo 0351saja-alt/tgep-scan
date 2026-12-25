@@ -85,7 +85,15 @@ public class MainActivity extends ComponentActivity {
       v.setPadding(s.left, s.top, s.right, s.bottom); return WindowInsetsCompat.CONSUMED;
     });
     getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) { @Override public void handleOnBackPressed() { kembali(); } });
-    mulaiUtama();
+    mulaiUtama(); cekMesin();
+  }
+  /** Kode X-Terra memakai fitur Chrome 103 ke atas; di mesin yang lebih tua layar hanya kosong, jadi beri tahu cara memperbaruinya. */
+  private void cekMesin() {
+    android.content.pm.PackageInfo p = WebViewCompat.getCurrentWebViewPackage(this); if (p == null || p.versionName == null) return;
+    int v; try { v = Integer.parseInt(p.versionName.split("\\.")[0]); } catch (NumberFormatException e) { return; }
+    if (v >= 103) return;
+    new AlertDialog.Builder(this).setTitle("Perbarui mesin tampilan HP").setMessage("X-Terra perlu \"Android System WebView\" versi 103 atau lebih baru, sedangkan HP ini memakai versi " + v + ". Perbarui lewat Play Store (perlu internet), lalu buka X-Terra lagi.")
+      .setPositiveButton("Perbarui", (d, x) -> mulai(new Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=" + p.packageName)))).setNegativeButton("Nanti", null).show();
   }
   @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); if (fotoKamera != null) b.putString("foto", fotoKamera.getPath()); }
   @Override protected void onResume() { super.onResume(); for (WebView w : tumpukan) w.onResume(); }

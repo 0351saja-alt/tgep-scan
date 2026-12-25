@@ -20,7 +20,7 @@ async function uji(nama, f) { const t = Date.now(); try { const k = await f(); h
 const pastikan = (x, m) => { if (!x) throw new Error(m); };
 const buka = () => sh(`am start -n ${PKG}/.MainActivity`), tutup = () => sh(`am force-stop ${PKG}`);
 // jaringan benar-benar mati/hidup, dibuktikan: jaringan aktif menurut Android + sambungan TCP nyata
-const jaringan = () => sh("dumpsys connectivity | grep -m1 'Active default network'").replace(/.*: */, "");
+const jaringan = () => sh("dumpsys connectivity 2>/dev/null | grep 'Active default network' 2>/dev/null").match(/Active default network: *(none|\d+)/)?.[1] ?? "?";
 const tersambung = () => /TEMBUS/.test(sh("toybox nc -w 4 140.82.112.3 443 </dev/null >/dev/null 2>&1 && echo TEMBUS"));
 async function pesawat(on) {
   for (let i = 0; i < 40; i++) {
@@ -39,6 +39,11 @@ for (let i = 0; i < 60 && sh("getprop sys.boot_completed; id -u").replace(/\s+/g
 fs.writeFileSync(`${OUT}/webview.txt`, sh("dumpsys webviewupdate | grep -i current"));
 await uji("00 alat ukur jaringan sah: hidup terbaca hidup, mati terbaca mati", async () => { await pesawat(false); const a = jaringan(); await pesawat(true); return `hidup=${a} mati=${jaringan()}`; });
 await uji("01 pasang tanpa jaringan", async () => { harusMati(); return adb("install", "-r", "android/app/build/outputs/apk/debug/app-debug.apk").split("\n").pop(); });
+const mesin = +(fs.readFileSync(`${OUT}/webview.txt`, "utf8").match(/\(com\.[\w.]+, (\d+)/)?.[1] ?? 999);
+if (mesin < 103) { // mesin tampilan terlalu tua untuk kode X-Terra: harus ada penjelasan, bukan layar kosong
+  await uji(`02 WebView ${mesin} terlalu tua: pengguna diberi tahu`, async () => { buka(); await tidur(5000); gambar("02_webview_tua"); const t = await ketuk(/Nanti/i, 40); await tidur(3000); pastikan(sh(`pidof ${PKG}`), "aplikasi tertutup"); return t; });
+  process.exit(0);
+}
 await uji("02 buka pertama kali tanpa sinyal", async () => { harusMati(); buka(); const r = await tunggu(ADA("Kata sandi"), 90); const s = JSON.parse(await js(`JSON.stringify({online:navigator.onLine,xt:!!window.__xt,xa:!!window.XTAndroid,versi:document.body.innerText.match(/v\\.?\\d+/)?.[0]})`)); await tidur(1000); gambar("02_buka_pertama_tanpa_sinyal"); pastikan(s.online === false, "navigator.onLine bukan false"); pastikan(s.xt && s.xa, "pembantu tidak terpasang " + JSON.stringify(s)); return JSON.stringify({ ...s, ms: r.ms }); });
 await uji("03 service worker terpasang tanpa sinyal", async () => JSON.stringify((await tunggu(`navigator.serviceWorker.ready.then(async r=>r.active?.state==="activated"&&(await caches.keys()).join())`, 60)).v));
 await uji("04 tutup lalu buka lagi tanpa sinyal", async () => { harusMati(); tutup(); buka(); const r = await tunggu(ADA("Kata sandi"), 60); const c = await js("!!navigator.serviceWorker.controller"); pastikan(c, "service worker belum mengendalikan halaman"); return r.ms + " ms"; });
