@@ -458,7 +458,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-25.231";
+const APP_VERSION = "2026-12-27.232";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -8610,9 +8610,10 @@ async function petaView(v) {
     const modeTj = warnaMode() === "tujuan" && L.some((f) => f.properties.tj), semuaTj = L.map((f) => f.properties.tj).filter(Boolean);
     LBL.lubang = L.map((f) => { const p = f.properties, el = document.createElement("div"), r = p.status === "RENCANA" ? 11 : 15, isi = lama(f) ? "#9AA0A6" : modeTj ? warnaTujuan(p.tj, semuaTj) : p.warna;
       el.style.cssText = "display:flex;align-items:center;gap:3px;cursor:pointer";
+      // v.232 (permintaan user 27 Des 2026): simbol titik seragam. Lubang yang posisinya belum terukur tidak lagi berbingkai oranye / ⚠; keterangannya di popup & baris info bawah peta
       // Redrill (v.15): lubang redrill bertanda 🔁 + bingkai ungu; lubang lama yang sudah diganti redrill tampil pudar & dicoret
       if (p.diganti) el.style.opacity = "0.5"; if (lama(f)) el.style.opacity = "0.75";
-      el.innerHTML = `<span style="width:${r}px;height:${r}px;border-radius:50%;background:${isi};border:${p.redrill ? "3px solid #8E5BB5" : !p.dalam ? "3.5px solid #e00" : p.status !== "RENCANA" && p.ukur === false ? "3px dashed #F28C00" : "1.5px solid #111"};box-sizing:border-box;box-shadow:0 0 2px #fff"></span><span data-nm style="font:600 11px system-ui;color:#fff;background:${p.redrill ? "rgba(110,60,150,.85)" : "rgba(0,0,0,.55)"};padding:0 4px;border-radius:4px;white-space:nowrap${p.diganti ? ";text-decoration:line-through" : ""}" title="${p.redrill ? `Redrill dari ${esc(p.redrill)}` : p.diganti ? `Diganti redrill ${esc(p.diganti)}` : ""}">${lama(f) ? "🔒 " : ""}${p.redrill ? "🔁 " : ""}${p.status !== "RENCANA" && p.ukur === false ? "⚠ " : ""}${esc(p.bhid)}${p.diganti ? ` → ${esc(p.diganti)}` : ""}<span data-kd style="font-weight:400">${p.rk != null ? ` · ${esc(p.rk)} m` : ""}</span></span>`;
+      el.innerHTML = `<span style="width:${r}px;height:${r}px;border-radius:50%;background:${isi};border:${p.redrill ? "3px solid #8E5BB5" : !p.dalam ? "3.5px solid #e00" : "1.5px solid #111"};box-sizing:border-box;box-shadow:0 0 2px #fff"></span><span data-nm style="font:600 11px system-ui;color:#fff;background:${p.redrill ? "rgba(110,60,150,.85)" : "rgba(0,0,0,.55)"};padding:0 4px;border-radius:4px;white-space:nowrap${p.diganti ? ";text-decoration:line-through" : ""}" title="${p.redrill ? `Redrill dari ${esc(p.redrill)}` : p.diganti ? `Diganti redrill ${esc(p.diganti)}` : ""}">${lama(f) ? "🔒 " : ""}${p.redrill ? "🔁 " : ""}${esc(p.bhid)}${p.diganti ? ` → ${esc(p.diganti)}` : ""}<span data-kd style="font-weight:400">${p.rk != null ? ` · ${esc(p.rk)} m` : ""}</span></span>`;
       el.addEventListener("click", (ev) => { ev.stopPropagation(); popLubang(f); });
       const mk = new maplibregl.Marker({ element: el, anchor: "left", offset: [-r / 2, 0], opacityWhenCovered: "1" }).setLngLat(f.geometry.coordinates); mk._st = p.status; mk._tj = kunciTujuan(p.tj); mk._lama = lama(f); return mk; });
     terapkanVis();
@@ -8670,7 +8671,7 @@ async function petaView(v) {
     if ($("#pmMM")) $("#pmMM").onclick = () => mmSet(!MM.on, true);
     if (trk) mulaiLacak();
     const hit = (st) => L.filter((f) => f.properties.status === st).length;
-    $("#pmInfo").textContent = `${L.length} lubang (rencana ${hit("RENCANA")}, progres ${hit("PROGRES")}, EOH ${hit("EOH")}, STB ${hit("STB")})${(() => { const n = L.filter((f) => f.properties.status !== "RENCANA" && f.properties.ukur === false).length; return n ? ` · ⚠ ${n} lubang dibor posisinya belum terukur (bingkai oranye)` : ""; })()} · ${LAY.length} lapisan tambahan · ketuk peta untuk koordinat & elevasi${MM.on ? " · 🪨 Mode Mapping: ketuk ◆ stasiun untuk litologi & foto, 📷 untuk foto aktivitas" : ""}${online() ? "" : " · OFFLINE: data terakhir yang tersimpan"}`;
+    $("#pmInfo").textContent = `${L.length} lubang (rencana ${hit("RENCANA")}, progres ${hit("PROGRES")}, EOH ${hit("EOH")}, STB ${hit("STB")})${(() => { const n = L.filter((f) => f.properties.status !== "RENCANA" && f.properties.ukur === false).map((f) => f.properties.bhid); return n.length ? ` · ⚠ ${n.length} lubang dibor posisinya belum terukur (${n.join(", ")})` : ""; })()} · ${LAY.length} lapisan tambahan · ketuk peta untuk koordinat & elevasi${MM.on ? " · 🪨 Mode Mapping: ketuk ◆ stasiun untuk litologi & foto, 📷 untuk foto aktivitas" : ""}${online() ? "" : " · OFFLINE: data terakhir yang tersimpan"}`;
   });
   const info = async (ll) => { const zu = zonaUTMDari(ll.lng, ll.lat), u = buatUTM(zu.zona, zu.selatan).ke(ll.lng, ll.lat), h = await tinggiDi(ll.lng, ll.lat), i = W.length ? (W.some((w) => diDalam(ll.lng, ll.lat, w.titik)) ? "di dalam IUP" : "di luar IUP") : "";
     const lr = await lerengDi(ll.lng, ll.lat);
