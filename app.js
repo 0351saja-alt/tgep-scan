@@ -458,7 +458,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-27.232";
+const APP_VERSION = "2026-12-29.233";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -3463,6 +3463,8 @@ function jendelaDok(judul, ukuran = "A4") {
   const tampil = () => { pasangDok(isi, host, buf, ukuran);
     if (window._lapDL) { const b = L.querySelector("[data-xl]"); b.style.display = ""; b.onclick = () => window._lapDL(); }
     // v.172: dokumen yang menyediakan window._dokWord (Berita Acara) → tombol ⬇️ Word (.docx)
+    // v.233: semua dokumen A4 lain (form pengiriman sample, DDR, …) otomatis punya Word dari HTML yang sama; peta A3 & presentasi tidak (gambar)
+    if (!window._dokWord && /^A4P?$/.test(ukuran) && /<title>[^<]/.test(buf)) { const h = buf; window._dokWord = (kabar) => dokWord(h, "", kabar); }
     if (window._dokWord) { const b = L.querySelector("[data-word]"), f = window._dokWord; b.style.display = "";
       b.onclick = async () => { if (b.disabled) return; const t0 = b.textContent; b.disabled = true;
         try { await f((m) => (b.textContent = m.length > 28 ? m.slice(0, 27) + "…" : m)); toast("⬇️ File Word diunduh"); } catch (e) { alert("Gagal membuat Word: " + (e?.message ?? e)); }
@@ -3526,7 +3528,7 @@ async function printDDR(id, opsi = {}) {
   w.document.open(); w.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>DDR ${esc(d.rig)} ${esc(d.report_date)} ${d.shift === "PAGI" ? "Day" : "Night"}</title>
   <style>${CSS_KISI} body{font-family:Arial,sans-serif;font-size:11px;margin:16px;color:#111} h1{font-size:17px;margin:0} p{text-align:justify;hyphens:auto} h3{margin:10px 0 2px;font-size:12px} table{border-collapse:collapse;width:100%;margin:4px 0} td,th{border:1px solid #888;padding:3px 5px;text-align:left} th{background:#e6efe9}
   .fr{display:flex;gap:6px;margin-bottom:6px;break-inside:avoid} .fr img{width:100%;object-fit:cover;object-position:50% 100%;border:1px solid #ccc;display:block} .fr small{font-size:10px;display:block} .two{display:grid;grid-template-columns:1fr 1fr;gap:10px} @media print{button,.hanya-layar{display:none!important}}
-  table.lay,table.lay>*>tr>td{border:0;padding:0;margin:0;width:100%;background:none} .kopA{display:block;width:100%} .kaki{margin-top:10px;break-inside:avoid} .kaki img{display:block;width:100%}</style></head><body>
+  table.lay,table.lay>*>tr>td{border:0;padding:0;margin:0;width:100%;background:none} .kopA{display:block;width:100%} .kaki{margin-top:10px;break-inside:avoid} .kaki img{display:block;width:100%}</style></head><body data-padat="1">
   <button onclick="print()">Cetak / simpan PDF</button>
   <table class="lay"><thead><tr><td><img class="kopA" src="${KOP_HEADER}" alt=""></td></tr></thead><tbody><tr><td>
   <h1>DAILY DRILLING REPORT</h1><div>CLIENT: <b>${esc(d.contractor ?? "")}</b> · status: <b>${d.status === "SIGNED" ? "LENGKAP DITANDATANGANI" : "DRAF"}</b></div>
@@ -3937,7 +3939,7 @@ async function bukaLaporanTersimpan(r) {
   const { data, error } = await sb.storage.from("laporan").download(r.path); if (error) return alert("Laporan tersimpan gagal dibuka: " + error.message);
   const st = { proj: r.project, from: r.dari, to: r.sampai, rig: r.rig || "" };
   if (r.jenis === "DOCX") { const a = document.createElement("a"); a.href = URL.createObjectURL(data); a.download = `Laporan_Pemboran_${r.project}_${r.dari}_${r.sampai}${r.rig ? "_" + r.rig : ""}.docx`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 60000); return; }
-  const w = jendelaDok("Laporan kegiatan pemboran (tersimpan)", "A4"); w.document.open(); w.document.write(await data.text()); w.document.close();
+  const w = jendelaDok("Laporan kegiatan pemboran (tersimpan)", "A4"); window._dokWord = (kabar) => laporanWord({ ...st, simpan: true }, kabar); w.document.open(); w.document.write(await data.text()); w.document.close();
   tombolLaporanTersimpan(st, `Tersimpan ${fmtT(r.updated_at)}`);
 }
 async function laporanWord(st, kabar = () => {}) {
@@ -6572,6 +6574,7 @@ async function recoveryLayerHTML(LB) {
 async function laporanProgres(st) {
   if (!online()) return alert("Laporan perlu sinyal internet.");
   const w0 = st.wadah ?? jendelaDok(st.slide ? "Presentasi pemboran 16:9" : "Laporan kegiatan pemboran", st.slide ? "16:9" : "A4");
+  if (!st.wadah && !st.slide) window._dokWord = (kabar) => laporanWord({ ...st, wadah: undefined }, kabar); // v.233
   // v.189: laporan lengkap yang dibuka (bukan pratinjau/presentasi) disimpan otomatis setelah selesai disusun
   let bufLap = ""; const w = st.slide || !st.simpan ? w0 : { document: { open() { bufLap = ""; w0.document.open(); }, write(h) { bufLap += h; w0.document.write(h); }, get body() { return w0.document.body; },
     close() { w0.document.close(); if (!/Gagal menyusun laporan/.test(bufLap) && bufLap.length > 5000) { const lb = (t) => (st.wadah ? 0 : tombolLaporanTersimpan(st, t));
@@ -10269,9 +10272,10 @@ async function daftarKirim(el, jenis, selesai) {
   const { data } = await sb.from("kirim_preparasi").select("*,kirim_preparasi_item(count)").order("created_at", { ascending: false }).order("no_kirim", { ascending: false }).limit(200), ulang = () => daftarKirim(el, jenis, selesai);
   const K = (data ?? []).filter((k) => kirimPemetaan(k) === (jenis === "PEMETAAN")).slice(0, 50); if (!el.isConnected) return;
   el.innerHTML = K.map((k) => `<li style="flex-wrap:wrap"><span class="pill ${k.status === "DITERIMA" ? "APPROVED" : k.status === "DIKIRIM" ? "NEEDS_REVIEW" : "ANTRE"}">${esc(k.status)}</span><span style="flex:1;min-width:180px"><b>${esc(k.no_kirim)}</b> · ${esc(k.tanggal)} · ${esc(k.tujuan)}<br><span class="muted">${k.pengirim_ttd_at ? `✍️ TTD ${esc(k.pengirim ?? "")} · ` : "belum TTD · "}${k.catatan ? `${esc(k.catatan)} · ` : ""}${k.kirim_preparasi_item?.[0]?.count ?? 0} sample${k.jumlah_karung ? ` · ${k.jumlah_karung} karung` : ""}${k.no_segel ? ` · segel ${esc(k.no_segel)}` : ""}${k.pengirim ? ` · ${esc(k.pengirim)}` : ""}${k.penerima ? ` → ${esc(k.penerima)}` : ""}</span></span>
-    <button class="sec" data-edk="${k.id}" style="flex:0;white-space:nowrap">✏️ Edit</button><button data-pdf="${k.id}" style="flex:0;white-space:nowrap">📄 PDF</button><button class="sec" data-x="${k.id}" style="flex:0">⬇ Excel</button>${k.status !== "DITERIMA" ? `<button class="sec" data-st="${k.id}" data-v="${k.status === "DRAFT" ? "DIKIRIM" : "DITERIMA"}" style="flex:0">Tandai ${k.status === "DRAFT" ? "dikirim" : "diterima"}</button>` : ""}</li>`).join("") || `<li class="muted">Belum ada.</li>`;
+    <button class="sec" data-edk="${k.id}" style="flex:0;white-space:nowrap">✏️ Edit</button><button data-pdf="${k.id}" style="flex:0;white-space:nowrap">📄 PDF</button><button class="sec" data-wd="${k.id}" style="flex:0;white-space:nowrap">⬇️ Word</button><button class="sec" data-x="${k.id}" style="flex:0">⬇ Excel</button>${k.status !== "DITERIMA" ? `<button class="sec" data-st="${k.id}" data-v="${k.status === "DRAFT" ? "DIKIRIM" : "DITERIMA"}" style="flex:0">Tandai ${k.status === "DRAFT" ? "dikirim" : "diterima"}</button>` : ""}</li>`).join("") || `<li class="muted">Belum ada.</li>`;
   el.querySelectorAll("[data-x]").forEach((b) => (b.onclick = () => excelKirim(b.dataset.x)));
   el.querySelectorAll("[data-pdf]").forEach((b) => (b.onclick = () => cetakKirim(b.dataset.pdf)));
+  el.querySelectorAll("[data-wd]").forEach((b) => (b.onclick = () => cetakKirim(b.dataset.wd, { word: true })));
   el.querySelectorAll("[data-edk]").forEach((b) => (b.onclick = () => editKirim(b.dataset.edk, () => { ulang(); selesai?.(); })));
   el.querySelectorAll("[data-st]").forEach((b) => (b.onclick = async () => { const { error } = await sb.from("kirim_preparasi").update({ status: b.dataset.v }).eq("id", b.dataset.st); if (error) return alert(error.message); toast("Status diperbarui"); ulang(); }));
 }
@@ -10460,7 +10464,9 @@ function ttdTabel(cols) {
     <tr>${td("hd", "hd")}</tr><tr>${td("img", "im")}</tr><tr>${td("nm", "nm2")}</tr><tr>${td("ket", "kt")}</tr></table>`;
 }
 const CSS_TTDT = `table.ttdT{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:16px;break-inside:avoid;page-break-inside:avoid} table.ttdT td{border:0!important;text-align:center;padding:2px 14px;vertical-align:top} table.ttdT td.hd{vertical-align:bottom;line-height:1.35} table.ttdT td.im{height:92px;vertical-align:middle;padding:4px 14px;position:relative} table.ttdT td.im img.stp{position:absolute;left:calc(50% - 112px);top:-2px;width:auto;height:100px;max-height:none;max-width:none;mix-blend-mode:multiply;pointer-events:none} table.ttdT td.im img{max-height:86px;max-width:100%;object-fit:contain} table.ttdT td.im .kosong{height:86px} table.ttdT td.nm2{font-weight:bold;text-decoration:underline;padding-top:4px} table.ttdT td.kt{font-size:.92em;line-height:1.3} table.ttdT .te{font-size:8.5px;color:#666;display:block} .tahan.rapat table.ttdT{margin-top:6px} .tahan.rapat table.ttdT td.im{height:62px;padding:2px 14px} .tahan.rapat table.ttdT td.im img{max-height:58px} .tahan.rapat table.ttdT td.im img.stp{height:72px} .tahan.rapat table.ttdT td.im .kosong{height:58px} .tahan.rapat>p{margin:4px 0}`;
-async function cetakKirim(id) {
+// v.233: tempat tanda tangan surat (form pengiriman sample, BA stop bor, BASTP) menurut proyek; dulu selalu Bungku Utara = lokasi proyek TGEP
+const TEMPAT_TTD = { DSN: "Bungku Tengah" }, tempatTTD = (proyek) => TEMPAT_TTD[proyek] ?? "Bungku Utara";
+async function cetakKirim(id, opsi = {}) {
   // v.104: TTD pengirim otomatis dari TTD terdaftar (menu TTD saya) sesuai nama pengirim — sama seperti wellsite di BA stop bor
   if (isStaff()) { try { await sb.rpc("ttd_kirim_otomatis", { p_kirim: id }); } catch {} }
   const [{ data: k }, { data: it }] = await Promise.all([sb.from("kirim_preparasi").select("*").eq("id", id).single(), isClient() ? sb.rpc("kirim_sample_isi", { p_kirim: id }) : sb.from("v_kirim_preparasi").select("*").eq("kirim_id", id).order("urut")]);
@@ -10469,7 +10475,7 @@ async function cetakKirim(id) {
   const TU = await signedUrls("signatures", [k.pengirim_ttd_at && k.pengirim_ttd_path, k.penerima_ttd_at && k.penerima_ttd_path].filter(Boolean)).catch(() => ({}));
   const ttdU = k.pengirim_ttd_at ? TU[k.pengirim_ttd_path] : null, ttdR = k.penerima_ttd_at ? TU[k.penerima_ttd_path] : null;
   const tglPanjang = (t) => { try { return new Date(t + "T12:00:00").toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" }); } catch { return t ?? ""; } };
-  const n2 = (x) => (x == null || x === "" ? "" : fmtD(x)), tot = I.reduce((s, r) => s + (+r.berat_kg || 0), 0);
+  const n2 = (x) => (x == null || x === "" ? "" : fmtD(x)), tot = I.some((r) => r.berat_kg != null) ? I.reduce((s, r) => s + (+r.berat_kg || 0), 0) : null; // v.233: berat belum ditimbang → dikosongkan, bukan 0,00
   const perTitik = Object.entries(I.reduce((m, r) => ((m[r.bhid] ??= []).push(r), m), {})).map(([b, xs]) => `${esc(b)} (${xs.length})`).join(", ");
   const baris = (l, v) => `<tr><td style="width:30%">${l}</td><td>${esc(v ?? "") || "-"}</td></tr>`;
   w.document.open(); w.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Form Kirim Sample ${esc(k.no_kirim)}</title>
@@ -10478,7 +10484,7 @@ async function cetakKirim(id) {
   table.lay,table.lay>*>tr>td{border:0;padding:0;margin:0;width:100%} .kopA{display:block;width:210mm;max-width:100%} table.lay>tbody>tr>td.isi{padding:2mm 16mm 4mm} .kakiSp{height:28mm} .kaki{width:210mm;max-width:100%} .kaki img{display:block;width:100%}
   h1{text-align:center;font-size:15px;margin:12px 0 2px;text-decoration:underline} .no{text-align:center;margin-bottom:10px} p{text-align:justify;text-justify:inter-word;hyphens:auto;-webkit-hyphens:auto;line-height:1.45} table{border-collapse:collapse;width:100%;margin:6px 0} td,th{border:1px solid #999;padding:3px 5px;text-align:left;vertical-align:top} th{background:#e6efe9}
   table.d td,table.d th{font-size:10.5px} table.d td.r{text-align:right} tr{break-inside:avoid} .blok{break-inside:avoid;page-break-inside:avoid} ${CSS_TTDT} .ttd{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:18px;text-align:center} .ttd div{min-height:110px} .sp{height:62px} .nm{font-weight:bold;text-decoration:underline} .m{color:#666}
-  @media print{button{display:none} .kaki{position:fixed;bottom:0;left:0}}</style></head><body>
+  @media print{button{display:none} .kaki{position:fixed;bottom:0;left:0}}</style></head><body data-padat="1">
   <table class="lay"><thead><tr><td><img class="kopA" src="${KOP_HEADER}"></td></tr></thead><tfoot><tr><td><div class="kakiSp"></div></td></tr></tfoot><tbody><tr><td class="isi">
   <h1>FORM PENGIRIMAN SAMPLE</h1><div class="no">Nomor: ${esc(k.no_kirim)}${k.status === "DRAFT" ? ' <span class="m">(DRAF)</span>' : ""}</div>
   <table>${baris("Tanggal kirim", tglPanjang(k.tanggal))}${baris("Tujuan", k.tujuan)}${baris("Penerima (u.p.)", k.penerima)}${baris("Proyek", k.project_nama || k.project)}${baris(kirimPemetaan(k) ? "Stasiun pemetaan (jumlah sampel)" : "Titik bor (jumlah sample)", perTitik)}${baris("Jumlah sample", I.length)}${baris("Total berat (kg)", n2(tot))}${baris("Jumlah karung", k.jumlah_karung)}${baris("No. segel", k.no_segel)}${baris("Status", k.status)}${k.catatan ? baris("Catatan", k.catatan) : ""}</table>
@@ -10487,13 +10493,14 @@ async function cetakKirim(id) {
   <tr><th colspan="4" style="text-align:right">Total ${I.length} sampel</th><th style="text-align:right">${n2(tot)}</th><th colspan="2"></th></tr></table>` : `<table class="d"><tr><th style="width:24px">No</th><th>Titik</th><th>No. sample</th><th>ID</th><th>From (m)</th><th>To (m)</th><th>Zona</th><th>Core (m)</th><th>Berat (kg)</th><th>No. kantong</th><th>Catatan</th></tr>
   ${I.map((r) => `<tr><td>${esc(r.urut)}</td><td>${esc(r.bhid ?? "")}</td><td>${esc(r.sample_no ?? "")}</td><td>${esc(r.sample_id ?? "")}</td><td class="r">${n2(r.depth_from)}</td><td class="r">${n2(r.depth_to)}</td><td>${esc(r.geozone_id ?? "")}</td><td class="r">${n2(r.core_length)}</td><td class="r">${n2(r.berat_kg)}</td><td>${esc(r.no_kantong ?? "")}</td><td>${esc(r.catatan ?? "")}</td></tr>`).join("")}
   <tr><th colspan="8" style="text-align:right">Total ${I.length} sample</th><th style="text-align:right">${n2(tot)}</th><th colspan="2"></th></tr></table>`}
-  <div class="blok"><p>Bungku Utara, ${esc(tglPanjang(k.tanggal))}</p>
+  <div class="blok tahan"><p>${esc(tempatTTD(k.project))}, ${esc(tglPanjang(k.tanggal))}</p>
   ${ttdTabel([{ hd: `Pengirim,<br><b>${KOP.pt}</b>`, img: ttdU ? `<img src="${esc(ttdU)}" alt="">` : `<div class="kosong"></div>`, nm: esc(k.pengirim || "(......................)"), ket: `${esc(k.pengirim_jabatan ?? "")}${k.pengirim_ttd_at ? `<span class="te">Ditandatangani elektronik ${esc(fmtT(new Date(k.pengirim_ttd_at)))}</span>` : ""}` },
     { hd: `Penerima,<br><b>${esc(k.tujuan || TUJUAN_KIRIM)}</b>`, img: ttdR ? `<img src="${esc(ttdR)}" alt="">` : `<div class="kosong"></div>`, nm: esc(k.penerima_ttd_nama || k.penerima || "(......................)"), ket: `${k.penerima_ttd_at ? `Diterima ${esc(fmtT(new Date(k.penerima_ttd_at)))}<span class="te">TTD elektronik penerima</span>` : ""}` }])}
   ${k.diterima_catatan ? `<p style="font-size:10.5px"><b>Catatan penerima:</b> ${esc(k.diterima_catatan)}</p>` : ""}</div>
   </td></tr></tbody></table>
   <div class="kaki"><img src="${KOP_FOOTER}"></div>
   </body></html>`); w.document.close();
+  if (opsi.word) setTimeout(() => document.querySelector("#dokLayer [data-word]")?.click(), 300);
 }
 // ---------- Berita Acara: BA stop bor (per titik) & BASTP (per periode) ----------
 // Isi diambil otomatis dari data aplikasi (data lubang, DDR, logging, foto drill pad & patok), bisa diedit, disimpan di tabel berita_acara.
@@ -10608,8 +10615,8 @@ async function baView(v) {
     if ($("#baEd")?.querySelector("#eaN")) $("#baEd").innerHTML = ""; toast("🗑 Berita acara dihapus"); daftar(); };
   const prof = (await sb.from("signature_profile").select("full_name,title").eq("user_id", session.user.id).maybeSingle()).data;
   const ttdAwal = (jenis, b) => jenis === "BASTP"
-    ? { direktur: KOP.direktur, direktur_jabatan: KOP.jabatanDir, penerima: siteRepBawaan(proyekAktif()), penerima_jabatan: SITE_REP.jabatan, penerima_pt: KOP.pemberi, tempat: "Bungku Utara", tanggal: todayWIB() }
-    : { geologist: WSG[b] ?? prof?.full_name ?? me?.full_name ?? "", geologist_jabatan: "Wellsite Geologist", penerima: siteRepBawaan(proyekAktif()), penerima_jabatan: SITE_REP.jabatan, penerima_pt: KOP.pemberi, tempat: "Bungku Utara", tanggal: todayWIB() };
+    ? { direktur: KOP.direktur, direktur_jabatan: KOP.jabatanDir, penerima: siteRepBawaan(proyekAktif()), penerima_jabatan: SITE_REP.jabatan, penerima_pt: KOP.pemberi, tempat: tempatTTD(proyekAktif()), tanggal: todayWIB() }
+    : { geologist: WSG[b] ?? prof?.full_name ?? me?.full_name ?? "", geologist_jabatan: "Wellsite Geologist", penerima: siteRepBawaan(proyekAktif()), penerima_jabatan: SITE_REP.jabatan, penerima_pt: KOP.pemberi, tempat: tempatTTD(proyekAktif()), tanggal: todayWIB() };
   // v.219: BA disimpan dengan kolom project = proyek aktif. Sebelumnya pengguna tanpa penugasan (Owner, admin) menyimpan project NULL →
   // BA tidak terbaca di proyek non-induk (DSN) → "Cannot coerce the result to a single JSON object" dan setiap klik ulang membuat BA ganda.
   // Tombol dikunci selama permintaannya berjalan; bila titik sudah punya BA DRAFT, BA itu yang dibuka (tidak membuat nomor baru).
@@ -10793,6 +10800,10 @@ async function dbUtamaView(v) {
   const unduhFile = async (bucket, path, nama) => { try { const { data, error } = await sb.storage.from(bucket).createSignedUrl(path, 600, { download: nama }); if (error) throw error;
     const a = Object.assign(document.createElement("a"), { href: data.signedUrl, download: nama }); document.body.appendChild(a); a.click(); a.remove(); } catch (e) { alert("Gagal mengunduh: " + e.message); } };
   const unduhDok = async (x) => { toast("Menyiapkan dokumen… pilih “Simpan sebagai PDF” pada jendela cetak"); await x.buka(); setTimeout(() => { try { document.querySelector("#dokLayer [data-cetak]")?.click(); } catch {} }, 3500); };
+  // v.233: dokumen yang sama sebagai Word — buka dokumennya, tunggu tombol ⬇️ Word siap (paling lama 40 detik), lalu unduh
+  const unduhWord = async (x) => { toast("Menyiapkan file Word…"); document.getElementById("dokLayer")?.remove(); await x.buka();
+    for (let i = 0; i < 80; i++) { const b = document.querySelector("#dokLayer [data-word]"); if (b && b.style.display !== "none") return b.click(); await new Promise((r) => setTimeout(r, 500)); }
+    alert("Dokumen ini belum bisa dibuat menjadi Word."); };
   const unduhZip = async (judul, xs, btn) => { const fx = xs.filter((x) => x.file); if (!fx.length) return; btn.disabled = true;
     try { await muatJS("vendor/jszip.min.js", () => window.JSZip); const z = new JSZip(); let n = 0;
       for (const x of fx) { btn.textContent = `Mengunduh ${++n}/${fx.length}…`; const { data } = await sb.storage.from(x.file[0]).createSignedUrl(x.file[1], 600); if (!data?.signedUrl) continue;
@@ -10838,10 +10849,11 @@ async function dbUtamaView(v) {
     const G = {}; for (const x of xs) (G[perTgl ? String(x.t ?? "").slice(0, 10) : x.bh || "(tanpa titik)"] ??= []).push(x);
     const kunci = Object.keys(G).sort((a, b) => (perTgl ? b.localeCompare(a) : a.localeCompare(b, "id", { numeric: true }))), L = [];
     $("#duD").innerHTML = `<div class="card"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0;flex:1">${ik} ${esc(nm)} <span class="muted" style="font-weight:400;font-size:13px">· ${xs.length} file</span></h3>${k === "DATA" ? `<button id="duAll" style="flex:0;white-space:nowrap">⬇️ Unduh semua (1 Excel, sheet per kategori)</button>` : xs.some((x) => x.file) ? `<button id="duZip" style="flex:0;white-space:nowrap">⬇️ Unduh semua (ZIP)</button>` : ""}${DF[k] ? `<a href="${esc(DF[k])}" target="_blank" rel="noopener">📂 Buka di Google Drive ↗</a>` : ""}</div>
-      ${kunci.map((b, i) => `<details ${kunci.length <= 2 || (perTgl && i === 0) ? "open" : ""} style="border:1px solid #dde6e1;border-radius:10px;padding:6px 10px;margin-top:8px"><summary style="cursor:pointer"><b>${perTgl ? `📅 ${esc(tglPj(b))}` : `📁 ${esc(b)}`}</b> <span class="muted">(${G[b].length}${perTgl ? ` DDR · ${esc([...new Set(G[b].map((x) => x.bh).filter(Boolean))].join(", "))}` : ""})</span></summary><ul class="list" style="margin:6px 0 0">${G[b].sort((p, q) => (perTgl ? String(p.judul).localeCompare(String(q.judul), "id", { numeric: true }) : String(p.t ?? "").localeCompare(String(q.t ?? "")))).map((x) => { L.push(x); return `<li><span style="flex:1">${esc(x.judul)}<br><span class="muted" style="font-size:12px">${esc(x.ket ?? "")}</span></span>${x.kunci && me?.role === "admin" ? `<button class="sec" data-du2="${L.length - 1}" style="flex:0;white-space:nowrap" title="Buka kunci dokumen FINAL (admin)">🔓</button>` : ""}${x.lihat ? `<button class="sec" data-dv="${L.length - 1}" style="flex:0;white-space:nowrap">👁 Lihat</button>` : ""}<button class="sec" data-dx="${L.length - 1}" style="flex:0;white-space:nowrap">${x.tombol ?? "Buka"}</button>${x.drive ? `<a href="${esc(x.drive)}" target="_blank" rel="noopener" class="sec" style="flex:0;white-space:nowrap;padding:8px 10px;border-radius:10px;border:1px solid #1E9E69;color:#1E9E69;text-decoration:none;font-weight:600;font-size:13px">Drive ↗</a>` : ""}${x.file ? `<button class="sec" data-dw="${L.length - 1}" style="flex:0;white-space:nowrap">⬇️ Unduh</button>` : x.dok ? `<button class="sec" data-dw="${L.length - 1}" style="flex:0;white-space:nowrap">⬇️ PDF</button>` : ""}</li>`; }).join("")}</ul></details>`).join("") || `<p class="muted">Kosong.</p>`}</div>`;
+      ${kunci.map((b, i) => `<details ${kunci.length <= 2 || (perTgl && i === 0) ? "open" : ""} style="border:1px solid #dde6e1;border-radius:10px;padding:6px 10px;margin-top:8px"><summary style="cursor:pointer"><b>${perTgl ? `📅 ${esc(tglPj(b))}` : `📁 ${esc(b)}`}</b> <span class="muted">(${G[b].length}${perTgl ? ` DDR · ${esc([...new Set(G[b].map((x) => x.bh).filter(Boolean))].join(", "))}` : ""})</span></summary><ul class="list" style="margin:6px 0 0">${G[b].sort((p, q) => (perTgl ? String(p.judul).localeCompare(String(q.judul), "id", { numeric: true }) : String(p.t ?? "").localeCompare(String(q.t ?? "")))).map((x) => { L.push(x); return `<li><span style="flex:1">${esc(x.judul)}<br><span class="muted" style="font-size:12px">${esc(x.ket ?? "")}</span></span>${x.kunci && me?.role === "admin" ? `<button class="sec" data-du2="${L.length - 1}" style="flex:0;white-space:nowrap" title="Buka kunci dokumen FINAL (admin)">🔓</button>` : ""}${x.lihat ? `<button class="sec" data-dv="${L.length - 1}" style="flex:0;white-space:nowrap">👁 Lihat</button>` : ""}<button class="sec" data-dx="${L.length - 1}" style="flex:0;white-space:nowrap">${x.tombol ?? "Buka"}</button>${x.drive ? `<a href="${esc(x.drive)}" target="_blank" rel="noopener" class="sec" style="flex:0;white-space:nowrap;padding:8px 10px;border-radius:10px;border:1px solid #1E9E69;color:#1E9E69;text-decoration:none;font-weight:600;font-size:13px">Drive ↗</a>` : ""}${x.file ? `<button class="sec" data-dw="${L.length - 1}" style="flex:0;white-space:nowrap">⬇️ Unduh</button>` : x.dok ? `<button class="sec" data-dw="${L.length - 1}" style="flex:0;white-space:nowrap">⬇️ PDF</button><button class="sec" data-dwd="${L.length - 1}" style="flex:0;white-space:nowrap">⬇️ Word</button>` : ""}</li>`; }).join("")}</ul></details>`).join("") || `<p class="muted">Kosong.</p>`}</div>`;
     $("#duD").querySelectorAll("[data-dx]").forEach((b) => (b.onclick = () => L[+b.dataset.dx].buka()));
     $("#duD").querySelectorAll("[data-dv]").forEach((b) => (b.onclick = () => L[+b.dataset.dv].lihat()));
     $("#duD").querySelectorAll("[data-dw]").forEach((b) => (b.onclick = () => { const x = L[+b.dataset.dw]; if (x.file) unduhFile(x.file[0], x.file[1], namaF(x, (x.file[1].match(/\.[a-z0-9]+$/i) ?? [".jpg"])[0])); else unduhDok(x); }));
+    $("#duD").querySelectorAll("[data-dwd]").forEach((b) => (b.onclick = async () => { b.disabled = true; try { await unduhWord(L[+b.dataset.dwd]); } catch (e) { alert("Gagal membuat Word: " + e.message); } b.disabled = false; }));
     const uz = $("#duZip"); if (uz) uz.onclick = () => unduhZip(nm, xs, uz);
     // v.122: admin membuka kunci dokumen FINAL (alasan wajib) — TTD client/penerima dilepas agar bisa dikoreksi, lalu ditandatangani ulang
     $("#duD").querySelectorAll("[data-du2]").forEach((b) => (b.onclick = async () => { const x = L[+b.dataset.du2], al = prompt(`Buka kunci ${x.judul}?\nTTD client/penerima akan dilepas dan dokumen bisa diubah lagi (perlu ditandatangani ulang). Tulis alasannya:`); if (!al?.trim()) return;
@@ -11046,8 +11058,14 @@ async function cetakBA(id, opsi = {}) {
 async function dokWord(html, nama, kabar = () => {}) {
   const { docx: D } = await import("./vendor/wordlib.mjs");
   kabar("Menyusun dokumen Word…");
-  const dom = new DOMParser().parseFromString(html, "text/html"), src = dom.querySelector(".src") ?? dom.body;
-  dom.querySelectorAll(".hanya-layar").forEach((x) => x.remove()); // v.180: catatan khusus layar tidak masuk Word
+  const dom = new DOMParser().parseFromString(html, "text/html");
+  dom.querySelectorAll(".hanya-layar,button,.bar").forEach((x) => x.remove()); // v.180: catatan khusus layar tidak masuk Word
+  // v.233: dokumen berkerangka <table class="lay"> (kop di thead, isi di satu sel) → dibongkar menjadi .src agar kop/footer & isinya terbaca
+  const lay = dom.querySelector(".src") ? null : dom.querySelector("table.lay .kopA")?.closest("table.lay");
+  if (lay) { const s = dom.createElement("div"); s.className = "src"; s.dataset.kh = lay.querySelector(".kopA").getAttribute("src") ?? ""; s.dataset.kf = dom.querySelector(".kaki img")?.getAttribute("src") ?? "";
+    s.append(...lay.tBodies[0].rows[0].cells[0].childNodes); dom.querySelectorAll(".kaki").forEach((x) => x.remove()); lay.replaceWith(s); }
+  const src = dom.querySelector(".src") ?? dom.body, padat = dom.body.dataset.padat === "1"; // padat = tabel huruf kecil (DDR)
+  if (!nama) nama = dom.title;
   const MAR = 1134, TWP = 11906 - 2 * MAR, TPX = Math.floor(TWP / 15), EMU = 9525; // margin 20 mm; lebar teks dalam twip & px (96 dpi)
   const OLIVE = "948A54", GARIS = { style: D.BorderStyle.SINGLE, size: 4, color: "BFBFBF" }, NIHIL = { style: D.BorderStyle.NONE, size: 0, color: "FFFFFF" };
   const b64 = (u) => { const s = atob(u.split(",")[1]), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; };
@@ -11074,7 +11092,7 @@ async function dokWord(html, nama, kabar = () => {}) {
   // ---- teks inline → TextRun
   const gayaEl = (c, g) => { const t = c.tagName, cl = c.classList, o = { ...g };
     if (t === "B" || t === "STRONG" || t === "TH") o.bold = true; if (t === "I" || t === "EM") o.italics = true; if (t === "U") o.underline = {};
-    if (cl.contains("m")) o.color = "666666"; if (cl.contains("te")) { o.color = "666666"; o.size = 15; o.br = true; } return o; };
+    if (t === "SMALL") o.size = 15; if (cl.contains("m")) o.color = "666666"; if (cl.contains("te")) { o.color = "666666"; o.size = 15; o.br = true; } return o; };
   const runs = (node, gaya = {}) => { const out = [];
     for (const c of node.childNodes) {
       if (c.nodeType === 3) { const t = c.textContent.replace(/\s+/g, " "); if (t.trim() || (t && out.length)) out.push(new D.TextRun({ text: t, ...gaya })); continue; }
@@ -11107,6 +11125,13 @@ async function dokWord(html, nama, kabar = () => {}) {
     const sisa = total - tt * kt, L = tetap.map((x, i) => (x != null ? x * kt : bebas ? (sisa * perlu[i]) / bebas : 0));
     const k = total / (L.reduce((a, b) => a + b, 0) || 1); return L.map((x) => Math.round(x * k)); };
   const isiSel = async (c, o) => { const out = [], imgs = [...c.querySelectorAll("img")];
+    // v.233: sel berisi gambar + tulisan (kotak TTD DDR: peran, gambar TTD, nama, waktu) → urutan aslinya dipertahankan
+    if (imgs.length && !o.ttd && teks(c)) { let kum = dom.createElement("span");
+      const tuang = () => { while (kum.firstChild?.tagName === "BR") kum.firstChild.remove(); while (kum.lastChild?.tagName === "BR") kum.lastChild.remove();
+        if (teks(kum)) out.push(new D.Paragraph({ alignment: rata(c, o.rata), spacing: { before: 0, after: 0 }, children: runs(kum, o.gaya) })); kum = dom.createElement("span"); };
+      for (const n of [...c.childNodes]) { if (n.nodeName !== "IMG") { kum.append(n.cloneNode(true)); continue; } tuang();
+        const g = await gambarAsli(n.getAttribute("src")); if (g) { const h = Math.min(60, (g.h * ((o.lebar / 15) - 16)) / g.w); out.push(new D.Paragraph({ spacing: { before: 20, after: 20 }, children: [img(g, (g.w * h) / g.h, h)] })); } }
+      tuang(); return out.length ? out : [new D.Paragraph("")]; }
     if (imgs.length) { const utama = imgs.find((x) => !x.classList.contains("stp")), stp = imgs.find((x) => x.classList.contains("stp")), ch = [];
       const lw = (o.lebar / 15) - 16;
       if (utama) { const g = await gambarAsli(utama.getAttribute("src")); if (g) { const h = Math.min(86, (g.h * lw) / g.w), w = (g.w * h) / g.h; ch.push(img(g, w, h)); } }
@@ -11116,10 +11141,12 @@ async function dokWord(html, nama, kabar = () => {}) {
       if (!ch.length) ch.push(new D.TextRun({ text: "", size: 2 }));
       out.push(new D.Paragraph({ alignment: D.AlignmentType.CENTER, keepNext: o.tahan || undefined, spacing: { before: 40, after: 40 }, children: ch })); }
     else if (c.querySelector(".kosong")) out.push(new D.Paragraph({ keepNext: o.tahan || undefined, spacing: { before: 0, after: 0, line: 1290, lineRule: D.LineRuleType.EXACT }, children: [] }));
-    else out.push(new D.Paragraph({ alignment: rata(c, o.rata), keepNext: o.tahan || undefined, spacing: { before: 0, after: 0, line: o.ttd ? 252 : 240, lineRule: D.LineRuleType.AUTO }, children: runs(c, o.gaya) }));
+    else out.push(new D.Paragraph({ alignment: rata(c, o.rata), keepNext: o.tahan || undefined, spacing: { before: 0, after: 0, line: o.ttd ? 252 : 240, lineRule: D.LineRuleType.AUTO }, run: { size: o.gaya?.size }, children: runs(c, o.gaya) }));
     return out; };
   const tabel = async (t, o2 = {}) => { const rows = [...t.rows]; if (!rows.length) return null;
-    const ttd = t.classList.contains("ttdT"), polos = ttd || t.classList.contains("p"), kecil = t.classList.contains("d"), lebar = lebarKolom(t, TWP, t.classList.contains("d"));
+    const ttd = t.classList.contains("ttdT"), polos = ttd || t.classList.contains("p"), kecil = padat || t.classList.contains("d"), lebar = lebarKolom(t, TWP, kecil);
+    // v.233: tabel pendek tidak dipotong halaman; tabel panjang tidak pernah menyisakan satu baris (atau satu baris + total) di halaman lain
+    const nB = rows.length, rekat = (ri) => ri < nB - 1 && (nB <= 9 || ri < 2 || ri >= nB - 3);
     const kepala = (r) => [...r.cells].every((c) => c.tagName === "TH"), B = polos ? NIHIL : GARIS, out = [];
     for (const [ri, r] of rows.entries()) { const h = !polos && kepala(r); let i = 0; const sel = [];
       for (const c of r.cells) { const sp = c.colSpan || 1, w = lebar.slice(i, i + sp).reduce((a, b) => a + b, 0); i += sp;
@@ -11128,7 +11155,7 @@ async function dokWord(html, nama, kabar = () => {}) {
         if (ttd && c.classList.contains("kt")) gaya.size = 19;
         sel.push(new D.TableCell({ columnSpan: sp > 1 ? sp : undefined, width: { size: w, type: D.WidthType.DXA }, verticalAlign: ttd && c.classList.contains("hd") ? D.VerticalAlign.BOTTOM : h ? D.VerticalAlign.CENTER : D.VerticalAlign.TOP,
           shading: th ? { type: D.ShadingType.CLEAR, color: "auto", fill: h ? OLIVE : "EEECE1" } : undefined, margins: { left: polos && !ttd ? 40 : kecil ? 50 : 80, right: polos && !ttd ? 40 : kecil ? 50 : 80, top: 20, bottom: 20 },
-          children: await isiSel(c, { lebar: w, gaya, ttd, rata: ttd || h ? D.AlignmentType.CENTER : D.AlignmentType.LEFT, tahan: (ttd && ri < rows.length - 1) || (o2.ikut && ri === rows.length - 1) }) })); }
+          children: await isiSel(c, { lebar: w, gaya, ttd, rata: ttd || h ? D.AlignmentType.CENTER : D.AlignmentType.LEFT, tahan: (ttd && ri < rows.length - 1) || (!ttd && rekat(ri)) || (o2.ikut && ri === rows.length - 1) }) })); }
       out.push(new D.TableRow({ tableHeader: h || undefined, cantSplit: true, children: sel })); }
     return new D.Table({ width: { size: TWP, type: D.WidthType.DXA }, columnWidths: lebar, layout: D.TableLayoutType.FIXED,
       borders: { top: B, bottom: B, left: B, right: B, insideHorizontal: B, insideVertical: B }, rows: out }); };
@@ -11158,6 +11185,7 @@ async function dokWord(html, nama, kabar = () => {}) {
       else if (tg === "DIV" && cl.contains("fr")) { kabar(`Menyusun foto lampiran ${++nFoto}/${totFoto}…`); const p = await barisFotoW(c); if (p) out.push(p); }
       else if (tg === "FIGURE" || tg === "IMG") { const im = tg === "IMG" ? c : c.querySelector("img"), g = im && (await gambarAsli(im.getAttribute("src")));
         if (g) { const w = Math.min(TPX, g.w), h = (w * g.h) / g.w; out.push(P({ alignment: D.AlignmentType.CENTER, children: [img(g, w, h)] })); } }
+      else if (tg === "DIV" && [...c.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) out.push(P({ alignment: rata(c, D.AlignmentType.LEFT), children: runs(c) })); // v.233: baris teks campuran (mis. CLIENT: <b>…</b>)
       else if (c.children.length) await jalan(c, out, tahan || cl.contains("tahan"));
       else if (teks(c)) out.push(P({ alignment: rata(c, D.AlignmentType.LEFT), children: runs(c) }));
     } };
