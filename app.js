@@ -458,7 +458,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-29.233";
+const APP_VERSION = "2026-12-29.234";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -3528,7 +3528,7 @@ async function printDDR(id, opsi = {}) {
   w.document.open(); w.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>DDR ${esc(d.rig)} ${esc(d.report_date)} ${d.shift === "PAGI" ? "Day" : "Night"}</title>
   <style>${CSS_KISI} body{font-family:Arial,sans-serif;font-size:11px;margin:16px;color:#111} h1{font-size:17px;margin:0} p{text-align:justify;hyphens:auto} h3{margin:10px 0 2px;font-size:12px} table{border-collapse:collapse;width:100%;margin:4px 0} td,th{border:1px solid #888;padding:3px 5px;text-align:left} th{background:#e6efe9}
   .fr{display:flex;gap:6px;margin-bottom:6px;break-inside:avoid} .fr img{width:100%;object-fit:cover;object-position:50% 100%;border:1px solid #ccc;display:block} .fr small{font-size:10px;display:block} .two{display:grid;grid-template-columns:1fr 1fr;gap:10px} @media print{button,.hanya-layar{display:none!important}}
-  table.lay,table.lay>*>tr>td{border:0;padding:0;margin:0;width:100%;background:none} .kopA{display:block;width:100%} .kaki{margin-top:10px;break-inside:avoid} .kaki img{display:block;width:100%}</style></head><body data-padat="1">
+  table.lay,table.lay>*>tr>td{border:0;padding:0;margin:0;width:100%;background:none} .kopA{display:block;width:100%} .kaki{margin-top:10px;break-inside:avoid} .kaki img{display:block;width:100%} /* v.234: tanda tangan selalu satu lembar dengan tabel TOTAL DEPTH & komentar */ .blok{break-inside:avoid;page-break-inside:avoid}</style></head><body data-padat="1">
   <button onclick="print()">Cetak / simpan PDF</button>
   <table class="lay"><thead><tr><td><img class="kopA" src="${KOP_HEADER}" alt=""></td></tr></thead><tbody><tr><td>
   <h1>DAILY DRILLING REPORT</h1><div>CLIENT: <b>${esc(d.contractor ?? "")}</b> · status: <b>${d.status === "SIGNED" ? "LENGKAP DITANDATANGANI" : "DRAF"}</b></div>
@@ -3542,9 +3542,9 @@ async function printDDR(id, opsi = {}) {
   ${(elog ?? []).length && me?.is_owner && !opsi.w ? `<p class="hanya-layar" style="color:#8a5a00"><b>🔒 Catatan admin utama (tidak ikut tercetak) — Data coring/run diubah setelah DDR terkirim:</b> ${elog.map((l) => `${esc(T(l.edited_at))} oleh ${esc(l.editor_name ?? "-")}${l.status_saat_edit === "SIGNED" ? " (setelah ditandatangani)" : ""} — ${esc(l.reason)}`).join("; ")}</p>` : ""}
   <h3>2. HOURLY DISTRIBUTION</h3><table><tr><th>Kelompok</th><th>Kegiatan</th><th>TIME</th><th>DESCRIPTION</th><th>TOTAL (jam)</th></tr>${HOUR_CAT.map(([g, xs]) => xs.map((c) => { const r = hrs.filter((h) => h.kategori === c); const m = r.reduce((s, h) => s + (durMin(h.mulai, h.selesai) ?? 0), 0); return `<tr><td>${g}</td><td>${c}</td><td>${r.map((h) => `${h.mulai}–${h.selesai}`).join(", ")}</td><td>${esc(r.map((h) => h.ket).filter(Boolean).join("; "))}</td><td>${m ? (m / 60).toFixed(2) : ""}</td></tr>`; }).join("")).join("")}<tr><th colspan="4">TOTAL HOURS</th><th>${(totMin / 60).toFixed(2)}</th></tr></table>
   <h3>3. ACCESSORIES AND CONSUMABLES</h3><table><tr><th>Item</th><th>QTY</th><th>UNIT</th><th>Catatan</th></tr>${cats.map((k) => `<tr><th colspan="4">${esc(k)}</th></tr>` + cons.filter((c) => c.kategori === k).map((c) => `<tr><td>${esc(c.item)}</td><td>${c.qty}</td><td>${esc(c.unit)}</td><td>${esc(c.note ?? "")}</td></tr>`).join("")).join("")}</table>
-  ${d.redrill ? `<p><b>REDRILL</b> dari lubang asal <b>${esc(d.lubang_asal ?? "-")}</b></p>` : ""}<table><tr><th>${esc(d.hole_type ?? "")}</th><th>ROD</th><td>${d.rod_m ?? ""} m</td><th>TARGET</th><td>${d.target_m ?? ""} m</td><th>TOTAL DEPTH</th><td>${d.total_depth_m ?? ""} m</td><th>TOTAL HOURS</th><td>${(totMin / 60).toFixed(2)} hours</td></tr></table>
+  <div class="blok tahan">${d.redrill ? `<p><b>REDRILL</b> dari lubang asal <b>${esc(d.lubang_asal ?? "-")}</b></p>` : ""}<table><tr><th>${esc(d.hole_type ?? "")}</th><th>ROD</th><td>${d.rod_m ?? ""} m</td><th>TARGET</th><td>${d.target_m ?? ""} m</td><th>TOTAL DEPTH</th><td>${d.total_depth_m ?? ""} m</td><th>TOTAL HOURS</th><td>${(totMin / 60).toFixed(2)} hours</td></tr></table>
   <h3>4. COMMENTS</h3><p>${esc(d.notes ?? "-")}</p>
-  <h3>5. SIGNATURE</h3><table><tr>${sigBox("DRILLER")}${sigBox("WELLSITE")}${sigBox("CLIENT")}</tr></table>
+  <h3>5. SIGNATURE</h3><table><tr>${sigBox("DRILLER")}${sigBox("WELLSITE")}${sigBox("CLIENT")}</tr></table></div>
   <h3>Lampiran: foto aktivitas bergeotag</h3><table><tr><th>Jam</th><th>Kegiatan</th><th>Kedalaman</th><th>Koordinat</th><th>Catatan cek</th></tr>${(ev ?? []).map((e) => `<tr><td>${T(e.captured_at).slice(-8)}</td><td>${esc(EV[e.event_type])}${e.reason ? " · " + esc(e.reason) : ""}</td><td>${e.event_type === "RUN" ? `${e.depth_from}–${e.depth_to} (core ${e.core_length})` : ""}</td><td>${e.lat ? `${e.lat.toFixed(5)}, ${e.lon.toFixed(5)} ±${e.gps_accuracy_m}m` : "-"}</td><td>${esc(e.flags ?? "")}</td></tr>`).join("")}</table>
   ${(() => { const F = (ev ?? []).filter((e) => e.photo_path && ph[e.photo_path]); // v.164: gaya laporan — label (a)(b)… + keterangan Gambar di bawah
     return kisiFoto(F, { url: (e) => ph[e.photo_path], ras: (e) => RF[ph[e.photo_path]], no: 1, judul: `Foto aktivitas bergeotag ${esc(d.rig)} shift ${d.shift === "PAGI" ? "siang" : "malam"} ${esc(d.report_date)}${d.bhid ? ` titik ${esc(d.bhid)}` : ""}`,
@@ -10471,34 +10471,40 @@ async function cetakKirim(id, opsi = {}) {
   if (isStaff()) { try { await sb.rpc("ttd_kirim_otomatis", { p_kirim: id }); } catch {} }
   const [{ data: k }, { data: it }] = await Promise.all([sb.from("kirim_preparasi").select("*").eq("id", id).single(), isClient() ? sb.rpc("kirim_sample_isi", { p_kirim: id }) : sb.from("v_kirim_preparasi").select("*").eq("kirim_id", id).order("urut")]);
   if (!k) return alert("Form pengiriman tidak ditemukan.");
-  const w = jendelaDok(`Form kirim sample ${k.no_kirim}`, "A4"), I = it ?? [];
+  const w = jendelaDok(`Form kirim sample ${k.no_kirim}`, "A4P"), I = it ?? [];
   const TU = await signedUrls("signatures", [k.pengirim_ttd_at && k.pengirim_ttd_path, k.penerima_ttd_at && k.penerima_ttd_path].filter(Boolean)).catch(() => ({}));
   const ttdU = k.pengirim_ttd_at ? TU[k.pengirim_ttd_path] : null, ttdR = k.penerima_ttd_at ? TU[k.penerima_ttd_path] : null;
   const tglPanjang = (t) => { try { return new Date(t + "T12:00:00").toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" }); } catch { return t ?? ""; } };
   const n2 = (x) => (x == null || x === "" ? "" : fmtD(x)), tot = I.some((r) => r.berat_kg != null) ? I.reduce((s, r) => s + (+r.berat_kg || 0), 0) : null; // v.233: berat belum ditimbang → dikosongkan, bukan 0,00
   const perTitik = Object.entries(I.reduce((m, r) => ((m[r.bhid] ??= []).push(r), m), {})).map(([b, xs]) => `${esc(b)} (${xs.length})`).join(", ");
-  const baris = (l, v) => `<tr><td style="width:30%">${l}</td><td>${esc(v ?? "") || "-"}</td></tr>`;
+  // v.234: disusun per lembar A4 seperti BA (kop & footer tiap lembar, tanpa judul/URL peramban); isian dua kolom; kode sample tidak terpotong;
+  // satu titik (≤ 40 sample) selalu satu lembar bersama tanda tangan, kiriman lebih panjang dipotong per baris dengan judul kolom diulang.
+  const isian = (xs) => xs.map(([l, v]) => `<th class="l">${l}</th><td>${esc(v ?? "") || "-"}</td>`).join(""), lebar = (l, v) => `<tr><th class="l">${l}</th><td colspan="3">${v}</td></tr>`;
+  const satu = I.length <= 40, titikSaja = [...new Set(I.map((r) => r.bhid))].map((x) => `Titik ${x}`).join(", "); // catatan otomatis "Titik …" tidak diulang
   w.document.open(); w.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Form Kirim Sample ${esc(k.no_kirim)}</title>
   <link href="https://fonts.googleapis.com/css2?family=Caladea:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
-  <style>@page{size:A4 portrait;margin:0} html{background:#eee} body{font-family:Cambria,Caladea,"Times New Roman",serif;font-size:12px;color:#111;box-sizing:border-box;width:210mm;max-width:100%;margin:12px auto;padding:0;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.25)} @media print{html{background:#fff} body{width:210mm;margin:0;box-shadow:none}}
-  table.lay,table.lay>*>tr>td{border:0;padding:0;margin:0;width:100%} .kopA{display:block;width:210mm;max-width:100%} table.lay>tbody>tr>td.isi{padding:2mm 16mm 4mm} .kakiSp{height:28mm} .kaki{width:210mm;max-width:100%} .kaki img{display:block;width:100%}
-  h1{text-align:center;font-size:15px;margin:12px 0 2px;text-decoration:underline} .no{text-align:center;margin-bottom:10px} p{text-align:justify;text-justify:inter-word;hyphens:auto;-webkit-hyphens:auto;line-height:1.45} table{border-collapse:collapse;width:100%;margin:6px 0} td,th{border:1px solid #999;padding:3px 5px;text-align:left;vertical-align:top} th{background:#e6efe9}
-  table.d td,table.d th{font-size:10.5px} table.d td.r{text-align:right} tr{break-inside:avoid} .blok{break-inside:avoid;page-break-inside:avoid} ${CSS_TTDT} .ttd{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:18px;text-align:center} .ttd div{min-height:110px} .sp{height:62px} .nm{font-weight:bold;text-decoration:underline} .m{color:#666}
-  @media print{button{display:none} .kaki{position:fixed;bottom:0;left:0}}</style></head><body data-padat="1">
-  <table class="lay"><thead><tr><td><img class="kopA" src="${KOP_HEADER}"></td></tr></thead><tfoot><tr><td><div class="kakiSp"></div></td></tr></tfoot><tbody><tr><td class="isi">
+  <style>@page{size:A4 portrait;margin:0} body{font-family:"Times New Roman",Tinos,"Liberation Serif",Caladea,serif;font-size:12.5px;color:#111;margin:0;padding:0;background:transparent}
+  .hal{box-sizing:border-box;width:210mm;height:297mm;margin:0 auto 14px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.35);display:flex;flex-direction:column;overflow:hidden}
+  .hal .kh,.hal .kf{display:block;width:100%;flex:0 0 auto} .hal .isi{flex:1 1 auto;min-height:0;overflow:hidden;padding:2mm 20mm 0} .hal .nohal{flex:0 0 auto;text-align:right;font-size:9px;color:#777;padding:1mm 20mm 1.5mm}
+  .src{box-sizing:border-box;width:210mm;background:#fff;padding:2mm 20mm}
+  @media print{.hal{margin:0;box-shadow:none;height:296.5mm;break-after:page;page-break-after:always} .hal:last-child{break-after:auto;page-break-after:auto}}
+  h1{text-align:center;font-size:16px;margin:10px 0 2px;text-decoration:underline} .no{text-align:center;margin-bottom:10px} p{line-height:1.4;margin:8px 0} table{border-collapse:collapse;width:100%;margin:6px 0 10px} td,th{border:1px solid #bfbfbf;padding:3px 6px;text-align:left;vertical-align:top}
+  th{background:#948a54;color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact} th.l{background:#eeece1;color:#111;width:19%} table.d td,table.d th{font-size:11px;padding:2.5px 5px;white-space:nowrap} table.d th{text-align:center;vertical-align:middle} table.d td.c{text-align:center} table.d td.r{text-align:right} table.d td.w,table.d th.w{white-space:normal} .m{color:#666} .blok{break-inside:avoid;page-break-inside:avoid} ${CSS_TTDT}</style></head><body data-padat="1">
+  <div class="src" data-kh="${KOP_HEADER}" data-kf="${KOP_FOOTER}"><section class="alir"${satu ? ' data-satu="1"' : ""}>
   <h1>FORM PENGIRIMAN SAMPLE</h1><div class="no">Nomor: ${esc(k.no_kirim)}${k.status === "DRAFT" ? ' <span class="m">(DRAF)</span>' : ""}</div>
-  <table>${baris("Tanggal kirim", tglPanjang(k.tanggal))}${baris("Tujuan", k.tujuan)}${baris("Penerima (u.p.)", k.penerima)}${baris("Proyek", k.project_nama || k.project)}${baris(kirimPemetaan(k) ? "Stasiun pemetaan (jumlah sampel)" : "Titik bor (jumlah sample)", perTitik)}${baris("Jumlah sample", I.length)}${baris("Total berat (kg)", n2(tot))}${baris("Jumlah karung", k.jumlah_karung)}${baris("No. segel", k.no_segel)}${baris("Status", k.status)}${k.catatan ? baris("Catatan", k.catatan) : ""}</table>
-  ${kirimPemetaan(k) ? `<table class="d"><tr><th style="width:24px">No</th><th>Stasiun</th><th>Kode sampel</th><th>Litologi</th><th>Berat (kg)</th><th>No. kantong</th><th>Catatan</th></tr>
-  ${I.map((r) => `<tr><td>${esc(r.urut)}</td><td>${esc(r.bhid ?? "")}</td><td>${esc(r.sample_no ?? "")}</td><td>${esc(r.geozone_id ?? "")}</td><td class="r">${n2(r.berat_kg)}</td><td>${esc(r.no_kantong ?? "")}</td><td>${esc(r.catatan ?? "")}</td></tr>`).join("")}
-  <tr><th colspan="4" style="text-align:right">Total ${I.length} sampel</th><th style="text-align:right">${n2(tot)}</th><th colspan="2"></th></tr></table>` : `<table class="d"><tr><th style="width:24px">No</th><th>Titik</th><th>No. sample</th><th>ID</th><th>From (m)</th><th>To (m)</th><th>Zona</th><th>Core (m)</th><th>Berat (kg)</th><th>No. kantong</th><th>Catatan</th></tr>
-  ${I.map((r) => `<tr><td>${esc(r.urut)}</td><td>${esc(r.bhid ?? "")}</td><td>${esc(r.sample_no ?? "")}</td><td>${esc(r.sample_id ?? "")}</td><td class="r">${n2(r.depth_from)}</td><td class="r">${n2(r.depth_to)}</td><td>${esc(r.geozone_id ?? "")}</td><td class="r">${n2(r.core_length)}</td><td class="r">${n2(r.berat_kg)}</td><td>${esc(r.no_kantong ?? "")}</td><td>${esc(r.catatan ?? "")}</td></tr>`).join("")}
+  <table><tr>${isian([["Tanggal kirim", tglPanjang(k.tanggal)], ["Proyek", k.project_nama || k.project]])}</tr><tr>${isian([["Tujuan", k.tujuan], ["Penerima (u.p.)", k.penerima]])}</tr>
+  <tr>${isian([["Jumlah sample", I.length], ["Total berat (kg)", n2(tot)]])}</tr><tr>${isian([["Jumlah karung", k.jumlah_karung], ["No. segel", k.no_segel]])}</tr>
+  ${lebar(kirimPemetaan(k) ? "Stasiun (sampel)" : "Titik bor (sample)", perTitik || "-")}${k.catatan && k.catatan.trim() !== titikSaja ? lebar("Catatan", esc(k.catatan)) : ""}</table>
+  ${kirimPemetaan(k) ? `<table class="d"><tr><th>No</th><th>Stasiun</th><th>Kode sampel</th><th>Litologi</th><th>Berat (kg)</th><th>No. kantong</th><th class="w">Catatan</th></tr>
+  ${I.map((r) => `<tr><td class="c">${esc(r.urut)}</td><td>${esc(r.bhid ?? "")}</td><td>${esc(r.sample_no ?? "")}</td><td>${esc(r.geozone_id ?? "")}</td><td class="r">${n2(r.berat_kg)}</td><td>${esc(r.no_kantong ?? "")}</td><td class="w">${esc(r.catatan ?? "")}</td></tr>`).join("")}
+  <tr><th colspan="4" style="text-align:right">Total ${I.length} sampel</th><th style="text-align:right">${n2(tot)}</th><th colspan="2"></th></tr></table>` : `<table class="d"><tr><th>No</th><th>Titik</th><th>No. sample</th><th>ID</th><th>From (m)</th><th>To (m)</th><th>Zona</th><th>Core (m)</th><th>Berat (kg)</th><th>No. kantong</th><th class="w">Catatan</th></tr>
+  ${I.map((r) => `<tr><td class="c">${esc(r.urut)}</td><td>${esc(r.bhid ?? "")}</td><td>${esc(r.sample_no ?? "")}</td><td>${esc(r.sample_id ?? "")}</td><td class="r">${n2(r.depth_from)}</td><td class="r">${n2(r.depth_to)}</td><td class="c">${esc(r.geozone_id ?? "")}</td><td class="r">${n2(r.core_length)}</td><td class="r">${n2(r.berat_kg)}</td><td>${esc(r.no_kantong ?? "")}</td><td class="w">${esc(r.catatan ?? "")}</td></tr>`).join("")}
   <tr><th colspan="8" style="text-align:right">Total ${I.length} sample</th><th style="text-align:right">${n2(tot)}</th><th colspan="2"></th></tr></table>`}
   <div class="blok tahan"><p>${esc(tempatTTD(k.project))}, ${esc(tglPanjang(k.tanggal))}</p>
   ${ttdTabel([{ hd: `Pengirim,<br><b>${KOP.pt}</b>`, img: ttdU ? `<img src="${esc(ttdU)}" alt="">` : `<div class="kosong"></div>`, nm: esc(k.pengirim || "(......................)"), ket: `${esc(k.pengirim_jabatan ?? "")}${k.pengirim_ttd_at ? `<span class="te">Ditandatangani elektronik ${esc(fmtT(new Date(k.pengirim_ttd_at)))}</span>` : ""}` },
     { hd: `Penerima,<br><b>${esc(k.tujuan || TUJUAN_KIRIM)}</b>`, img: ttdR ? `<img src="${esc(ttdR)}" alt="">` : `<div class="kosong"></div>`, nm: esc(k.penerima_ttd_nama || k.penerima || "(......................)"), ket: `${k.penerima_ttd_at ? `Diterima ${esc(fmtT(new Date(k.penerima_ttd_at)))}<span class="te">TTD elektronik penerima</span>` : ""}` }])}
   ${k.diterima_catatan ? `<p style="font-size:10.5px"><b>Catatan penerima:</b> ${esc(k.diterima_catatan)}</p>` : ""}</div>
-  </td></tr></tbody></table>
-  <div class="kaki"><img src="${KOP_FOOTER}"></div>
+  </section></div>
   </body></html>`); w.document.close();
   if (opsi.word) setTimeout(() => document.querySelector("#dokLayer [data-word]")?.click(), 300);
 }
