@@ -775,7 +775,7 @@ async function fotoView(v) {
    <label>Ini formulir apa? *</label><select id="jn">${jenisOpt}</select>
    <div class="row"><div><label>Hole ID <span id="bhReq">*</span></label><input id="bh" data-bhid value="${esc(localStorage.getItem("bhid") || "")}" placeholder="mis. DH-NPG 01" autocapitalize="characters"></div><div><label>Rig</label>${rigField()}</div></div>
    <div class="row" id="halRow"><div><label>Halaman ke- * <span class="muted">(sesuai HAL. di lembar)</span></label><input id="hl" inputmode="numeric" placeholder="1" value="${esc(localStorage.getItem("halLog") || "")}"></div></div>
-   <div class="row" id="tglRow"><div><label>Tanggal formulir</label><input id="tg" type="date" value="${todayWIB()}"></div><div><label>Shift</label><select id="sh"><option value="">—</option><option value="PAGI">Day</option><option value="MALAM">Night</option></select></div></div>
+   <div class="row" id="tglRow"><div><label>Tanggal formulir</label><input id="tg" type="date" value="${todayWIB()}"></div><div><label>Shift</label><select id="sh"><option value="">—</option><option value="PAGI">Day</option>${siangSaja() ? "" : `<option value="MALAM">Night</option>`}</select></div></div>
    <label>Keterangan</label><input id="kt" placeholder="mis. DDR Rig 04 shift malam, hal. 1–2" value="">
    <p class="muted" id="tip"></p>
    <div class="big"><button id="bCam">📷 Ambil foto<small>kamera HP</small></button><button id="bUp" class="sec">🖼️ Unggah foto / PDF<small>galeri, CamScanner, file scan (bisa banyak)</small></button></div>
@@ -896,7 +896,7 @@ function editKirimanModal(t, r, selesai) {
     <label>Jenis formulir<select id="kJ">${scan ? opsi(FORMS, r.form_type) : opsi(ARSIP, r.jenis)}</select></label>
     <label>Hole ID<input id="kB" value="${esc((scan ? r.bhid_hint : r.bhid) ?? "")}" placeholder="mis. DH-NPG 12" autocapitalize="characters"></label>
     ${scan ? "" : `<div class="row"><label>Rig<input id="kR" list="dlRig" value="${esc(r.rig ?? "")}" placeholder="pilih rig" autocapitalize="characters"></label><label>Tanggal<input id="kT" type="date" value="${r.tanggal ?? ""}"></label></div>
-    <label>Shift<select id="kS"><option value="">—</option><option value="PAGI"${r.shift === "PAGI" ? " selected" : ""}>Day (PAGI)</option><option value="MALAM"${r.shift === "MALAM" ? " selected" : ""}>Night (MALAM)</option></select></label>`}
+    <label>Shift<select id="kS"><option value="">—</option><option value="PAGI"${r.shift === "PAGI" ? " selected" : ""}>Day (PAGI)</option>${siangSaja() ? "" : `<option value="MALAM"${r.shift === "MALAM" ? " selected" : ""}>Night (MALAM)</option>`}</select></label>`}
     <div class="row"><label>Halaman<input id="kH" type="number" min="1" inputmode="numeric" value="${(scan ? r.page_no : r.halaman) ?? ""}"></label>${scan ? "" : `<label>Jumlah halaman<input id="kN" type="number" min="1" inputmode="numeric" value="${r.jumlah_halaman ?? ""}"></label>`}</div>
     ${scan ? "" : `<label>Keterangan<input id="kK" value="${esc(r.keterangan ?? "")}"></label>`}
     <label>Alasan perubahan (wajib)<input id="kA" placeholder="mis. salah tulis Hole ID"></label>
@@ -1434,8 +1434,11 @@ function modal(html) {
 }
 // ---------- Personil hadir per shift (dicatat saat Masuk / Keluar shift di Progres bor) ----------
 const JABATAN = ["WSG", "Driller", "Helper", "Mekanik", "Tim moving", "Lainnya"];
+// v.236: proyek yang hanya bekerja siang — pilihan Night (MALAM) tidak ditawarkan, shift selalu Day dan tanggalnya tanggal kalender
+const PROYEK_SIANG_SAJA = new Set(["DSN"]), siangSaja = () => PROYEK_SIANG_SAJA.has(proyekAktif());
 const shiftDari = (d) => { const w = new Date(d.toLocaleString("en-US", { timeZone: TZ })), h = w.getHours();
   const t = new Date(w.getTime() - 6 * 36e5); const tgl = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+  if (siangSaja()) return { tanggal: `${w.getFullYear()}-${String(w.getMonth() + 1).padStart(2, "0")}-${String(w.getDate()).padStart(2, "0")}`, shift: "PAGI" };
   return { tanggal: tgl, shift: h >= 6 && h < 18 ? "PAGI" : "MALAM" }; };
 const kunciPersonil = (rig, tgl, sh) => `personil|${rig}|${tgl}|${sh}`;
 // Daftar personil resmi (diisi admin). Disimpan di HP agar tetap bisa dipilih tanpa sinyal.
@@ -1499,7 +1502,7 @@ async function progView(v) {
   v.innerHTML = `<div class="card"><h2>Progres pemboran</h2>
    <div class="row"><div><label>Rig</label>${rigField()}</div>
    <div><label>Hole ID</label><input id="pb" data-bhid value="${esc(bh)}" autocapitalize="characters"></div>
-   <div style="flex:0.7"><label>Shift</label><select id="sh"><option ${shift === "PAGI" ? "selected" : ""}>PAGI</option><option ${shift === "MALAM" ? "selected" : ""}>MALAM</option></select></div>
+   <div style="flex:0.7"><label>Shift</label><select id="sh"><option ${shift === "PAGI" ? "selected" : ""}>PAGI</option>${siangSaja() ? "" : `<option ${shift === "MALAM" ? "selected" : ""}>MALAM</option>`}</select></div>
    <div style="flex:0.8"><label>Jenis pemboran</label>${pilihJenisBor("jb", bh)}</div></div>
    <p class="muted" id="jbInfo" style="margin:2px 0 0"></p>
    <p class="muted">Setiap tombol membuka kamera (atau galeri bila kotak 🖼️ di bawah dicentang). Koordinat GPS dan jam dicatat otomatis dan dicetak di foto. GPS tetap jalan tanpa sinyal internet.</p>
@@ -2554,7 +2557,7 @@ async function editBaris(tabel, id, selesai) {
   const inp = ([k, l, t]) => {
     const v = nilai(k, t), id2 = `eb_${k}`;
     if (t === "b") return `<label>${esc(l)}<select id="${id2}"><option value="">—</option><option value="1"${v === "1" ? " selected" : ""}>Ya</option><option value="0"${v === "0" ? " selected" : ""}>Tidak</option></select></label>`;
-    if (t === "ev" || t.startsWith("o:")) { const ops = t === "ev" ? Object.keys(EV) : t.slice(2).split(","); if (v && !ops.includes(v)) ops.unshift(v);
+    if (t === "ev" || t.startsWith("o:")) { const ops = t === "ev" ? Object.keys(EV) : t.slice(2).split(",").filter((o) => o !== "MALAM" || !siangSaja()); if (v && !ops.includes(v)) ops.unshift(v);
       return `<label>${esc(l)}<select id="${id2}"><option value="">—</option>${ops.map((o) => `<option value="${esc(o)}"${o === v ? " selected" : ""}>${esc(t === "ev" ? EV[o] ?? o : o)}</option>`).join("")}</select></label>`; }
     return `<label>${esc(l)}<input id="${id2}" value="${esc(v)}" type="${t === "d" ? "date" : t === "w" ? "datetime-local" : "text"}"${t === "n" ? ' inputmode="decimal"' : ""}${k === "bhid" || k === "rig" || k === "lubang_asal" || k === "rigmc_id" ? ' autocapitalize="characters"' : ""}></label>`; };
   const judul = tabel === "borehole" ? `${S.judul} ${esc(id)}` : `${S.judul}${r.bhid ? " · " + esc(r.bhid) : ""}${r.rig ? " · " + esc(r.rig) : ""}`;
@@ -2991,7 +2994,7 @@ async function ddrView(v) {
       <div id="kp2Info" class="muted" style="font-size:12.5px;margin:4px 0"></div>
       <div class="row"><div><label>X / Easting (m)</label><input id="kp2X" inputmode="decimal" placeholder="6 digit"></div><div><label>Y / Northing (m)</label><input id="kp2Y" inputmode="decimal" placeholder="7 digit"></div><div style="flex:.6"><label>Z (m)</label><input id="kp2Z" inputmode="decimal"></div></div>
       <div class="row" style="flex-wrap:wrap"><button class="sec" id="kp2G" type="button" style="flex:1 1 140px">📍 GPS sekarang</button><button class="sec" id="kp2R" type="button" style="flex:1 1 140px">Pakai titik rencana</button><button id="t2Oh" type="button" style="flex:1 1 160px">+ baris open hole titik ke-2</button><button id="t2Cr" type="button" style="flex:1 1 160px">+ baris coring titik ke-2</button></div></div>
-    <div class="row"><div><label>DATE *</label><input id="dt" type="date" value="${shiftNow.tanggal}"></div><div><label>TIME *</label><select id="sh"><option value="PAGI" ${shift === "PAGI" ? "selected" : ""}>Day (06–18)</option><option value="MALAM" ${shift === "MALAM" ? "selected" : ""}>Night (18–06)</option></select></div><div><label>Client *</label><input id="ct" value="${esc(last.contractor ?? "")}"></div></div>
+    <div class="row"><div><label>DATE *</label><input id="dt" type="date" value="${shiftNow.tanggal}"></div><div><label>TIME *</label><select id="sh"><option value="PAGI" ${shift === "PAGI" ? "selected" : ""}>Day (06–18)</option>${siangSaja() ? "" : `<option value="MALAM" ${shift === "MALAM" ? "selected" : ""}>Night (18–06)</option>`}</select></div><div><label>Client *</label><input id="ct" value="${esc(last.contractor ?? "")}"></div></div>
     <div class="row"><div><label>DRILLER *</label>${me?.role === "driller" ? `<input id="dn" value="${esc(me.full_name ?? "")}" readonly title="Nama akun Anda">` : `<input id="dn" value="${esc(last.driller_name ?? "")}">`}</div><div style="flex:.5"><label>CREW *</label><input id="cc" inputmode="numeric" readonly title="Dihitung otomatis: driller + assistant" value="${esc(last.crew_count ?? "")}"></div></div>
     <label>ASSISTANT / CREW lain * <span class="muted">(minimal ${crewMin()} orang termasuk driller)</span></label>
     <datalist id="dlCrew">${[...new Set(masterPersonil().filter((p) => p.aktif !== false).map((p) => p.nama))].map((n) => `<option value="${esc(n)}">`).join("")}</datalist>
@@ -3176,7 +3179,7 @@ async function ddrView(v) {
     const coring = rows("#cr").filter((x) => x[0] || x[1]).map(([f, t, c, rm, b]) => ({ from: num(f), to: num(t), core: num(c), remark: rm || null, ...(bhR(b) ? { bhid: bhR(b) } : {}) }));
     const hours = rows("#hr").filter((x) => x[0] || x[1]).map(([m, s, k, d]) => ({ mulai: bakuJam(m), selesai: bakuJam(s), kategori: k, ket: d || null }));
     const peringatan = []; // tidak menghalangi simpan
-    const row = { project: val("#pj") || null, location: val("#lc") || null, rig: val("#rg").toUpperCase(), rig_type: val("#rt") || null, report_date: val("#dt"), shift: $("#sh").value,
+    const row = { project: val("#pj") || null, location: val("#lc") || null, rig: val("#rg").toUpperCase(), rig_type: val("#rt") || null, report_date: val("#dt"), shift: siangSaja() ? "PAGI" : $("#sh").value,
       bhid: bhJenis(val("#bh"), $("#jbd").value) || null, jenis_bor: $("#jbd").value, contractor: val("#ct"), driller_name: val("#dn"), helpers: ambilCrew().map((x) => x.nama).join(", ") || null, crew_count: num(val("#cc")),
       crew: [...(val("#dn") ? [{ nama: val("#dn"), jabatan: "Driller" }] : []), ...ambilCrew(), ...crewDDR.filter((x) => x.jabatan === "WSG")],
       hm_start: num(val("#h1")), hm_end: num(val("#h2")), weather: $("#wx").value, notes: val("#nt") || null, hole_type: $("#ht").value, rod_m: num(val("#rd")),
@@ -9926,7 +9929,7 @@ async function abslView(v) {
   const proj = proyekKeu(), pj = JSON.parse(localStorage.getItem("projects") || "[]").find((p) => p.code === proj), rigs = pj?.rigs?.length ? pj.rigs : myTugas?.rigs ?? [];
   const sNow = shiftDari(new Date()), dari = sessionStorage.getItem("abslDari") || new Date(Date.parse(todayWIB()) - 6 * 864e5).toISOString().slice(0, 10), sampai = sessionStorage.getItem("abslSampai") || todayWIB();
   v.innerHTML = `<div class="card"><h2>Absensi tim lapangan</h2><p class="muted">Foto bersama tim <b>sebelum berangkat</b> dan <b>setelah pulang</b>, lalu isi nama-namanya (sama seperti foto crew di DDR). Jam dan GPS tercetak di foto. Daftar ini diuji silang dengan crew DDR dan Masuk/Keluar shift di Progres bor. Hanya untuk internal perusahaan.</p>
-    <div class="row" style="flex-wrap:wrap;align-items:flex-end">${pilihProyekKeu("ap")}<div><label>Tanggal shift</label><input id="aTg" type="date" value="${sNow.tanggal}"></div><div><label>Shift</label><select id="aSh"><option ${sNow.shift === "PAGI" ? "selected" : ""}>PAGI</option><option ${sNow.shift === "MALAM" ? "selected" : ""}>MALAM</option></select></div>
+    <div class="row" style="flex-wrap:wrap;align-items:flex-end">${pilihProyekKeu("ap")}<div><label>Tanggal shift</label><input id="aTg" type="date" value="${sNow.tanggal}"></div><div><label>Shift</label><select id="aSh"><option ${sNow.shift === "PAGI" ? "selected" : ""}>PAGI</option>${siangSaja() ? "" : `<option ${sNow.shift === "MALAM" ? "selected" : ""}>MALAM</option>`}</select></div>
       <div><label>Rig</label><select id="aRg">${rigs.map((r) => `<option ${localStorage.getItem("abslRig") === r ? "selected" : ""}>${esc(r)}</option>`).join("") || `<option value="">(proyek tanpa rig)</option>`}</select></div></div>
     <div id="aSt" class="muted" style="margin-top:8px"></div>
     <div class="row" style="margin-top:8px"><button id="aB">📷 Foto tim BERANGKAT</button><button id="aP">📷 Foto tim PULANG</button></div>
