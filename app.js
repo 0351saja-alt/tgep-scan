@@ -458,7 +458,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-29.234";
+const APP_VERSION = "2026-12-29.235";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -9507,7 +9507,7 @@ async function lapisanStasiun() {
 // v.209: token login dikirim ke service worker → file peta diambil dari bucket privat Supabase (hanya pengguna terdaftar)
 function tokenKeSW(s, keluar = false) { try { navigator.serviceWorker?.ready.then((r) => r.active?.postMessage(keluar ? { t: "keluar" } : { t: "token", v: s?.access_token ?? null })); } catch {} }
 // v.225: dipindah ke sini (sebelum render pertama) — dulu memuat ulang aplikasi di menu Kirim sample menampilkan layar kosong
-const TUJUAN_KIRIM = "PT NUSA PRIMA GEMILANG", UP_KIRIM = "Haryo Purnomo", PENGIRIM_KIRIM = "Imam Gazali";
+const TUJUAN_KIRIM = "PT NUSA PRIMA GEMILANG", PENGIRIM_KIRIM = "Imam Gazali";
 sb.auth.onAuthStateChange(async (e, s) => {
   if (s?.access_token) tokenKeSW(s); else if (e === "SIGNED_OUT" && (localStorage.getItem("manualLogout") || navigator.onLine)) tokenKeSW(null, true);
   if (s) localStorage.setItem("lastUser", JSON.stringify({ id: s.user.id, email: s.user.email }));
@@ -10292,7 +10292,7 @@ async function sampelPetaView(v) {
   v.innerHTML = `<div class="card"><h2>Daftar sample pemetaan · ${esc(proj)}</h2>
     <p class="muted" style="margin-top:0">Diambil dari stasiun di menu 🗺️ Mapping yang dijawab <b>ada sampel</b>. Centang sampel yang dikirim, isi berat dan jumlah karung, lalu simpan. Satu form boleh berisi beberapa stasiun.</p>
     <div class="row" style="flex-wrap:wrap"><div style="flex:1 1 130px"><label>Tanggal kirim</label><input type="date" id="spT" value="${hariIni}"></div><div style="flex:1 1 180px"><label>Tujuan (perusahaan)</label><input id="spJ" value="${esc(TUJUAN_KIRIM)}"></div>
-      <div style="flex:1 1 150px"><label>Pengirim (tanda tangan)</label><select id="spP"><option>${esc(PENGIRIM_KIRIM)}</option></select></div><div style="flex:1 1 150px"><label>Penerima (u.p.)</label><input id="spR" value="${esc(UP_KIRIM)}"></div>
+      <div style="flex:1 1 150px"><label>Pengirim (tanda tangan)</label><select id="spP"><option>${esc(PENGIRIM_KIRIM)}</option></select></div><div style="flex:1 1 150px"><label>Penerima (u.p.)</label><input id="spR" value="${esc(siteRepBawaan(proyekAktif()))}"></div>
       <div style="flex:0 1 110px"><label>Jumlah karung</label><input id="spK" inputmode="numeric"></div><div style="flex:1 1 130px"><label>No. segel</label><input id="spS"></div></div>
     <label>Catatan</label><input id="spC" value="Sampel pemetaan ${esc(proj)}">
     <div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="sec" id="spAll" style="flex:0;white-space:nowrap">Centang semua</button><button class="sec" id="spX" style="flex:0;white-space:nowrap">⬇ Daftar Excel</button></div>
@@ -10343,7 +10343,7 @@ async function sampelBorView(v) {
       <div style="flex:1 1 180px"><label>Proyek</label><select id="kpPj">${(() => { const cur = proyekAktif() || "", pj = daftarProyek().filter((p) => !cur || p.code === cur); return pj.length ? pj.map((p) => `<option value="${esc(p.code)}" ${p.code === cur ? "selected" : ""}>${esc(p.nama)}</option>`).join("") : `<option value="">(proyek sesuai penugasan)</option>`; })()}</select></div>
       <div style="flex:1 1 150px"><label>Tujuan (perusahaan)</label><input id="kpJ" value="${esc(TUJUAN_KIRIM)}" placeholder="nama perusahaan / lab tujuan"></div></div>
     <div class="row" style="flex-wrap:wrap"><div style="flex:1 1 150px"><label>Pengirim (tanda tangan)</label><select id="kpP"><option>${esc(PENGIRIM_KIRIM)}</option></select></div>
-      <div style="flex:1 1 150px"><label>Penerima (u.p.)</label><input id="kpR" value="${esc(UP_KIRIM)}"></div>
+      <div style="flex:1 1 150px"><label>Penerima (u.p.)</label><input id="kpR" value="${esc(siteRepBawaan(proyekAktif()))}"></div>
       <div style="flex:0 1 110px"><label>Jumlah karung titik ini</label><input id="kpK" inputmode="numeric"></div>
       <div style="flex:1 1 130px"><label>No. segel</label><input id="kpS"></div></div>
     <label>Catatan</label><input id="kpC">
@@ -10527,8 +10527,8 @@ const tglTerbilang = (t) => { try { const d = new Date(t + "T12:00:00"); return 
 const BASTP_CEK = ["Seluruh titik dalam daftar telah dikerjakan (atau perubahan disetujui tertulis)", "Kedalaman aktual telah diverifikasi", "Seluruh core dan sampel telah diserahkan", "Data pemboran dan dokumentasi (DDR, drilling log, foto core) telah lengkap"];
 const SITE_REP = { nama: "Haryo Purnomo", jabatan: "Site Representative" };
 // v.224: Site Representative dipilih lewat dropdown di form BA/BASTP. Daftar = nama di bawah + nama yang pernah dipakai di BA proyek itu.
-// Nama bawaan hanya untuk BA baru; BA yang sudah tersimpan tetap memakai nama yang tercatat di BA itu.
-const SITE_REP_PILIHAN = ["Haryo Purnomo", "Muh. Ikbal"], SITE_REP_PROYEK = { DSN: "Muh. Ikbal" };
+// Nama bawaan hanya untuk BA baru; BA yang sudah tersimpan tetap memakai nama yang tercatat di BA itu. Ejaan nama DSN: Muh. Iqbal (v.235).
+const SITE_REP_PILIHAN = ["Haryo Purnomo", "Muh. Iqbal"], SITE_REP_PROYEK = { DSN: "Muh. Iqbal" };
 const siteRepBawaan = (proyek) => SITE_REP_PROYEK[proyek] ?? SITE_REP.nama;
 const samaNama = (a, b) => String(a ?? "").trim().replace(/\s+/g, " ").toLowerCase() === String(b ?? "").trim().replace(/\s+/g, " ").toLowerCase();
 // v.92: template alasan stop bor
