@@ -1,0 +1,12 @@
+{
+ "kertas": "A3 mendatar", "lebar": 420, "tinggi": 297,
+ "bingkai_luar": [4.4, 4, 411, 289],
+ "bingkai_peta": [17.5, 12.6, 312.5, 270.9],
+ "panel": [337.3, 75.3],
+ "huruf": "Caladea",
+ "warna_utm": "#c00000", "warna_geografis": "#8a8a8a", "warna_wiup": "#e00000",
+ "skala_baku": [1000, 2000, 2500, 5000, 10000, 15000, 20000, 25000, 30000, 40000, 50000, 75000, 100000, 250000],
+ "tepi_minimum_mm": 8,
+ "relief": ["#a7c9a0","#d8e3b0","#efe6c4","#e2c79e","#c9a27e","#b89a8a"],
+ "kontur": "#8a6a4a", "kontur_indeks": "#6b4426", "sungai": "#2b8cdc"
+}
