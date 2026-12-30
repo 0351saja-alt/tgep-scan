@@ -1,0 +1,552 @@
+{
+ "_ket": "Data tetap peta A3 standar proyek DSN; isinya mengikuti proyek.json plugin peta-a3-standar",
+ "kode": "DSN",
+ "lokasi": [
+  "WIUP PT DUA SAUDARA NICKELINDO (DSN)",
+  "KABUPATEN MOROWALI, SULAWESI TENGAH"
+ ],
+ "epsg": 32751,
+ "wiup": {
+  "label": "WIUP PT Dua Saudara Nickelindo"
+ },
+ "skala": 25000,
+ "pusat": [
+  365832.8,
+  9726424
+ ],
+ "logo": [
+  "logo_npg.png",
+  "terra"
+ ],
+ "dem": {
+  "berkas": "dem.png",
+  "kiri": 361880.0,
+  "atas": 9729856.0,
+  "res": 8
+ },
+ "elevasi": [
+  200,
+  850
+ ],
+ "sungai": "sungai.json",
+ "label_titik": {
+  "bor": "Titik bor rencana (NPG-DSN)"
+ },
+ "situasi": {
+  "pulau": "Sulawesi",
+  "kabupaten": "Morowali"
+ },
+ "sumber": [
+  "Batas WIUP: klien. DEM: DEMNAS (Badan Informasi Geospasial)."
+ ],
+ "larangan_berkas": [
+  "tracking_2022"
+ ],
+ "letak_nama": {
+  "AIR": [
+   0.0,
+   7.0,
+   "center"
+  ],
+  "LT01": [
+   0.0,
+   -7.0,
+   "center"
+  ],
+  "LT02": [
+   4.8,
+   0.0,
+   "left"
+  ],
+  "STA001": [
+   -4.2,
+   1.2,
+   "right"
+  ],
+  "STA002": [
+   4.2,
+   5.6,
+   "left"
+  ],
+  "STA003": [
+   4.2,
+   1.2,
+   "left"
+  ],
+  "STA004": [
+   4.2,
+   1.2,
+   "left"
+  ],
+  "STA005": [
+   -4.2,
+   1.2,
+   "right"
+  ],
+  "STA006": [
+   4.2,
+   1.2,
+   "left"
+  ],
+  "STA007": [
+   4.2,
+   -4.6,
+   "left"
+  ],
+  "STA008": [
+   4.2,
+   1.2,
+   "left"
+  ],
+  "STA009": [
+   -4.2,
+   1.2,
+   "right"
+  ],
+  "STA010": [
+   -4.2,
+   1.2,
+   "right"
+  ],
+  "STA011": [
+   -4.2,
+   1.2,
+   "right"
+  ],
+  "STA012": [
+   4.2,
+   1.2,
+   "left"
+  ],
+  "STA013": [
+   4.2,
+   1.2,
+   "left"
+  ],
+  "STA014": [
+   4.2,
+   1.2,
+   "left"
+  ],
+  "STA015": [
+   4.2,
+   -4.6,
+   "left"
+  ],
+  "STA016": [
+   4.2,
+   1.2,
+   "left"
+  ],
+  "STA017": [
+   4.2,
+   1.2,
+   "left"
+  ],
+  "STA017B": [
+   4.2,
+   -8.0,
+   "left"
+  ],
+  "STA018": [
+   -4.2,
+   1.2,
+   "right"
+  ],
+  "STA018B": [
+   4.2,
+   -4.6,
+   "left"
+  ],
+  "STA019": [
+   4.2,
+   1.2,
+   "left"
+  ],
+  "STA019B": [
+   4.2,
+   1.2,
+   "left"
+  ],
+  "STA020": [
+   4.2,
+   1.2,
+   "left"
+  ],
+  "STA020B": [
+   -4.2,
+   1.2,
+   "right"
+  ],
+  "STA021": [
+   4.2,
+   1.2,
+   "left"
+  ],
+  "STA021B": [
+   4.2,
+   -4.6,
+   "left"
+  ],
+  "STA022B": [
+   4.2,
+   1.2,
+   "left"
+  ],
+  "STA023B": [
+   4.2,
+   -4.6,
+   "left"
+  ],
+  "STA024B": [
+   4.2,
+   1.2,
+   "left"
+  ],
+  "STA025B": [
+   -4.2,
+   1.2,
+   "right"
+  ],
+  "STA026B": [
+   4.2,
+   1.2,
+   "left"
+  ],
+  "STA027B": [
+   4.2,
+   1.2,
+   "left"
+  ],
+  "STA028B": [
+   4.2,
+   5.6,
+   "left"
+  ],
+  "STA029B": [
+   -4.2,
+   1.2,
+   "right"
+  ],
+  "STA030B": [
+   4.2,
+   1.2,
+   "left"
+  ],
+  "STA031B": [
+   4.2,
+   1.2,
+   "left"
+  ],
+  "STA032": [
+   4.2,
+   1.2,
+   "left"
+  ],
+  "STA033": [
+   4.2,
+   1.2,
+   "left"
+  ],
+  "STA034": [
+   4.2,
+   1.2,
+   "left"
+  ],
+  "STA035": [
+   -4.2,
+   -4.6,
+   "right"
+  ],
+  "STA036": [
+   -4.2,
+   1.2,
+   "right"
+  ],
+  "STB001": [
+   4.2,
+   1.2,
+   "left"
+  ],
+  "STB002": [
+   4.2,
+   1.2,
+   "left"
+  ],
+  "STB003": [
+   4.2,
+   1.2,
+   "left"
+  ],
+  "STB004": [
+   4.2,
+   1.2,
+   "left"
+  ],
+  "STB005": [
+   4.2,
+   1.2,
+   "left"
+  ],
+  "STB006": [
+   -2.0,
+   7.0,
+   "right"
+  ],
+  "STB007": [
+   -8.0,
+   6.5,
+   "left"
+  ],
+  "STB008": [
+   4.2,
+   1.2,
+   "left"
+  ],
+  "STB009": [
+   4.2,
+   1.2,
+   "left"
+  ],
+  "STB010": [
+   4.2,
+   1.2,
+   "left"
+  ],
+  "STB011": [
+   -4.2,
+   1.2,
+   "right"
+  ],
+  "STB012": [
+   -4.2,
+   -4.6,
+   "right"
+  ],
+  "STB013": [
+   -4.2,
+   1.2,
+   "right"
+  ],
+  "STB014": [
+   -4.2,
+   1.2,
+   "right"
+  ],
+  "STB029": [
+   -4.2,
+   5.6,
+   "right"
+  ],
+  "STB030": [
+   4.2,
+   -4.6,
+   "left"
+  ],
+  "STB031": [
+   4.2,
+   1.2,
+   "left"
+  ],
+  "STB032": [
+   4.2,
+   -4.6,
+   "left"
+  ],
+  "STB033": [
+   -4.2,
+   1.2,
+   "right"
+  ],
+  "STB034": [
+   4.2,
+   1.2,
+   "left"
+  ],
+  "STB035": [
+   4.2,
+   1.2,
+   "left"
+  ],
+  "STB036": [
+   -4.2,
+   1.2,
+   "right"
+  ],
+  "STB037": [
+   4.2,
+   1.2,
+   "left"
+  ],
+  "STB038": [
+   -4.2,
+   1.2,
+   "right"
+  ],
+  "STB039": [
+   4.2,
+   1.2,
+   "left"
+  ],
+  "STB040": [
+   -4.2,
+   -4.6,
+   "right"
+  ],
+  "STB041": [
+   4.2,
+   1.2,
+   "left"
+  ],
+  "STB042": [
+   4.2,
+   -4.6,
+   "left"
+  ],
+  "STB043": [
+   4.2,
+   1.2,
+   "left"
+  ],
+  "STB044": [
+   4.2,
+   1.2,
+   "left"
+  ],
+  "BRSOIL01": [
+   4.2,
+   1.2,
+   "left"
+  ],
+  "BRSOIL02": [
+   4.2,
+   1.2,
+   "left"
+  ],
+  "BRSOIL03": [
+   4.2,
+   1.2,
+   "left"
+  ],
+  "BRSOIL05": [
+   4.2,
+   -7.5,
+   "left"
+  ],
+  "LATERITE": [
+   4.2,
+   1.2,
+   "left"
+  ],
+  "LT BD TERJAL": [
+   -4.2,
+   1.2,
+   "right"
+  ],
+  "NPG-DSN-01": [
+   8.5,
+   -4.0,
+   "left"
+  ],
+  "NPG-DSN-02": [
+   -8.5,
+   0.0,
+   "right"
+  ],
+  "NPG-DSN-03": [
+   8.5,
+   0.0,
+   "left"
+  ],
+  "NPG-DSN-04": [
+   0.0,
+   -10.5,
+   "center"
+  ],
+  "NPG-DSN-05": [
+   -8.5,
+   0.0,
+   "right"
+  ],
+  "NPG-DSN-06": [
+   -7.0,
+   7.0,
+   "right"
+  ],
+  "NPG-DSN-07": [
+   0.0,
+   10.5,
+   "center"
+  ],
+  "NPG-DSN-08": [
+   10.5,
+   0.0,
+   "left"
+  ],
+  "NPG-DSN-09": [
+   8.5,
+   -8.0,
+   "left"
+  ],
+  "NPG-DSN-10": [
+   8.5,
+   0.0,
+   "left"
+  ],
+  "NPG-DSN-11": [
+   -8.5,
+   0.0,
+   "right"
+  ],
+  "NPG-DSN-12": [
+   0.0,
+   10.5,
+   "center"
+  ],
+  "NPG-DSN-13": [
+   -7.2,
+   -4.5,
+   "right"
+  ],
+  "NPG-DSN-14": [
+   -8.5,
+   0.0,
+   "right"
+  ],
+  "PH01": [
+   -6.5,
+   0.0,
+   "right"
+  ],
+  "PH02": [
+   6.5,
+   -1.0,
+   "left"
+  ],
+  "PH05": [
+   -6.5,
+   0.0,
+   "right"
+  ],
+  "PH06": [
+   4.0,
+   8.5,
+   "left"
+  ],
+  "PH07": [
+   6.5,
+   -1.0,
+   "left"
+  ],
+  "CAMP DSN (FC)": [
+   2.0,
+   7.0,
+   "center"
+  ],
+  "CAMP TERRA": [
+   4.0,
+   -7.0,
+   "left"
+  ]
+ }
+}
