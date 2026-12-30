@@ -1,0 +1,20 @@
+{
+ "versi": "1.0.1",
+ "berkas": {
+  "scripts/buat_peta.py": "becdfe414efec65a42986811564e7a8a6b32f2a5d62a64db7a2e45469cdc63aa",
+  "scripts/kunci.py": "8a302477cdcf1b16be3325a8ab422ec4f8e04a371cfb17f757327b3a9134e766",
+  "scripts/periksa.py": "c49f6aca0e98f6d3aba0446b0d32fe3e775c9f906a6400d59344dce4b833c158",
+  "scripts/requirements.txt": "5c18186f47800644829c0b57abf71f5d0c75b5a1ebccaa8f5944251f6adab869",
+  "standar/gaya.json": "6a6a448b0cadacb94c135f7423f5b41a10246f53c75ddce656ace8a653c79f75",
+  "standar/huruf/Caladea-Bold.ttf": "ae3cb2dcbc925809dd29d2a44e9802211cab66be541bacbfc9c08c74b27c3742",
+  "standar/huruf/Caladea-BoldItalic.ttf": "ccabaa7b7e2fdf253d2b1a5fa699dd8a3df8d835a9eb285ad82631a677eb76c0",
+  "standar/huruf/Caladea-Italic.ttf": "4359a8e24f748b6447b1ff6d7a174febe70961d29f8bb8634b56dacd740a3deb",
+  "standar/huruf/Caladea-Regular.ttf": "f1e899278b7b4491aba5b6a8253c4b04c050cc59b21865be5c37559a775153cd",
+  "standar/huruf/LISENSI_Caladea.txt": "fdcbde3df55bf0305856d516a80d795463824abcfce755ba76fb41d91e359e2a",
+  "standar/logo/terra.png": "ad3f4452d40a8db8f9133531718efda6d857b7bac32ad913505d05f1f1c68590",
+  "standar/situasi/kabupaten.geojson": "92fd65b07ad5bd07cd0b1d328c2c1dd0f4e74c336a6e25dcace866e23dcf7ee9",
+  "standar/situasi/provinsi.geojson": "11deb913391b13f654afff2a6f46e6e5d7df365cefea620fda76d6c5f8b4c8fa",
+  "standar/situasi/pulau.json": "7fda80d0d17eafd7292e69d47cc2921efb35b12eef656f71d7283c32d9314b5e",
+  "standar/tata_letak.json": "91a0abd8c7961fbb957946f6b748d5151a92f92b4f006017c92adb9807253cfe"
+ }
+}
