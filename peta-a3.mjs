@@ -2,7 +2,7 @@
 // vendor/peta-a3/standar/ (salinan persis folder standar plugin) dan dicocokkan dengan sidik di kunci.json. Jangan menulis warna/ukuran di sini:
 // ubah lewat plugin (kunci.py --naik), lalu salin folder standar + kunci.json dan naikkan VERSI.
 // Hasil: PDF vektor A3 berkoordinat (GeoPDF ISO 32000, terbaca Avenza) + SVG untuk pratinjau/PNG. Tidak bergantung pada app.js.
-export const VERSI = "1.0.0";
+export const VERSI = "1.0.1";
 const DASAR = "vendor/peta-a3/", PT = 25.4 / 72;
 const BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 export class Tolak extends Error {}
