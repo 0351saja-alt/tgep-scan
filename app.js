@@ -6362,7 +6362,7 @@ async function blok3D(L, prof, o = {}) {
   return `<svg width="${o.fit ? "100%" : W}" viewBox="0 0 ${W} ${H}" style="background:linear-gradient(#eaf2f7,#fff);font-family:Arial,sans-serif;${o.fit ? `max-height:${o.fit}px;` : ""}"><defs>${filt}<linearGradient id="tanah" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b98b62"/><stop offset=".55" stop-color="#8b5e3c"/><stop offset="1" stop-color="#5b4636"/></linearGradient></defs>${g}</svg>${leg}`;
 }
 // ---------- v.241: rekap kendala lapangan untuk pesan WA ----------
-// Sumber: catatan DDR (per baris), rincian jam DDR, dan keterangan kejadian/foto. Teks tim dipakai apa adanya, tidak ditafsirkan.
+// Sumber: catatan DDR (per baris), rincian jam DDR, dan keterangan kejadian/foto. Bahasanya dirapikan menjadi formal (kdFormal); catatan asli tetap ditampilkan di layar untuk dicek.
 // Tiap butir: { rig, bhid, tgl, teks, jenis } — KENDALA ikut pesan; KEGIATAN (moving, finish) dan INTERNAL (oli, alat, urusan pribadi) hanya ditawarkan.
 const KD_MASALAH = /kendala|masalah|hambat|rusak|macet|mogok|jatuh|jepit|stuck|\bstak\b|lengket|melekat|longsor|runtuh|sulit|susah|keras|lambat|slow|hujan|licin|banjir|terjal|jauh|[nt]unggu|tunda|tidak (?:bisa|ada|dapat)|\bbelum\b|gagal|bocor|patah|\blos\b|\bloss\b|water ?table|water tebel|perbaik|mengencangkan|safety|bo[ul]+der|kurang air|perubahan titik|(?:buat|buka|membuka) (?:akses|jalur)|cari titik|baru dapat/i;
 const KD_KEGIATAN = /moving|pindah|finish|finis\b|selesai|\blanjut|melanjutkan|sudah (?:di |tiba )?(?:di )?titik|\btiba\b|istirahat|makan|sholat|pemasangan|pasang|set ?up|setting|persiapan|penggantian|mulai|\bstar\b/i;
@@ -6370,7 +6370,33 @@ const KD_INTERNAL = /\boli\b|solar|\bbbm\b|grease|\bgress\b|pelumas|buang air|to
 const KD_JAM = { "WEATHER/UNSAVE CONDITION": "Cuaca / kondisi tidak aman", "WAITING WATER": "Menunggu air", "WAITING ACCESS": "Menunggu akses", "SERVICE/MAINTENANCE": "Servis / perbaikan rig", "HOLE CONDITION/CEMENTING": "Kondisi lubang / cementing", "RUNNING/PULL UP/STUCK ROD": "Stang terjepit / tarik stang", "HANDLING HOLE": "Penanganan lubang" };
 function kdRapi(t) {
   let x = String(t ?? "").replace(/\[[^\]]*\]/g, " ").replace(/^\s*(?:\d{1,2}[.)]\s*(?!\d)|[•\-–*]\s*)/, "").replace(/[*_~]/g, "").replace(/\bSTB\b/gi, "EOH").replace(/\s+/g, " ").trim();
-  if (x.length > 6 && x === x.toUpperCase()) x = x.toLowerCase().replace(/\b(?:npg|dsn|dh|ph|eoh|bd|br|lv)\b|\bph ?\d+/g, (k) => k.toUpperCase());
+  if (x.length > 3 && x === x.toUpperCase()) x = x.toLowerCase().replace(/\b(?:npg|dsn|dh|ph|eoh|bd|br|lv)\b|\bph ?\d+/g, (k) => k.toUpperCase());
+  return x ? x[0].toUpperCase() + x.slice(1) : "";
+}
+// Bahasa lapangan → bahasa laporan formal. Hanya ejaan, istilah, dan susunan yang diganti; angka, lokasi, dan isi tidak ditambah atau dikurangi.
+const KD_FORMAL = [
+  // ejaan & istilah
+  [/\b(?:barell+|barel|vore barrel|barrell|core barell)\b/gi, "barrel"], [/\bcore barrel\b|\bbarrel\b/gi, "core barrel"], [/\b(?:batang|stang) root\b|\broot (?=sta?c?k)/gi, "batang bor "], [/\bstang\b/gi, "batang bor"],
+  [/\bstak\b|\bstuck\b/gi, "terjepit"], [/\bst(?:eak|ake) ?out\b/gi, "stake out"], [/\bgir ?box\b|\bgeer ?box\b|\bgear ?box\b/gi, "gearbox"], [/\bbolder\b/gi, "boulder"], [/\bsap\b/gi, "saprolit"], [/\bsaprolite\b/gi, "saprolit"], [/\bzona BD\b/gi, "zona bedrock"], [/\bspeed mempam\b/gi, "speed mempam"],
+  [/\bNPC-DSN/gi, "NPG-DSN"], [/\bNPG-DSN ?(\d)/gi, "NPG-DSN-$1"], [/\brig ?0?(\d)\b/gi, "Rig $1"], [/\bketitik\b/gi, "ke titik"], [/\bkepermukaan\b/gi, "ke permukaan"], [/\bsehinbgga\b/gi, "sehingga"], [/\bcuttingan\b/gi, "cutting"], [/\bdi (keluar|naik|angkat|buka|bor|tambah|ganti|tumbuk)( kan|kan)?\b/gi, (_, a, b) => "di" + a.toLowerCase() + (b ? "kan" : "")], [/\bmaterial nya\b/gi, "material"],
+  [/\bwater ?(?:table|tebel)\b/gi, "muka air tanah"], [/\bfini?sh? safety\b/gi, "Pengeboran dihentikan demi keselamatan"], [/\bclay-rich saprolit\b/gi, "Saprolit kaya lempung"], [/\bslow drilling progress\b/gi, "Kemajuan pengeboran lambat"],
+  [/\bloss by mud and muka air tanah ([\d.,]+) m from ([\d.,]+) to ([\d.,]+)/gi, "Loss $1 m pada kedalaman $2–$3 m akibat lumpur dan muka air tanah"],
+  // kedalaman & jam
+  [/\b(?:di|pada) ?(?:ke ?dalam(?:an)?|meter(?:an)?) ?(\d+(?:[.,]\d+)?)(?: ?m(?:eter)?\b)? ?(?:-|–|ke|sampai|s\/d) ?(\d+(?:[.,]\d+)?)(?: ?m(?:eter)?\b)?/gi, "pada kedalaman $1–$2 m"],
+  [/\b(?:di|pada) ?(?:ke ?dalam(?:an)?|meter(?:an)?) ?(\d+(?:[.,]\d+)?)(?![\d–]|[.,]\d)(?: ?m(?:eter)?\b)?/gi, "pada kedalaman $1 m"], [/\bpada meteran\b/gi, "pada kedalaman"],
+  [/\b(?:(?:mulai )?dari )?(?:jam |pukul )?(\d{1,2})[.:](\d{2}) ?(?:-|–|sampai(?: jam)?) ?(\d{1,2})[.:-](\d{2})\b(?! ?m\b)/gi, (t, a, b, c, d) => (+a < 24 && +b < 60 && +c < 24 && +d < 60 ? `pukul ${a.padStart(2, "0")}.${b}–${c.padStart(2, "0")}.${d}` : t)],
+  [/^kendala (hujan)/i, "Hujan"],
+  // susunan kalimat
+  [/\bpada saat (?:di bor|dibor|dilakukan pengeboran)\b/gi, "saat pengeboran"], [/\bpada saat\b|\bketika\b/gi, "saat"], [/\bdinaikkan ke permukaan\b/gi, "diangkat ke permukaan"], [/\bsaat core barrel akan diangkat/gi, "saat core barrel diangkat"], [/\b(?:sering ?kali|seringkali)\b/gi, "sering"], [/\bterkadang\b/gi, "kadang-kadang"],
+  [/\bsering (?:ter)?jatuh pada core barrel/gi, "sering terjatuh dari core barrel"], [/\bdikeluarkan (?:pada|di) core barrel/gi, "dikeluarkan dari core barrel"], [/\bsaat dikeluarkan dari core barrel cukup sulit/gi, "cukup sulit dikeluarkan dari core barrel"], [/\bsaat pengeboran dan cukup sulit/gi, "saat pengeboran serta cukup sulit"],
+  [/\b(?:susah|sulit) (?:mem)?buka(?: batang bor)?\b/gi, "batang bor sulit dibuka"], [/\bpembuka batang bor keras\b/gi, "Batang bor sulit dibuka"], [/\bsusah\b/gi, "sulit"], [/\bmelengket\b|\blengket\b/gi, "melekat"],
+  [/\bsumber air (?=kebutuhan)/gi, "Sumber air untuk "], [/\bLV tidak (?:bisa|dapat) support\b/gi, "Kendaraan operasional (LV) tidak dapat mendukung kegiatan"], [/\btidak bisa\b/gi, "tidak dapat"], [/\bakibat material melekat/gi, "akibat material yang melekat"], [/\bputaran core barrel lambat/gi, "putaran core barrel melambat"], [/\bterjadi longsor\b/gi, "terjadi longsoran"],
+  [/\bmengalami longsor\/runtuh\b/gi, "mengalami runtuhan"], [/\bterisi kembali material cutting/gi, "terisi kembali oleh material cutting"], [/\bmenunggu (?:hasil )?(?:titik )?stake ?out(?: titik)?/gi, "menunggu hasil stake out titik"], [/^menunggu akses: (menunggu)/i, "$1"], [/\bkurang lebih sekitar\b/gi, "sekitar"], [/\bperbaiki\b/gi, "Perbaikan"], [/\bcari titik\b/gi, "pencarian titik"], [/\b(?:serta |dan )?buat akses\b/gi, (t) => (/serta|dan/i.test(t) ? "dan pembuatan akses" : "Pembuatan akses")], [/\bmoving dan pencarian/gi, "moving, pencarian"], [/\bbutuh di/gi, "perlu di"], [/\bbutuh\b/gi, "memerlukan"],
+  [/\btetapi perubahan titik/gi, "tetapi terdapat perubahan titik"], [/\bsudah titik di\b/gi, "sudah berada di titik"], [/^angkat core/i, "Pengangkatan core"], [/\bmengencangkan\b/gi, "Pengencangan"], [/\bdi hari sebelumnya\b/gi, "dari hari sebelumnya"], [/\bkemajuan bor\b/gi, "kemajuan pengeboran"], [/\bdan set peralatan/gi, "dan penyetelan peralatan"], [/^jam kedua\b/i, "Pada jam kedua"], [/\bRIG\b(?! \d)/g, "rig"], [/ (Terjal|Mesin|Palu)\b/g, (t) => t.toLowerCase()], [/: ([a-z])/g, (_, a) => ": " + a.toUpperCase()],
+];
+function kdFormal(t) {
+  let x = String(t ?? ""); for (const [r, b] of KD_FORMAL) x = x.replace(r, b);
+  x = x.replace(/\s+([,;.])/g, "$1").replace(/\s+/g, " ").replace(/[.\s]+$/, "").trim();
   return x ? x[0].toUpperCase() + x.slice(1) : "";
 }
 const kdKata = (t) => new Set(String(t).toLowerCase().match(/\d+(?:[.,:]\d+)*|[a-z]{3,}/g) ?? []);
@@ -6398,6 +6424,7 @@ function kumpulKendala(dd, ev) {
     // lubang mengikuti DDR rig di tanggal itu; pilihan lubang di HP kadang masih lubang sebelumnya
     const d = dd.find((x) => x.rig === e.rig && x.report_date === e.tgl); tambah(e.rig, d?.bhid ?? e.bhid, e.tgl, e.reason);
   }
+  for (const x of out) x.formal = kdFormal(x.teks);
   return out.sort((a, b) => a.rig.localeCompare(b.rig, "id", { numeric: true }) || a.tgl.localeCompare(b.tgl));
 }
 // ---------- Pesan WhatsApp progres pekerjaan untuk client ----------
@@ -6456,13 +6483,13 @@ async function waProgresClient(st0) {
   const NAMA_K = { "WEATHER/UNSAVE CONDITION": "Cuaca / kondisi tidak aman", "WAITING WATER": "Menunggu air", "WAITING ACCESS": "Menunggu akses", "SERVICE/MAINTENANCE": "Servis / perbaikan rig", "HOLE CONDITION/CEMENTING": "Kondisi lubang / cementing", "RUNNING/PULL UP/STUCK ROD": "Stang terjepit / tarik stang", "DRILL SITE PREPARATION": "Persiapan drill site" };
   // v.241: butir kendala terpilih per rig; butir sama di beberapa tanggal digabung, periode diberi tanggal & titik
   const kendalaRig = (r) => {
-    const G = new Map(); for (const x of D.kd) if (x.pakai && x.rig === r) { const k = `${x.bhid}|${x.teks.toLowerCase()}`; G.has(k) ? G.get(k).t.add(x.tgl) : G.set(k, { x, t: new Set([x.tgl]) }); }
-    return [...G.values()].map(({ x, t }) => x.teks + (D.from === D.to ? "" : ` (${x.bhid ? x.bhid + ", " : ""}${[...t].sort().map(tglPendek).join(", ")})`));
+    const G = new Map(); for (const x of D.kd) if (x.pakai && x.rig === r) { const k = `${x.bhid}|${x.formal.toLowerCase()}`; G.has(k) ? G.get(k).t.add(x.tgl) : G.set(k, { x, t: new Set([x.tgl]) }); }
+    return [...G.values()].map(({ x, t }) => x.formal + (D.from === D.to ? "" : ` (${x.bhid ? x.bhid + ", " : ""}${[...t].sort().map(tglPendek).join(", ")})`));
   };
   const gambarKd = () => {
     const J = { KENDALA: "", KEGIATAN: "kegiatan, bukan kendala", INTERNAL: "tampak internal" }, dipakai = $m('[data-wa="kendala"]').checked;
     $m("#waKs").textContent = `Kendala dari laporan: ${D.kd.filter((x) => x.pakai).length} dari ${D.kd.length} catatan masuk pesan`;
-    $m("#waKl").innerHTML = (dipakai ? "" : `<p class="muted" style="margin:0 0 6px">Pilihan "Kendala & standby" sedang mati, jadi tidak ada yang masuk pesan.</p>`) + (D.kd.length ? D.kd.map((x, i) => `<label style="display:flex;gap:6px;align-items:flex-start;margin:0 0 5px;font-weight:400"><input type="checkbox" data-kd="${i}" ${x.pakai ? "checked" : ""} style="width:auto;margin-top:3px"><span><b>${esc(x.rig)}</b> ${esc(x.bhid ?? "")}${D.from === D.to ? "" : ` · ${tglPendek(x.tgl)}`}: ${esc(x.teks)}${J[x.jenis] ? ` <i class="muted">(${J[x.jenis]})</i>` : ""}</span></label>`).join("") : `<p class="muted" style="margin:0">Tidak ada catatan kendala di laporan tanggal ini.</p>`);
+    $m("#waKl").innerHTML = (dipakai ? "" : `<p class="muted" style="margin:0 0 6px">Pilihan "Kendala & standby" sedang mati, jadi tidak ada yang masuk pesan.</p>`) + (D.kd.length ? D.kd.map((x, i) => `<label style="display:flex;gap:6px;align-items:flex-start;margin:0 0 5px;font-weight:400"><input type="checkbox" data-kd="${i}" ${x.pakai ? "checked" : ""} style="width:auto;margin-top:3px"><span><b>${esc(x.rig)}</b> ${esc(x.bhid ?? "")}${D.from === D.to ? "" : ` · ${tglPendek(x.tgl)}`}: ${esc(x.formal)}${x.formal !== x.teks ? `<br><span class="muted" style="font-size:12px">Catatan asli: ${esc(x.teks)}</span>` : ""}${J[x.jenis] ? ` <i class="muted">(${J[x.jenis]})</i>` : ""}</span></label>`).join("") : `<p class="muted" style="margin:0">Tidak ada catatan kendala di laporan tanggal ini.</p>`);
     for (const c of $m("#waKl").querySelectorAll("[data-kd]")) c.onchange = () => { D.kd[+c.dataset.kd].pakai = c.checked; gambarKd(); pasang(susun()); };
   };
   // v.213: keterangan lanjutan untuk client — ada rig yang moving/setting (tanpa meter bor di tanggal laporan, atau lubangnya selesai)
@@ -6496,7 +6523,7 @@ async function waProgresClient(st0) {
     let mHari = 0, cHari = 0;
     for (const r of rigs) {
       const xsR = per.filter((x) => x.rig === r), titik = [...new Set(xsR.map((x) => x.bhid))], dR = ddPer.filter((d) => d.rig === r);
-      const K = {}; for (const d of dR) for (const h of d.hours ?? []) if (KENDALA.includes(h.kategori)) { const mn = durMin(h.mulai, h.selesai); if (mn) K[NAMA_K[h.kategori] + (h.ket ? ` (${String(h.ket).trim()})` : "")] = (K[NAMA_K[h.kategori] + (h.ket ? ` (${String(h.ket).trim()})` : "")] ?? 0) + mn; }
+      const K = {}; for (const d of dR) for (const h of d.hours ?? []) if (KENDALA.includes(h.kategori)) { const mn = durMin(h.mulai, h.selesai); if (mn) { const k = NAMA_K[h.kategori] + (h.ket ? ` (${kdFormal(kdRapi(h.ket))})` : ""); K[k] = (K[k] ?? 0) + mn; } }
       const sbT = Object.entries(K).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${fm(v / 60)} jam ${k}`).join("; ");
       const kdR = kendalaRig(r), daftarT = titik.length ? titik : [dR[0]?.bhid ?? "-"];
       for (const b of daftarT) {
@@ -6575,7 +6602,7 @@ async function waProgresClient(st0) {
       L.push("");
     }
     if (o.kendala) {
-      const K = {}; for (const d of ddPer) for (const h of d.hours ?? []) if (KENDALA.includes(h.kategori)) { const mn = durMin(h.mulai, h.selesai); if (mn) { const k = `${NAMA_K[h.kategori]}${h.ket ? ` (${String(h.ket).trim()})` : ""}`; K[k] = (K[k] ?? { m: 0, r: new Set() }); K[k].m += mn; K[k].r.add(d.rig); } }
+      const K = {}; for (const d of ddPer) for (const h of d.hours ?? []) if (KENDALA.includes(h.kategori)) { const mn = durMin(h.mulai, h.selesai); if (mn) { const k = `${NAMA_K[h.kategori]}${h.ket ? ` (${kdFormal(kdRapi(h.ket))})` : ""}`; K[k] = (K[k] ?? { m: 0, r: new Set() }); K[k].m += mn; K[k].r.add(d.rig); } }
       const top = Object.entries(K).sort((a, b) => b[1].m - a[1].m).filter(([, x]) => x.m >= 15).slice(0, 5);
       const rigK = [...new Set([...rigs, ...D.kd.map((x) => x.rig)])].map((r) => [r, kendalaRig(r)]), ada = rigK.filter(([, k]) => k.length), nihil = rigK.filter(([, k]) => !k.length).map(([r]) => r);
       L.push(`⚠️ *Kendala di lapangan*`);
