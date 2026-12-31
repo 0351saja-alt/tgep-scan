@@ -458,7 +458,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-31.238";
+const APP_VERSION = "2026-12-31.239";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -552,8 +552,14 @@ function tampilAkun() {
   const sub = [(me?.is_owner ? "Owner" : null) ?? LABEL_PERAN[me?.role === "admin" && me?.batas_proyek ? "database" : me?.role] ?? (me ? me.role : "menunggu persetujuan"), ""].filter(Boolean).join(" · ");
   el.innerHTML = `<span class="av">${esc(inisial)}</span><span class="nm">${esc(nama)}<small>${esc(sub)}</small></span>`; el.title = `Masuk sebagai ${nama}${session.user?.email && session.user.email !== nama ? ` (${session.user.email})` : ""}`; el.style.display = "";
 }
+// v.239: menu HP (layar ≤ 700px) untuk peran bermenu banyak: 4 menu tersering di bawah layar, sisanya di tombol Menu, dikelompokkan. Layar lebar tetap memakai deretan tombol.
+const MENU_UTAMA = { geologist: ["prog", "ddr", "core", "peta"], verifier: ["dash", "review", "dbu", "peta"], admin: ["dash", "review", "dbu", "peta"] };
+const MENU_GRUP = [["Lapangan", ["prog", "ddr", "foto", "core", "sampel", "map", "peta"]], ["Data", ["review", "data", "dbu", "db", "simpan"]], ["Laporan & dokumen", ["dash", "lapor", "rekap", "ba", "dok", "ttd"]], ["Admin", ["keu", "absl", "gaji", "users"]]];
+const MENU_IKON = { prog: ["🛠️", "Progres"], ddr: ["📝", "DDR"], core: ["📷", "Foto core"], peta: ["🗺️", "Peta"], dash: ["📊", "Dashboard"], review: ["🔎", "Periksa"], dbu: ["📁", "Data utama"] };
+const menuBawah = (utama, navs) => { const ada = utama.filter((k) => navs.some(([n]) => n === k));
+  return `<div id="tiraiMenu"></div><div id="bawah">${ada.map((k) => `<button data-t="${k}" class="${tab === k ? "on" : ""}"><i>${MENU_IKON[k][0]}</i>${MENU_IKON[k][1]}</button>`).join("")}<button id="bMenu" aria-expanded="false" class="${ada.includes(tab) ? "" : "on"}"><i>☰</i>Menu</button></div>`; };
 async function render() {
-  tampilAkun();
+  tampilAkun(); document.body.classList.remove("menuHP", "menuBuka");
   document.body.style.overflow = ""; if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); // keluar dari layar penuh peta saat pindah menu
   if (!session) return loginView();
   if (!me) {
@@ -586,13 +592,19 @@ async function render() {
   const banner = session.offline ? `<div class="card" style="background:#FBE6D0">Mode offline — foto disimpan di HP dan dikirim otomatis saat ada sinyal.</div>` : "";
   beat();
   if (location.hash.startsWith("#buka=")) { const [b, ...p] = decodeURIComponent(location.hash.slice(6)).split(":"); return bukaLinkView(b, p.join(":")); }
-  app.innerHTML = banner + `<nav>${navs.map(([k, t]) => `<button data-t="${k}" class="${tab === k ? "on" : ""}">${t}</button>`).join("")}<button class="sec" id="out" style="flex:0">Keluar</button></nav><div id="v"></div><p class="muted" style="text-align:center;font-size:12px;margin:18px 0">${myTugas ? `Proyek <b>${esc(myTugas.nama)}</b> · ${esc(myTugas.rig ?? "semua rig")}${me?.role === "client" ? "" : ` · <a href="#" id="gantiP">${myTugas.pilih_rig ? "ganti rig" : "penugasan"}</a>`} · ` : ["client", "admin", "verifier"].includes(me?.role) ? "" : `<a href="#" id="gantiP">belum ada penugasan</a> · `}X-Terra · versi ${APP_VERSION}</p>`;
+  const tombolNav = ([k, t]) => `<button data-t="${k}" style="order:${navs.findIndex(([n]) => n === k)}" class="${tab === k ? "on" : ""}">${t}</button>`, utama = MENU_UTAMA[R], ringkas = !!utama;
+  document.body.classList.toggle("menuHP", ringkas);
+  const isiNav = ringkas ? MENU_GRUP.map(([g, ks]) => { const n = navs.filter(([k]) => ks.includes(k)); return n.length ? `<span class="grup">${g}</span>${n.map(tombolNav).join("")}` : ""; }).join("") + navs.filter(([k]) => !MENU_GRUP.some(([, ks]) => ks.includes(k))).map(tombolNav).join("") : navs.map(tombolNav).join("");
+  app.innerHTML = banner + `<nav id="navU">${isiNav}<button class="sec" id="out" style="flex:0;order:99">Keluar</button></nav>${ringkas ? menuBawah(utama, navs) : ""}<div id="v"></div><p class="muted" style="text-align:center;font-size:12px;margin:18px 0">${myTugas ? `Proyek <b>${esc(myTugas.nama)}</b> · ${esc(myTugas.rig ?? "semua rig")}${me?.role === "client" ? "" : ` · <a href="#" id="gantiP">${myTugas.pilih_rig ? "ganti rig" : "penugasan"}</a>`} · ` : ["client", "admin", "verifier"].includes(me?.role) ? "" : `<a href="#" id="gantiP">belum ada penugasan</a> · `}X-Terra · versi ${APP_VERSION}</p>`;
   $("#gantiP")?.addEventListener("click", (e) => { e.preventDefault(); pilihProyekView(false); });
   if (!sessionStorage.getItem("tolakCek")) { sessionStorage.setItem("tolakCek", "1"); cekPenolakan(true); }
-  app.querySelectorAll("nav [data-t]").forEach((b) => (b.onclick = () => { tab = b.dataset.t; localStorage.setItem("tab", tab); render(); }));
+  app.querySelectorAll("nav [data-t], #bawah [data-t]").forEach((b) => (b.onclick = () => { tab = b.dataset.t; localStorage.setItem("tab", tab); document.body.classList.remove("menuBuka"); scrollTo(0, 0); render(); }));
+  const buka = (x) => { document.body.classList.toggle("menuBuka", x); $("#bMenu")?.setAttribute("aria-expanded", String(!!x)); };
+  buka(false);
+  if ($("#bMenu")) { $("#bMenu").onclick = () => buka(!document.body.classList.contains("menuBuka")); $("#tiraiMenu").onclick = () => buka(false); }
   $("#out").onclick = async () => { if (!confirm("Keluar dari akun? Foto di antrean tetap tersimpan di HP.")) return; localStorage.setItem("manualLogout", "1"); localStorage.removeItem("lastUser"); session = null; await sb.auth.signOut().catch(() => {}); render(); };
   if (me?.role === "admin" && navigator.onLine && !session.offline) sb.from("registration_request").select("user_id", { count: "exact", head: true }).eq("status", "PENDING")
-    .then(({ count }) => { const b = app.querySelector('nav [data-t="users"]'); if (b && count) b.textContent = `Pengguna (${count} baru)`; });
+    .then(({ count }) => { const b = app.querySelector('nav [data-t="users"]'); if (b && count) { b.textContent = `Pengguna (${count} baru)`; $("#bMenu")?.classList.add("ada"); } });
   document.querySelector("main").style.maxWidth = tab === "db" || tab === "dash" || tab === "lapor" || tab === "rekap" || tab === "klien" || tab === "peta" ? "none" : "";
   if (tab === "foto") return fotoView($("#v"));
   if (tab === "review") return reviewList($("#v"));
@@ -1497,7 +1509,7 @@ async function progView(v) {
   const q = (await qAll()).filter((x) => x.kind === "event" || x.kind === "p2h" || x.kind === "marking");
   if (tok !== progView.tok) return;
   v.innerHTML = `<div class="card"><h2>Progres pemboran</h2>
-   <div class="row"><div><label>Rig</label>${rigField()}</div>
+   <div class="row dua"><div><label>Rig</label>${rigField()}</div>
    <div><label>Hole ID</label><input id="pb" data-bhid value="${esc(bh)}" autocapitalize="characters"></div>
    <div style="flex:0.7"><label>Shift</label><select id="sh"><option ${shift === "PAGI" ? "selected" : ""}>PAGI</option><option ${shift === "MALAM" ? "selected" : ""}>MALAM</option></select></div>
    <div style="flex:0.8"><label>Jenis pemboran</label>${pilihJenisBor("jb", bh)}</div></div>
@@ -2978,7 +2990,7 @@ async function ddrView(v) {
   v.innerHTML = `<div class="card"><h2>DAILY DRILLING REPORT</h2>
     <p class="muted">Urutan sama dengan formulir DDR lapangan. Kolom * wajib. Kolom <b>Client</b> diisi nama perusahaan client. Pemakaian barang: isi yang dipakai saja — kolom jumlah yang <b>dikosongkan berarti tidak dipakai</b>. Jam boleh ditulis 12,30 / 12.30 / 1230. FROM baris berikutnya terisi otomatis dari TO sebelumnya.</p>
     <div class="row"><div><label>PROJECT</label>${myTugas?.project ? `<input id="pj" value="${esc(myTugas.nama ? `${myTugas.project}` : myTugas.project)}" readonly title="Terisi otomatis dari penugasan">` : `<input id="pj" value="${esc(last.project ?? "")}" placeholder="boleh kosong — diisi server dari penugasan">`}</div><div><label>LOCATION</label><input id="lc" value="${esc(last.location ?? "")}"></div></div>
-    <div class="row"><div><label>HOLE ID *</label><input id="bh" data-bhid value="${esc(localStorage.getItem("bhid") || "")}" autocapitalize="characters"></div><div><label>RIG NO *</label>${rigField()}</div><div style="flex:.8"><label>Jenis pemboran</label>${pilihJenisBor("jbd", localStorage.getItem("bhid") || "")}</div><div><label>RIG TYPE</label><input id="rt" value="${esc(last.rig_type ?? "")}"></div></div>
+    <div class="row dua"><div><label>HOLE ID *</label><input id="bh" data-bhid value="${esc(localStorage.getItem("bhid") || "")}" autocapitalize="characters"></div><div><label>RIG NO *</label>${rigField()}</div><div style="flex:.8"><label>Jenis pemboran</label>${pilihJenisBor("jbd", localStorage.getItem("bhid") || "")}</div><div><label>RIG TYPE</label><input id="rt" value="${esc(last.rig_type ?? "")}"></div></div>
     <div id="kpBox" style="background:#F2F7F4;border:1px solid #CFE3D8;border-radius:10px;padding:8px 10px;margin:6px 0"><b>Koordinat titik pelaksanaan</b> <span class="muted" style="font-size:12.5px">(UTM WGS84 51S) — isi bila titik diplot baru / bergeser dari rencana. Koordinat lubang di peta & database otomatis mengikuti koordinat ini.</span>
       <div id="kpInfo" class="muted" style="font-size:12.5px;margin:4px 0"></div>
       <div class="row"><div><label>X / Easting (m)</label><input id="kpX" inputmode="decimal" placeholder="6 digit"></div><div><label>Y / Northing (m)</label><input id="kpY" inputmode="decimal" placeholder="7 digit"></div><div style="flex:.6"><label>Z (m)</label><input id="kpZ" inputmode="decimal" placeholder="boleh kosong"></div></div>
