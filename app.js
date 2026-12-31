@@ -458,7 +458,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2026-12-31.237";
+const APP_VERSION = "2026-12-31.238";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -5107,14 +5107,17 @@ const A3_JENIS = {
   rig: { t: "Peta posisi rig", judul: "Peta Posisi Rig", c: ["selesai", "rencana", "camp", "rig"], g: [] },
   koordinat: { t: "Peta titik bor + tabel koordinat", judul: "Peta Titik Bor", c: ["selesai", "rencana", "camp", "tabel"], g: [] },
   laterit: { t: "Peta potensi laterit", judul: "Peta Potensi Laterit", c: ["selesai", "rencana", "camp", "stasiun"], g: ["laterit", "blok_mapping"], perlu: "laterit" },
-  geologi: { t: "Peta pemetaan geologi", judul: "Peta Pemetaan Geologi", c: ["selesai", "rencana", "camp", "stasiun", "lito"], g: ["laterit", "brown_soil", "batugamping", "ultramafik", "blok_mapping"], perlu: "stasiun" },
+  geologi: { t: "Peta pemetaan geologi", judul: "Peta Pemetaan Geologi", c: ["selesai", "rencana", "camp", "stasiun", "lito", "luas"], g: ["laterit", "brown_soil", "batugamping", "ultramafik", "blok_mapping"], perlu: "stasiun" },
 };
-const a3Lito = (t) => { t = String(t ?? "").trim(); return !t ? "lit_lain" : /brown/i.test(t) ? "lit_brown_soil" : /batugamping|limestone/i.test(t) ? "lit_batugamping" : /^(RL|YL|SR|RS)$|laterit|limonit|saprolit|regolit/i.test(t) ? "lit_laterit" : /peridotit|harzburgit|dunit|serpentinit|ultramafik/i.test(t) ? "lit_ultramafik" : "lit_lain"; };
+// Simbol litologi stasiun menurut standar: tanah yang ditulis di papan lebih dulu; bila tidak ditulis, satuan batuannya (Ku, TRJt)
+const a3Lito = (p) => { const t = String(p.litologi ?? "").trim(), s = String(p.satuan ?? "").trim(), kode = t.length <= 4 ? t : "";
+  if (t) return /brown/i.test(t) || /^BS$/i.test(t) ? { gaya: "lit_brown_soil", kode: "BS" } : /batugamping|limestone|^sed/i.test(t) ? { gaya: "lit_batugamping", kode: "SED" } : /^(RL|YL|SR|RS)$|laterit|limonit|saprolit|regolit/i.test(t) ? { gaya: "lit_laterit", kode: /^(laterit|regolit)$/i.test(t) ? t.toLowerCase() : kode } : /peridotit|harzburgit|dunit|serpentinit|ultramafik/i.test(t) ? { gaya: /singkapan/i.test(p.jenis ?? "") ? "lit_singkapan" : "lit_ultramafik", kode } : { gaya: "lit_lain", kode };
+  return /^ku$|ultramafik/i.test(s) ? { gaya: /singkapan/i.test(p.jenis ?? "") ? "lit_singkapan" : "lit_ultramafik", kode: "Ku" } : /^trjt$|tokala/i.test(s) ? { gaya: "lit_tokala", kode: "TRJt" } : { gaya: "lit_lain", kode: "" }; };
 async function petaA3StandarDialog(L, LAY, lamaBuka) {
   const PJ = proyekAktif() ?? "", W = JSON.parse(localStorage.getItem("wilayah") || "[]").filter((w) => (!w.project || w.project === PJ) && (w.titik ?? []).length > 2);
   const B = a3Bagian(LAY), sta = B.filter((b) => /^stasiun_/.test(String(b.ly.id))).flatMap((b) => b.fitur), camp = B.filter((b) => b.t === "Point" && b.g === "camp" && b.ly.statis), pilih = B.filter((b) => !/^stasiun_/.test(String(b.ly.id)) && !camp.includes(b));
   const jenis = Object.entries(A3_JENIS).filter(([, j]) => !j.perlu || (j.perlu === "stasiun" ? sta.length : B.some((b) => b.g === j.perlu))), S = JSON.parse(localStorage.getItem("petaA3Std") || "{}"), hari = new Date(Date.now() - new Date().getTimezoneOffset() * 60e3).toISOString().slice(0, 10);
-  const cek = [["selesai", "Lubang yang sudah dibor"], ["rencana", "Titik bor rencana & yang sedang dibor"], ["rig", "Posisi rig (lubang yang sedang dibor)"], ...(camp.length ? [["camp", "Camp"]] : []), ...(sta.length ? [["stasiun", `Stasiun pengamatan pemetaan (${sta.length})`], ["lito", "Litologi stasiun (warna di belakang titik)"]] : []), ["tabel", "Tabel koordinat titik bor"]];
+  const cek = [["selesai", "Lubang yang sudah dibor"], ["rencana", "Titik bor rencana & yang sedang dibor"], ["rig", "Posisi rig (lubang yang sedang dibor)"], ...(camp.length ? [["camp", "Camp"]] : []), ...(sta.length ? [["stasiun", `Stasiun pengamatan pemetaan (${sta.length})`], ["lito", "Litologi stasiun (simbol dan warna menurut litologi)"]] : []), ...(B.some((b) => b.t === "Polygon" && b.g && b.g !== "blok_mapping") ? [["luas", "Tabel luas hasil pemetaan"]] : []), ["tabel", "Tabel koordinat titik bor"]];
   const f = (k, l, v = "", x = "") => `<div><label>${l}</label><input data-a="${k}" value="${esc(v)}" ${x}></div>`;
   const m = modal(`<h3 style="margin-top:0">🖨 Peta A3 standar</h3><p class="muted">Etiket, simbol, warna, huruf, skala, dan bingkai sudah dikunci dan sama dengan peta A3 lainnya. Yang dipilih hanya isinya. PDF berkoordinat (GeoPDF) untuk Avenza.</p>
     <label>Jenis peta</label><select id="a3J">${jenis.map(([k, j]) => `<option value="${k}">${j.t}</option>`).join("")}</select>
@@ -5132,6 +5135,7 @@ async function petaA3StandarDialog(L, LAY, lamaBuka) {
   const pasang = () => { const j = A3_JENIS[$a("#a3J").value]; el("judul").value = j.judul; el("subjudul").value = ""; m.querySelectorAll("[data-c]").forEach((x) => (x.checked = j.c.includes(x.dataset.c)));
     m.querySelectorAll("[data-l]").forEach((x) => { const b = B[+x.dataset.l]; x.value = b.t === "Polygon" && j.g.includes(b.g) ? b.g : ""; }); hitung(); };
   $a("#a3J").onchange = pasang; pasang(); m.querySelectorAll("[data-l]").forEach((x) => (x.onchange = hitung));
+  for (const [a, b] of [["tabel", "luas"], ["luas", "tabel"]]) { const x = m.querySelector(`[data-c="${a}"]`), y = m.querySelector(`[data-c="${b}"]`); if (x && y) x.onchange = () => { if (x.checked) y.checked = false; }; } // satu peta satu tabel
   $a("#a3X").onclick = () => m.remove(); $a("#a3O").onclick = (e) => { e.preventDefault(); m.remove(); lamaBuka(); };
   let simpan = null; // hasil terakhir, dipakai ulang selama isian tidak berubah
   const susun = async () => {
@@ -5145,24 +5149,27 @@ async function petaA3StandarDialog(L, LAY, lamaBuka) {
     const EOH = (s) => ["EOH", "STB", "SELESAI"].includes(s), bor = L.filter((x) => (EOH(x.status) ? c("selesai") : c("rencana") || (c("rig") && x.status === "PROGRES")));
     for (const x of bor) tambah(x.bhid, EOH(x.status) ? "bor_selesai" : "bor", x.lon, x.lat);
     const latar = {}, namaSta = (t) => { const s = String(t ?? "").trim(); return PJ && s.toUpperCase().startsWith(PJ.toUpperCase() + "-") ? s.slice(PJ.length + 1) : s; };
-    if (c("stasiun") || c("lito")) for (const s of sta) { const n = namaSta(s.properties.nama); tambah(n, "stasiun", ...s.geometry.coordinates); if (c("lito")) { const t = String(s.properties.litologi ?? "").trim(); latar[n] = { gaya: a3Lito(t), kode: t.length <= 3 ? t : "" }; } }
+    if (c("stasiun") || c("lito")) for (const s of sta) { const n = namaSta(s.properties.nama); tambah(n, "stasiun", ...s.geometry.coordinates); if (c("lito")) latar[n] = a3Lito(s.properties); }
     if (c("camp")) for (const b of camp) for (const x of b.fitur) tambah(String(x.properties?.nama ?? "Camp").toUpperCase(), "camp", ...x.geometry.coordinates);
     const UT = buatUTM(zonaUTMDari(+W[0].titik[0].lon, +W[0].titik[0].lat).zona, +W[0].titik[0].lat < 0);
     // luas dari bentuknya (bukan jumlah angka per blok yang sudah dibulatkan)
     const luasHa = (g) => (g.type === "Polygon" ? [g.coordinates] : g.coordinates).reduce((s, p) => s + p.reduce((a, r, i) => { const q = r.map((c) => UT.ke(+c[0], +c[1])), l = Math.abs(q.reduce((b, c, j) => { const d = q[(j + 1) % q.length]; return b + (c[0] - q[0][0]) * (d[1] - q[0][1]) - (d[0] - q[0][0]) * (c[1] - q[0][1]); }, 0)) / 2; return a + (i ? -l : l); }, 0), 0) / 1e4;
-    const lapisan = [], sumber = [], catatan = []; let ha = 0;
+    const lapisan = [], sumber = [], catatan = [], luas = {}, geo = c("lito"), ang = (h) => h.toLocaleString("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
     for (const x of m.querySelectorAll("[data-l]")) { if (!x.value) continue; const b = B[+x.dataset.l];
       if (b.t === "Point") { b.fitur.forEach((q, i) => tambah(namaSta(q.properties?.nama ?? q.properties?.name) || `T${i + 1}`, x.value, ...q.geometry.coordinates)); continue; }
       lapisan.push({ gaya: x.value, fitur: b.fitur, label: /^kelas_/.test(x.value) ? b.ly.nama.replace(/\s*\(internal[^)]*\)/i, "").slice(0, 48) : undefined,
-        nama: x.value === "blok_mapping" ? (q) => q.properties?.kode ?? q.properties?.nama : x.value === "laterit" ? (q) => { const n = String(q.properties?.nama ?? "").replace(/^.*[–-]\s+/, "").replace(/\s*\([^)]*\)/g, "").trim().toUpperCase(), h = +q.properties?.luas_ha; return [n, h ? h.toLocaleString("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " ha" : ""].filter(Boolean).join("\n"); } : null });
-      if (x.value === "laterit") ha += b.fitur.reduce((s, q) => s + luasHa(q.geometry), 0); }
+        nama: x.value === "blok_mapping" ? (q) => q.properties?.kode ?? q.properties?.nama : geo && ["brown_soil", "batugamping", "ultramafik"].includes(x.value) ? () => x.value.replace("_", " ").toUpperCase() : geo && x.value === "laterit" ? (q) => { const n = String(q.properties?.nama ?? "").replace(/^.*[–-]\s+/, "").replace(/\s*\([^)]*\)/g, "").trim(); return "LATERIT" + (n && !/laterit/i.test(n) ? `\n(${n[0].toLowerCase() + n.slice(1)})` : ""); } : x.value === "laterit" ? (q) => { const n = String(q.properties?.nama ?? "").replace(/^.*[–-]\s+/, "").replace(/\s*\([^)]*\)/g, "").trim().toUpperCase(), h = +q.properties?.luas_ha; return [n, h ? ang(h) + " ha" : ""].filter(Boolean).join("\n"); } : null });
+      if (b.t === "Polygon") luas[x.value] = (luas[x.value] ?? 0) + b.fitur.reduce((s, q) => s + luasHa(q.geometry), 0); }
     const rig = {}; if (c("rig")) for (const x of L.filter((y) => y.status === "PROGRES").sort((a, b) => String(a.akhir ?? "").localeCompare(String(b.akhir ?? "")))) { const n = /(\d+)\s*$/.exec(x.rig ?? "")?.[1]; if (n) rig[+n] = x.bhid; }
     if (!titik.length && !lapisan.length) throw new Error("Belum ada isi peta yang dipilih.");
     const tgl = new Date().toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
     if (bor.length) sumber.push(`Titik bor: X-Terra, keadaan ${tgl}. Lubang yang sudah dibor memakai koordinat pelaksanaan.`); if (c("stasiun") || c("lito") || lapisan.some((x) => A3_GAYA.Polygon.slice(0, 4).some(([k]) => k === x.gaya))) sumber.push("Hasil pemetaan: tim mapping, data X-Terra.");
-    if (ha) catatan.push(`Luas potensi laterit (sementara): ${ha.toLocaleString("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ha. Luas permukaan, bukan tebal atau kadar.`); catatan.push(...isi.catatan.split("\n").map((x) => x.trim()).filter(Boolean));
-    const tabel = c("tabel") && bor.length ? { judul: "Koordinat titik bor", kolom: ["No", "Titik", "X (m)", "Y (m)", "Keadaan"], baris: [...bor].sort((a, b) => a.bhid.localeCompare(b.bhid, "id", { numeric: true })).map((x, i) => { const [e, n] = UT.ke(+x.lon, +x.lat); return [i + 1, x.bhid, Math.round(e), Math.round(n), EOH(x.status) ? "EOH" : x.status === "PROGRES" ? "Sedang dibor" : "Rencana"]; }), catatan: `UTM WGS 1984 zona ${UT.zona}${UT.selatan ? "S" : "N"}` } : null;
-    const h = await A3.buatPeta({ ...isi, catatan, sumber, tabel, titik, lapisan, latar, rig, dasar: $a("#a3D").value }, P, { wiup: W.map((w) => w.titik.map((t) => [+t.lon, +t.lat])), buatUTM, dem: { tpl: `${RLD()}{z}/{x}/{y}.png`, z: demMaxZ }, sat: UBIN_LATAR.sat, dasarProyek }, (t) => ($a("#a3P").textContent = t));
+    if (luas.laterit && !c("luas")) catatan.push(`Luas potensi laterit (sementara): ${ang(luas.laterit)} ha. Luas permukaan, bukan tebal atau kadar.`); catatan.push(...isi.catatan.split("\n").map((x) => x.trim()).filter(Boolean));
+    const LK = Object.keys(luas).filter((k) => A3_GAYA.Polygon.slice(0, 4).some(([q]) => q === k)); let tabelLuas = null;
+    if (c("luas") && LK.length) { const LW = W.reduce((s, w) => s + luasHa({ type: "Polygon", coordinates: [w.titik.map((t) => [+t.lon, +t.lat])] }), 0), sisa = LW - LK.reduce((s, k) => s + luas[k], 0), nm = Object.fromEntries(A3_GAYA.Polygon), urut = ["laterit", "brown_soil", "batugamping", "ultramafik"].filter((k) => LK.includes(k));
+      tabelLuas = { jenis: "luas", judul: "LUAS HASIL PEMETAAN", kolom: ["Satuan permukaan", "Luas (ha)", "Dasar"], baris: [...urut.map((k) => [nm[k], ang(luas[k]), P.dasar_luas?.[k] ?? "sementara"]), ...(sisa >= 0.05 ? [["Belum dipetakan", ang(sisa), "tidak diberi warna"]] : []), ["Luas WIUP", ang(LW), ""]], catatan: geo ? "Warna titik stasiun = material yang ditulis di papan lapangan, belum diuji laboratorium." : undefined }; }
+    const tabel = c("tabel") && bor.length ? { judul: "Koordinat titik bor", kolom: ["No", "Titik", "X (m)", "Y (m)", "Keadaan"], baris: [...bor].sort((a, b) => a.bhid.localeCompare(b.bhid, "id", { numeric: true })).map((x, i) => { const [e, n] = UT.ke(+x.lon, +x.lat); return [i + 1, x.bhid, Math.round(e), Math.round(n), EOH(x.status) ? "EOH" : x.status === "PROGRES" ? "Sedang dibor" : "Rencana"]; }), catatan: `UTM WGS 1984 zona ${UT.zona}${UT.selatan ? "S" : "N"}` } : tabelLuas;
+    const h = await A3.buatPeta({ ...isi, catatan, sumber, tabel, titik, lapisan, latar, rig, tanggal_rig: tgl, dasar: $a("#a3D").value }, P, { wiup: W.map((w) => w.titik.map((t) => [+t.lon, +t.lat])), buatUTM, dem: { tpl: `${RLD()}{z}/{x}/{y}.png`, z: demMaxZ }, sat: UBIN_LATAR.sat, dasarProyek }, (t) => ($a("#a3P").textContent = t));
     return (simpan = { tanda, h, A3 }); };
   const unduh = (b, n) => { const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(b), download: n }); document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 60000); };
   const jalan = (fn) => async () => { const T = ["#a3V", "#a3G", "#a3U"].map($a); T.forEach((b) => (b.disabled = true)); $a("#a3E").textContent = ""; $a("#a3P").textContent = "Menyiapkan peta…"; await new Promise((r) => setTimeout(r, 30));
@@ -9585,10 +9592,10 @@ async function mappingStasiun(el, proj, pj, SOW) {
 // Lapisan peta stasiun pengamatan (label = kode stasiun)
 async function lapisanStasiun() {
   const P = proyekAktif(); if (!P || !isStaff() || !adaSow("mapping")) return null;
-  let D = null; if (online()) { const { data, error } = await sb.from("mapping_stasiun").select("kode,lon,lat,litologi,struktur,strike,dip,sampel_kode,tanggal,status").eq("project", P); if (!error) { D = data ?? []; try { localStorage.setItem("stasiunPeta|" + P, JSON.stringify(D)); } catch {} } }
+  let D = null; if (online()) { const { data, error } = await sb.from("mapping_stasiun").select("kode,lon,lat,litologi,satuan_batuan,jenis_pengamatan,struktur,strike,dip,sampel_kode,tanggal,status").eq("project", P); if (!error) { D = data ?? []; try { localStorage.setItem("stasiunPeta|" + P, JSON.stringify(D)); } catch {} } }
   if (!D) { try { D = JSON.parse(localStorage.getItem("stasiunPeta|" + P) || "[]"); } catch { D = []; } }
   return { id: "stasiun_" + P, nama: `Stasiun pengamatan ${P} (${D.length})`, warna: "#d7263d", label: true, statis: true, catatan: "Dari menu 🗺️ Mapping",
-    geojson: { type: "FeatureCollection", features: D.filter((x) => x.lon != null).map((x) => ({ type: "Feature", geometry: { type: "Point", coordinates: [x.lon, x.lat] }, properties: { nama: x.kode, litologi: x.litologi, struktur: x.struktur ? `${x.struktur}${x.strike != null ? ` N${x.strike}°E/${x.dip}°` : ""}` : null, sampel: x.sampel_kode, tanggal: x.tanggal, status: x.status } })) } };
+    geojson: { type: "FeatureCollection", features: D.filter((x) => x.lon != null).map((x) => ({ type: "Feature", geometry: { type: "Point", coordinates: [x.lon, x.lat] }, properties: { nama: x.kode, litologi: x.litologi, struktur: x.struktur ? `${x.struktur}${x.strike != null ? ` N${x.strike}°E/${x.dip}°` : ""}` : null, sampel: x.sampel_kode, tanggal: x.tanggal, status: x.status, satuan: x.satuan_batuan, jenis: x.jenis_pengamatan } })) } };
 }
 
 // v.209: token login dikirim ke service worker → file peta diambil dari bucket privat Supabase (hanya pengguna terdaftar)

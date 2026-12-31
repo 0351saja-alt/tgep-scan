@@ -1,10 +1,33 @@
 {
+ "susunan": {
+  "umum": [
+   ["Batas", ["wiup","blok_mapping"]],
+   ["Hasil pemetaan", ["laterit","brown_soil","batugamping","ultramafik","struktur"]],
+   ["Kelas", ["kelas_1","kelas_2","kelas_3","kelas_4","kelas_5","kelas_6","kelas_7","kelas_8"]],
+   ["Pengamatan lapangan", ["stasiun","gps","air","sampel","tracking"]],
+   ["Pemboran dan akses", ["posisi","pindah","bor","bor_selesai","camp","jalan","rencana_jalan"]],
+   ["Topografi", ["kontur","sungai"]],
+   ["Grid", ["grid_geografis","grid_utm"]]
+  ],
+  "geologi": [
+   ["Batas", ["wiup","blok_mapping"]],
+   ["Satuan permukaan", ["laterit","brown_soil","batugamping","ultramafik","struktur"]],
+   ["Kelas", ["kelas_1","kelas_2","kelas_3","kelas_4","kelas_5","kelas_6","kelas_7","kelas_8"]],
+   ["Litologi di stasiun", ["lit_laterit","lit_brown_soil","lit_batugamping","lit_singkapan","lit_ultramafik","lit_tokala","lit_lain","tanpa_papan"]],
+   ["Titik dan lintasan", ["stasiun","gps","air","sampel","posisi","pindah","bor","bor_selesai","camp","tracking","jalan","rencana_jalan","kontur","sungai"]],
+   ["Grid", ["grid_geografis","grid_utm"]]
+  ]
+ },
+ "nama_area": {"umum": {"ukuran":5.2,"halo":2.2}, "geologi": {"ukuran":6,"halo":2.4}},
+ "tanpa_papan": {"label":"Tanpa papan, jenis dari tanda warna tim","isi":"white","tebal":1.7,"leg_bentuk":"o","leg":22,"leg_tepi":"#e53935","leg_tebal":1.6},
+ "litologi_titik": {"pembagi_ukuran":1.75,"kali_gps":0.6,"halo":16,"tepi":"black","tebal":0.7,"kali_legenda":0.49,"huruf":4.3,"huruf_warna":"black","huruf_halo":1.5},
+ "tabel_luas": {"lebar":104,"tinggi_baris":4.8,"x_nama":3,"x_luas":58,"x_ket":63},
  "grup": ["Batas","Hasil pemetaan","Kelas","Litologi (warna di belakang titik)","Pengamatan lapangan","Pemboran dan akses","Topografi","Grid"],
  "area": {
   "blok_mapping": {"grup":"Batas","label":"Blok mapping","isi":"none","alfa":1,"garis":"#2e7d32","tebal":0.5,"pola":[2,1.5],"z":2.5,"nama_warna":"#2e7d32","nama_ukuran":6,"nama_alfa":0.55},
-  "laterit": {"grup":"Hasil pemetaan","label":"Potensi laterit","isi":"#c62828","alfa":0.33,"garis":"#8e0000","tebal":1.5,"halo":2.6,"z":2.4,"nama_warna":"#8e0000"},
-  "brown_soil": {"grup":"Hasil pemetaan","label":"Brown soil","isi":"#c9a27a","alfa":0.5,"garis":"none","tebal":0,"z":1.8,"nama_warna":"#5b3310"},
-  "batugamping": {"grup":"Hasil pemetaan","label":"Batugamping","isi":"#5aa9e6","alfa":0.38,"garis":"#1f6fb2","tebal":1.1,"halo":2.1,"z":2.3,"nama_warna":"#0d4f8b"},
+  "laterit": {"grup":"Hasil pemetaan","label":"Potensi laterit","isi":"#c62828","alfa":0.33,"garis":"#8e0000","tebal":1.5,"halo":2.6,"z":2.4,"leg_isi":"#eeb7b0","nama_warna":"#8e0000"},
+  "brown_soil": {"grup":"Hasil pemetaan","label":"Brown soil","isi":"#c9a27a","alfa":0.5,"garis":"none","tebal":0,"z":1.8,"leg_isi":"#e0cbb2","leg_tepi":"#e0cbb2","leg_tebal":0.9,"nama_warna":"#5b3310"},
+  "batugamping": {"grup":"Hasil pemetaan","label":"Batugamping","isi":"#5aa9e6","alfa":0.38,"garis":"#1f6fb2","tebal":1.1,"halo":2.1,"z":2.3,"leg_isi":"#bcdcf5","nama_warna":"#0d4f8b"},
   "ultramafik": {"grup":"Hasil pemetaan","label":"Ultramafik","isi":"#7cb342","alfa":0.38,"garis":"#4b7a1c","tebal":1.1,"halo":2.1,"z":2.2,"nama_warna":"#4b7a1c"},
   "kelas_1": {"grup":"Kelas","label_bebas":true,"isi":"#1a9850","alfa":0.5,"garis":"none","tebal":0,"z":2.0,"nama_warna":"#222222"},
   "kelas_2": {"grup":"Kelas","label_bebas":true,"isi":"#91cf60","alfa":0.5,"garis":"none","tebal":0,"z":2.0,"nama_warna":"#222222"},
@@ -31,11 +54,12 @@
   "camp": {"grup":"Pemboran dan akses","label":"Camp","bentuk":"^","ukuran":45,"isi":"#ffd400","tepi":"black","tebal":0.8,"z":12,"huruf":4.4,"huruf_warna":"black","tebal_huruf":true,"leg":28}
  },
  "latar": {
-  "lit_laterit": {"label":"Laterit","bentuk":"o","ukuran":52,"isi":"#e53935","kode":"#b71c1c"},
-  "lit_brown_soil": {"label":"Brown soil","bentuk":"o","ukuran":52,"isi":"#8d5524","kode":"#5b3310"},
-  "lit_batugamping": {"label":"Batugamping","bentuk":"s","ukuran":47,"isi":"#1e88e5","kode":"#0d4f8b"},
-  "lit_singkapan": {"label":"Singkapan ultramafik","bentuk":"^","ukuran":60,"isi":"#2e7d32","kode":"#1b5e20"},
-  "lit_ultramafik": {"label":"Ultramafik","bentuk":"D","ukuran":35,"isi":"#7cb342","kode":"#4b7a1c"},
+  "lit_laterit": {"label":"Laterit (RL, YL, RS, SR, regolit)","bentuk":"o","ukuran":52,"isi":"#e53935","kode":"#b71c1c"},
+  "lit_brown_soil": {"label":"Brown soil (BS)","bentuk":"o","ukuran":52,"isi":"#8d5524","kode":"#5b3310"},
+  "lit_batugamping": {"label":"Batugamping (SED)","bentuk":"s","ukuran":47,"isi":"#1e88e5","kode":"#0d4f8b"},
+  "lit_singkapan": {"label":"Singkapan ultramafik (OC, Ku)","bentuk":"^","ukuran":60,"isi":"#2e7d32","kode":"#1b5e20"},
+  "lit_ultramafik": {"label":"Papan Ku (ultramafik), tanah tidak ditulis","bentuk":"D","ukuran":35,"isi":"#7cb342","kode":"#4b7a1c"},
+  "lit_tokala": {"label":"Papan TRJt (F. Tokala), tanah tidak ditulis","bentuk":"D","ukuran":35,"isi":"#ab47bc","kode":"#7b1fa2"},
   "lit_lain": {"label":"Belum pasti atau belum ada data","bentuk":"o","ukuran":52,"isi":"white","kode":"#444444"}
  },
  "rig": {"1":"#0d47a1","2":"#d84300","3":"#6a1b9a","4":"#1b5e20","5":"#00695c","6":"#ad1457","7":"#4e342e","8":"#37474f"},

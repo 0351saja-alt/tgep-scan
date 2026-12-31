@@ -34,7 +34,11 @@
  },
  "situasi": {
   "pulau": "Sulawesi",
-  "kabupaten": "Morowali"
+  "kabupaten": "Morowali",
+  "letak_nama": [
+   122.75,
+   -2.3
+  ]
  },
  "sumber": [
   "Batas WIUP: klien. DEM: DEMNAS (Badan Informasi Geospasial)."
@@ -548,5 +552,13 @@
    -7.0,
    "left"
   ]
+ },
+ "label_lapisan": {
+  "brown_soil": "Brown soil (sebagian besar tafsiran)"
+ },
+ "dasar_luas": {
+  "laterit": "garis batas tim, sementara",
+  "brown_soil": "sebagian besar tafsiran",
+  "batugamping": "poligon tim"
  }
 }
