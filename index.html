@@ -46,6 +46,21 @@ td.f-BEDA input{background:#FFE7A8} td.f-ATURAN input,td.f-x input{background:#F
 .flags li{font-size:13px} .flags li b{color:var(--red)}
 .ab{display:flex;gap:6px;margin-top:4px} .ab button{padding:6px 10px;font-size:13px}
 .hide{display:none}
+/* v.239 tampilan HP: kepala ringkas, kolom isian dua-dua, menu bawah */
+#bawah,#tiraiMenu,nav .grup{display:none}
+@media(max-width:700px){
+header{padding:10px 12px;gap:8px} header>b{display:none} #akun{max-width:none;flex:0 1 auto} #net{flex:0 0 auto;font-size:11px}
+#proyekKepala{flex:0 0 auto;margin-right:0!important} #proyekKepala select{width:92px!important;max-width:none!important} #pandu{flex:0 0 auto;margin-right:0!important;padding:4px}
+.row.dua>*{flex:1 1 calc(50% - 4px)!important;min-width:0}
+body.menuHP main{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+body.menuHP #bawah{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:7;background:var(--card);border-top:1px solid #d5dbd3;padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+#bawah button{flex:1 1 0;min-width:0;background:none;color:var(--muted);font-size:11.5px;padding:6px 0;border-radius:10px;white-space:nowrap;position:relative} #bawah i{display:block;font-style:normal;font-size:20px;line-height:1.25}
+#bawah button.on{background:#DCEFE4;color:#0F4F35} #bMenu.ada::after{content:"";position:absolute;top:5px;right:calc(50% - 18px);width:9px;height:9px;border-radius:50%;background:var(--red)}
+body.menuHP #navU{display:none}
+body.menuHP.menuBuka{overflow:hidden} body.menuBuka #tiraiMenu{display:block;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:6}
+body.menuHP.menuBuka #navU{display:grid;grid-template-columns:1fr 1fr;gap:8px;position:fixed;left:0;right:0;bottom:calc(56px + env(safe-area-inset-bottom));z-index:7;max-height:calc(100dvh - 130px);overflow:auto;margin:0;padding:12px 14px;background:var(--card);border-radius:16px 16px 0 0}
+body.menuHP #navU button{order:0!important;text-align:left;padding:11px 12px;font-size:14px} nav .grup{display:block;grid-column:1/-1;font-size:12px;font-weight:700;color:var(--muted);margin-top:4px} body.menuHP #navU #out{grid-column:1/-1;text-align:center}
+}
 </style>
 </head>
 <body>
