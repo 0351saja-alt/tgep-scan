@@ -497,7 +497,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2027-01-01.243";
+const APP_VERSION = "2027-01-01.244";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -635,7 +635,7 @@ async function render() {
   const tombolNav = ([k, t]) => `<button data-t="${k}" style="order:${navs.findIndex(([n]) => n === k)}" class="${tab === k ? "on" : ""}">${t}</button>`, utama = MENU_UTAMA[R], ringkas = !!utama;
   document.body.classList.toggle("menuHP", ringkas);
   const isiNav = ringkas ? MENU_GRUP.map(([g, ks]) => { const n = navs.filter(([k]) => ks.includes(k)); return n.length ? `<span class="grup">${g}</span>${n.map(tombolNav).join("")}` : ""; }).join("") + navs.filter(([k]) => !MENU_GRUP.some(([, ks]) => ks.includes(k))).map(tombolNav).join("") : navs.map(tombolNav).join("");
-  app.innerHTML = banner + `<nav id="navU">${isiNav}<button class="sec" id="out" style="flex:0;order:99">Keluar</button></nav>${ringkas ? menuBawah(utama, navs) : ""}<div id="v"></div><p class="muted" style="text-align:center;font-size:12px;margin:18px 0">${myTugas ? `Proyek <b>${esc(myTugas.nama)}</b> · ${esc(myTugas.rig ?? "semua rig")}${me?.role === "client" ? "" : ` · <a href="#" id="gantiP">${myTugas.pilih_rig ? "ganti rig" : "penugasan"}</a>`} · ` : ["client", "admin", "verifier"].includes(me?.role) ? "" : `<a href="#" id="gantiP">belum ada penugasan</a> · `}X-Terra · versi ${APP_VERSION}</p>`;
+  app.innerHTML = banner + `<nav id="navU">${isiNav}<button class="sec" id="out" style="flex:0;order:99">Keluar</button></nav>${ringkas ? menuBawah(utama, navs) : ""}<div id="v"></div><p class="muted" id="kaki" style="text-align:center;font-size:12px;margin:18px 0${tab === "peta" ? ";display:none" : ""}">${myTugas ? `Proyek <b>${esc(myTugas.nama)}</b> · ${esc(myTugas.rig ?? "semua rig")}${me?.role === "client" ? "" : ` · <a href="#" id="gantiP">${myTugas.pilih_rig ? "ganti rig" : "penugasan"}</a>`} · ` : ["client", "admin", "verifier"].includes(me?.role) ? "" : `<a href="#" id="gantiP">belum ada penugasan</a> · `}X-Terra · versi ${APP_VERSION}</p>`;
   $("#gantiP")?.addEventListener("click", (e) => { e.preventDefault(); pilihProyekView(false); });
   if (!sessionStorage.getItem("tolakCek")) { sessionStorage.setItem("tolakCek", "1"); cekPenolakan(true); }
   app.querySelectorAll("nav [data-t], #bawah [data-t]").forEach((b) => (b.onclick = () => { tab = b.dataset.t; localStorage.setItem("tab", tab); document.body.classList.remove("menuBuka"); scrollTo(0, 0); render(); }));
@@ -8337,7 +8337,7 @@ let petaDisiapkan = "";
 async function siapkanPetaLatar() { const P = proyekAktif(); if (!P || !online() || petaDisiapkan === P || hematData() || navigator.connection?.type === "cellular") return; petaDisiapkan = P;
   try { await simpanPaketPeta(); for (const [k, f] of [["wilayah", ambilWilayahPeta], ["petaLubang", ambilTitikPeta], ["petaLayerSrv", ambilLapisanServer]]) if (!localStorage.getItem(k)) await f(); } catch (e) { petaDisiapkan = ""; console.warn("peta offline", e); } }
 setTimeout(() => siapkanPetaLatar(), 25e3); addEventListener("online", () => setTimeout(() => siapkanPetaLatar(), 15e3));
-let petaGeo = null, petaKeluar = true, petaGiliran = 0;
+let ringkasPeta = ""; let petaGeo = null, petaKeluar = true, petaGiliran = 0;
 // Keluar dari menu Peta: hentikan GPS penunjuk posisi (hemat baterai). Rekaman ● Lacak tidak terpengaruh.
 function tutupGeoPeta() { try { petaGeo?.map.removeControl(petaGeo.geo); } catch {} petaGeo = null; }
 async function petaView(v) {
@@ -8352,11 +8352,10 @@ async function petaView(v) {
       ${isStaff() ? `<button class="sec" id="pmKK" style="flex:0;white-space:nowrap" title="Edit koordinat titik / hapus marking yang salah">🧭 Koordinat & marking</button>` : ""}<button class="sec" id="pmT" style="flex:0">● Lacak</button><button class="sec" id="pmTj" style="flex:0;white-space:nowrap;display:none" title="Warnai titik bor menurut tujuan: Twin Hole (verifikasi), Infill, Block Test">🎯 Twin / Infill</button><button class="sec" id="pmU" style="flex:0;white-space:nowrap" title="Ukur jarak / luas, atau gambar trek dengan mengetuk peta">📏 Ukur & gambar</button><button class="sec" id="pmPe" style="flex:0;white-space:nowrap" title="Gambar garis di peta → penampang elevasi berwarna kelas kemiringan lereng">📈 Penampang</button>${isStaff() && adaSow("mapping") ? `<button class="sec" id="pmMM" style="flex:0;white-space:nowrap" title="Tampilan khusus pemetaan: tracking tim, stasiun & litologi, foto aktivitas (internal)">🪨 Mode Mapping</button>` : ""}<button class="sec" id="pmI" style="flex:0">Ke IUP</button><button class="sec" id="pmO" style="flex:0">Simpan offline</button></div>
     <div style="position:relative"><div id="pmMMp" style="display:none;position:absolute;left:8px;top:8px;z-index:6;width:230px;max-width:calc(100% - 70px);max-height:calc(100% - 60px);overflow:auto;background:rgba(255,255,255,.96);border-radius:10px;padding:7px 9px;box-shadow:0 2px 10px rgba(0,0,0,.3);font-size:12.5px;line-height:1.45"></div><div id="pmLgTj" style="display:none;position:absolute;right:8px;bottom:34px;z-index:6;background:rgba(255,255,255,.95);border-radius:10px;padding:6px 9px;box-shadow:0 2px 10px rgba(0,0,0,.3);font-size:12.5px;line-height:1.55"></div><div id="pmUkur" style="display:none;position:absolute;left:8px;bottom:34px;z-index:7;max-width:calc(100% - 60px);background:rgba(255,255,255,.96);border-radius:10px;padding:6px 8px;box-shadow:0 2px 10px rgba(0,0,0,.3);font-size:13px"></div><div id="pmPos" style="display:none;position:absolute;left:8px;right:52px;top:16px;z-index:5;max-width:420px;background:rgba(255,255,255,.96);border-radius:10px;padding:6px 8px;box-shadow:0 2px 10px rgba(0,0,0,.3);font-size:13px;gap:8px;align-items:center"></div><div id="pmPanel" class="card" style="display:none;position:absolute;right:8px;top:16px;z-index:6;width:min(350px,calc(100% - 16px));max-height:calc(70vh - 24px);overflow:auto;margin:0;padding:8px 10px;background:rgba(253,253,250,.97);box-shadow:0 2px 12px rgba(0,0,0,.25)"></div><div id="pmap" style="height:70vh;margin-top:8px;border-radius:10px;overflow:hidden;background:#dfe5df"></div>
       <div id="pmLeg" style="position:absolute;left:8px;top:16px;background:rgba(255,255,255,.88);border-radius:8px;padding:6px 8px;font-size:12px;line-height:1.6">${[["RENCANA", "Rencana"], ["PROGRES", "Progres (continue)"], ["EOH", "EOH / STB (selesai bor)"]].map(([k, t]) => `<div><span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${WARNA_STATUS[k]};border:1.5px solid #111;vertical-align:-1px"></span> ${t}</div>`).join("")}<div><span style="display:inline-block;width:11px;height:11px;border-radius:50%;border:2.5px solid #e00;vertical-align:-1px"></span> di luar IUP</div></div></div>
-    <div id="pmPen" style="display:none;margin-top:8px"></div><div class="muted" id="pmInfo" style="margin-top:6px;min-height:1.2em">Memuat peta…</div><div id="pm3info" style="font-size:12px;color:#12251E;margin-top:2px"></div>
-    <p class="muted" style="margin:4px 0 0">Relief: DEMNAS (BIG) ±8 m sampai pantai; di hutan bisa mengikuti puncak pohon. Citra: Esri World Imagery. Bagian peta yang pernah tampil (citra satelit, OSM, relief, citra drone) otomatis tersimpan di HP dan bisa dibuka & diekspor saat offline. Saat ada sinyal, citra dasar Sentinel-2 10 m, relief, kontur & lapisan proyek ini disimpan sendiri ke HP (±20 MB, sekali); tanpa sinyal, area yang citra Esri-nya belum pernah dibuka memakai citra 10 m itu. Posisi GPS tidak perlu sinyal.</p></div>`;
+    <div id="pmPen" style="display:none;margin-top:8px"></div><div id="pmInfo" hidden>Memuat peta…</div><div id="pm3info" style="font-size:12px;color:#12251E;margin-top:2px"></div></div>`;
   $("#pmKK")?.addEventListener("click", () => kelolaKoordinat());
   try { if (!window.maplibregl) { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "vendor/maplibre-gl.css"; document.head.appendChild(l); await muatJS("vendor/maplibre-gl.js", () => window.maplibregl); } }
-  catch (e) { return ($("#pmInfo").textContent = e.message); }
+  catch (e) { $("#pmInfo").hidden = false; return ($("#pmInfo").textContent = e.message); }
   const DIX = await fetch(RLD() + "index.json").then((r) => r.json()).catch(() => null);
   demMaxZ = DIX?.maxzoom ?? 14;
   const BB = DIX?.bbox ?? [121.725, -1.8, 121.85, -1.622], demURL = new URL(RLD(), location.href).href + "{z}/{x}/{y}.png";
@@ -8385,6 +8384,10 @@ async function petaView(v) {
     kPos.querySelector("[data-tutup]").onclick = () => pos(""); kPos.querySelector("[data-iup]")?.addEventListener("click", () => { $("#pmI").click(); pos(""); }); kPos.querySelector("[data-saya]")?.addEventListener("click", () => { pos(""); otomatis = true; geo.trigger(); });
     if ($("#pmLeg")) $("#pmLeg").style.marginTop = kPos.offsetHeight + 6 + "px"; // legenda turun selama pesan tampil, tidak saling menutup
     if (!tetap) pos.t = setTimeout(() => pos(""), 9000); };
+  // v.244 (permintaan user): tidak ada tulisan di bawah peta. Pesan & hasil ketukan tampil sebagai kotak di atas peta; ringkasan dan sumber data ada di Lapisan → Tentang peta.
+  let tutupPesan = "";
+  new MutationObserver(() => { const t = $("#pmInfo")?.textContent.trim(); if (!t || t === ringkasPeta) return; const jenis = t.split(" ")[0]; if (jenis === "Melacak" && tutupPesan === jenis) return; // ditutup pengguna: tidak muncul lagi tiap detik
+    tutupPesan = ""; pos($("#pmInfo").innerHTML, { tetap: /^-?\d+\.\d+,/.test(t) || jenis === "Melacak" }); kPos.querySelector("[data-tutup]")?.addEventListener("click", () => { tutupPesan = jenis; }); }).observe($("#pmInfo"), { childList: true, characterData: true, subtree: true });
   const jarakIUP = (lng, lat) => { if (!W.length) return null; if (W.some((w) => diDalam(lng, lat, w.titik))) return 0;
     const kx = 111.32 * Math.cos((lat * Math.PI) / 180), T = W.flatMap((w) => w.titik.map((t, i) => [t, w.titik[(i + 1) % w.titik.length]]));
     return Math.min(...T.map(([a, b]) => { const ax = (a.lon - lng) * kx, ay = (a.lat - lat) * 110.57, dx = (b.lon - a.lon) * kx, dy = (b.lat - a.lat) * 110.57, k = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(ax + k * dx, ay + k * dy); })); };
@@ -8594,7 +8597,7 @@ async function petaView(v) {
     const gTrk = TL.map((t, i) => `<div style="padding:4px 2px 4px 22px;font-size:13px;border-bottom:1px solid #e3e8e1">${esc(t.nama)} ${tz("tr_" + i)} <span class="muted">${(t.km ?? 0).toFixed(2)} km</span> <a href="#" data-gpx="${i}">GPX</a> · <a href="#" data-kml="${i}">KML</a> · <a href="#" data-tdel="${i}" style="color:#c00">hapus</a></div>`).join("");
     $("#pmPanel").innerHTML = `<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><b style="flex:1;font-size:15px">Lapisan · ${esc(P)}</b><button class="sec" id="pmLx" style="width:auto;padding:4px 10px">✕</button></div>
       ${grup("g_sgp", "Kawasan hutan", gSgp)}${grup("g_imp", "Lapisan impor", gImp, LAY.length)}${bisaTulis || hpHP.length ? grup("g_hps", "♻️ Lapisan terhapus", gHps, HPS ? HPS.length + hpHP.length : hpHP.length || null) : ""}${grup("g_bor", "Titik bor", gBor)}${grup("g_dasar", "Batas & jejak", gDasar)}
-      ${grup("g_ct", "Citra / peta drone", gCt, CT.length)}${grup("g_rel", "Relief DEMNAS (hillshade, kontur, lereng, morfologi)", gRel)}${grup("g_trk", "Jejak tersimpan", gTrk, TL.length)}${grup("g_dok", "Peta & penampang (gambar)", DOKP.map((d) => `<div style="padding:5px 2px 5px 22px;font-size:13px;border-bottom:1px solid #e3e8e1">📄 <a href="${esc(d.file)}" target="_blank" rel="noopener">${esc(d.nama)}</a></div>`).join(""), DOKP.length)}`;
+      ${grup("g_ct", "Citra / peta drone", gCt, CT.length)}${grup("g_rel", "Relief DEMNAS (hillshade, kontur, lereng, morfologi)", gRel)}${grup("g_trk", "Jejak tersimpan", gTrk, TL.length)}${grup("g_dok", "Peta & penampang (gambar)", DOKP.map((d) => `<div style="padding:5px 2px 5px 22px;font-size:13px;border-bottom:1px solid #e3e8e1">📄 <a href="${esc(d.file)}" target="_blank" rel="noopener">${esc(d.nama)}</a></div>`).join(""), DOKP.length)}${grup("g_ttg", "ℹ️ Tentang peta", `<div class="muted" style="padding:4px 2px 6px;font-size:12px">${esc(ringkasPeta)}<br><br>Relief: DEMNAS (BIG) ±8 m sampai pantai; di hutan bisa mengikuti puncak pohon. Citra: Esri World Imagery. Bagian peta yang pernah tampil (citra satelit, OSM, relief, citra drone) otomatis tersimpan di HP dan bisa dibuka & diekspor saat offline. Saat ada sinyal, citra dasar Sentinel-2 10 m, relief, kontur & lapisan proyek ini disimpan sendiri ke HP (±20 MB, sekali); tanpa sinyal, area yang citra Esri-nya belum pernah dibuka memakai citra 10 m itu. Posisi GPS tidak perlu sinyal.<br><br>X-Terra · versi ${APP_VERSION}</div>`)}`;
     const pn = $("#pmPanel");
     pn.querySelector("#pmLx").onclick = () => (pn.style.display = "none");
     pn.querySelector("#pmKiv")?.addEventListener("change", (e) => { localStorage.setItem(konturIvKunci(), e.target.value); const kp = konturPilih(RK); map.getSource("kontur")?.setData(kp.url); setVis("kontur", true); terapkanVis(); panel(); $("#pmInfo").textContent = `Kontur ${kp.iv} m${kp.bawaan ? "" : " (sekitar WIUP)"}`; });
@@ -9024,7 +9027,7 @@ async function petaView(v) {
     if ($("#pmMM")) $("#pmMM").onclick = () => mmSet(!MM.on, true);
     if (trk) mulaiLacak();
     const hit = (st) => L.filter((f) => f.properties.status === st).length;
-    $("#pmInfo").textContent = `${L.length} lubang (rencana ${hit("RENCANA")}, progres ${hit("PROGRES")}, EOH ${hit("EOH")}, STB ${hit("STB")})${(() => { const n = L.filter((f) => f.properties.status !== "RENCANA" && f.properties.ukur === false).map((f) => f.properties.bhid); return n.length ? ` · ⚠ ${n.length} lubang dibor posisinya belum terukur (${n.join(", ")})` : ""; })()} · ${LAY.length} lapisan tambahan · ketuk peta untuk koordinat & elevasi${MM.on ? " · 🪨 Mode Mapping: ketuk ◆ stasiun untuk litologi & foto, 📷 untuk foto aktivitas" : ""}${online() ? "" : " · OFFLINE: data terakhir yang tersimpan"}`;
+    $("#pmInfo").textContent = ringkasPeta = `${L.length} lubang (rencana ${hit("RENCANA")}, progres ${hit("PROGRES")}, EOH ${hit("EOH")}, STB ${hit("STB")})${(() => { const n = L.filter((f) => f.properties.status !== "RENCANA" && f.properties.ukur === false).map((f) => f.properties.bhid); return n.length ? ` · ⚠ ${n.length} lubang dibor posisinya belum terukur (${n.join(", ")})` : ""; })()} · ${LAY.length} lapisan tambahan · ketuk peta untuk koordinat & elevasi${MM.on ? " · 🪨 Mode Mapping: ketuk ◆ stasiun untuk litologi & foto, 📷 untuk foto aktivitas" : ""}${online() ? "" : " · OFFLINE: data terakhir yang tersimpan"}`;
   });
   const info = async (ll) => { const zu = zonaUTMDari(ll.lng, ll.lat), u = buatUTM(zu.zona, zu.selatan).ke(ll.lng, ll.lat), h = await tinggiDi(ll.lng, ll.lat), i = W.length ? (W.some((w) => diDalam(ll.lng, ll.lat, w.titik)) ? "di dalam IUP" : "di luar IUP") : "";
     const lr = await lerengDi(ll.lng, ll.lat);
@@ -9038,7 +9041,8 @@ async function petaView(v) {
   // v.158: ketuk peta juga menampilkan atribut lapisan di titik itu (mis. satuan geologi, ruas akses)
   map.on("click", async (e) => { if (UK.mode) return ukTambah(e.lngLat); await info(e.lngLat);
     const fs = map.queryRenderedFeatures(e.point).filter((f) => /^ly_/.test(f.layer.id)).filter((f, i, a) => a.findIndex((g) => g.layer.id.replace(/_[flp]$/, "") === f.layer.id.replace(/_[flp]$/, "")) === i).slice(0, 3);
-    if (fs.length) $("#pmInfo").textContent += " · " + fs.map((f) => { const ly = LAY.find((x) => "ly_" + x.id === f.layer.id.replace(/_[flp]$/, ""));
+    const fb = fs.filter((f) => !LAY.find((x) => "ly_" + x.id === f.layer.id.replace(/_[flp]$/, ""))?.popup); // lapisan ber-popup sudah punya kotak info sendiri
+    if (fb.length) $("#pmInfo").textContent += " · " + fb.map((f) => { const ly = LAY.find((x) => "ly_" + x.id === f.layer.id.replace(/_[flp]$/, ""));
       const pr = Object.entries(f.properties ?? {}).filter(([k, v]) => k !== "_kunci" && v !== null && v !== "" && typeof v !== "object").slice(0, 6).map(([k, v]) => `${k}: ${v}`).join(", ");
       return `${ly?.nama ?? "lapisan"}${pr ? ` (${pr})` : ""}`; }).join(" · ");
     // v.207: lapisan ber-"popup" (index.json) → kotak info di titik ketuk (mis. kode, formasi, litologi, umur satuan geologi)
@@ -9077,8 +9081,7 @@ async function petaView(v) {
       gaya(kartu.firstElementChild, "display:none");
       gaya(pm, "height:100dvh;margin:0;border-radius:0;overflow:hidden;background:#dfe5df");
       gaya($("#pmPanel"), `position:absolute;top:8px;left:8px;right:52px;z-index:6;max-height:72dvh;overflow:auto;margin:0;padding:8px;background:rgba(246,247,242,.97);display:${$("#pmPanel").style.display === "none" ? "none" : ""}`);
-      gaya($("#pmInfo"), "position:absolute;left:8px;right:52px;bottom:30px;z-index:5;margin:0;padding:3px 8px;border-radius:8px;background:rgba(255,255,255,.88);font-size:12px;min-height:0");
-      gaya(kartu.lastElementChild, "display:none");
+      gaya($("#pm3info"), "display:none");
     } else { for (const [el, css] of simpanGaya) { const tampilPanel = el.id === "pmPanel" ? el.style.display : null; el.setAttribute("style", css); if (tampilPanel !== null) el.style.display = tampilPanel; } simpanGaya.clear(); }
     document.body.style.overflow = on ? "hidden" : "";
     const b = kartu.querySelector("[data-penuh]"); if (b) { b.textContent = on ? "✕" : "⛶"; b.title = on ? "Keluar layar penuh" : "Layar penuh"; }
@@ -9089,8 +9092,10 @@ async function petaView(v) {
     try { if (on && document.documentElement.requestFullscreen && !document.fullscreenElement) await document.documentElement.requestFullscreen({ navigationUI: "hide" });
           else if (!on && document.fullscreenElement) await document.exitFullscreen(); } catch { /* iPhone: cukup tampilan penuh halaman */ }
   };
+  // sumber citra diringkas jadi tombol ⓘ; isinya terbuka bila diketuk
+  { const o = new MutationObserver(() => { const a = kartu.querySelector(".maplibregl-ctrl-attrib.maplibregl-compact-show"); if (a) { o.disconnect(); a.classList.remove("maplibregl-compact-show"); } }); o.observe(pm, { subtree: true, childList: true, attributes: true, attributeFilter: ["class"] }); }
   map.addControl({ onAdd: () => { const d = document.createElement("div"); d.className = "maplibregl-ctrl maplibregl-ctrl-group";
-      d.innerHTML = `<button type="button" data-penuh title="Layar penuh" style="font-size:17px;line-height:1">⛶</button><button type="button" data-lapis title="Lapisan" style="font-size:16px;line-height:1">☰</button>`;
+      d.innerHTML = `<button type="button" data-penuh title="Layar penuh" style="color:#12251E;font-size:17px;line-height:1">⛶</button><button type="button" data-lapis title="Lapisan" style="color:#12251E;font-size:16px;line-height:1">☰</button>`;
       d.querySelector("[data-penuh]").onclick = togglePenuh; d.querySelector("[data-lapis]").onclick = () => $("#pmL").click(); return d; },
     onRemove: () => {} }, "top-right");
   document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && kartu.isConnected && kartu.dataset.penuh) aturPenuh(false); });
