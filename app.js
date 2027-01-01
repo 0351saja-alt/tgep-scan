@@ -362,7 +362,7 @@ const fotoAntre = (x) => [[x.preview ?? x.blob, x.blob], ...(x.blobs ?? []).map(
 const kotakAntre = (x, px = 64) => { const n = fotoAntre(x).length; return n ? `<span style="display:flex;gap:4px;flex-wrap:wrap;flex:none;max-width:${px * 2 + 4}px">${Array.from({ length: n }, (_, i) => `<img data-fa="${x.client_uuid}|${i}" alt="Foto belum terkirim" title="Ketuk untuk memperbesar" style="width:${px}px;height:${px}px;object-fit:cover;border-radius:6px;background:#E5ECE8;cursor:zoom-in">`).join("")}</span>` : ""; };
 function isiFotoAntre(el, L) { const P = new Map(L.map((x) => [x.client_uuid, x]));
   el?.querySelectorAll("img[data-fa]").forEach((im) => { const [k, i] = im.dataset.fa.split("|"), f = P.has(k) && fotoAntre(P.get(k))[+i]; if (!f) return;
-    const u = URL.createObjectURL(f[0]); im.onload = im.onerror = () => URL.revokeObjectURL(u); im.src = u; im.onclick = (e) => { e.preventDefault(); e.stopPropagation(); lihatZoom(f[1]); }; }); }
+    const u = URL.createObjectURL(f[0]); im.onload = im.onerror = () => URL.revokeObjectURL(u); im.src = u; im.onclick = (e) => { e.preventDefault(); e.stopPropagation(); lihatZoom(f[1], ["mapping", "stasiun", "stfoto"].includes(P.get(k).kind) ? (h) => ubahSketsaAntre(k, +i, h) : null); }; }); }
 // ---------- v.243: foto yang sudah diambil tetapi belum sempat disimpan (aplikasi tertutup / baterai habis saat mengisi formulir) ----------
 // Salinannya ditaruh di HP begitu foto diterima, dihapus begitu kiriman masuk antrean. Bila aplikasi dibuka lagi, foto ditawarkan untuk dipakai tanpa memotret ulang.
 const DRAF = "tgep-draf-foto", drafKini = new Set(); let drafSiap = null, drafDipakai = false; // drafKini: foto yang sedang diisi formulirnya
@@ -497,7 +497,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2027-01-01.245";
+const APP_VERSION = "2027-01-01.246";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -1464,7 +1464,7 @@ async function syncProg(it) {
   await qDel(it.client_uuid);
 }
 // Penampil foto nota: cubit dua jari / tombol + − untuk memperbesar, geser untuk melihat bagian lain.
-function lihatZoom(blob) {
+function lihatZoom(blob, ubah = null) { // ubah(hasil): bila gambarnya lembar sketsa, tampil tombol ✏️ Ubah sketsa
   const u = URL.createObjectURL(blob), v = document.createElement("div");
   v.style.cssText = "position:fixed;inset:0;z-index:70;background:#000;display:flex;flex-direction:column";
   v.innerHTML = `<div style="flex:1;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y pinch-zoom" id="zW"><img id="zI" src="${u}" style="display:block;width:100%;margin:auto"></div>
@@ -1478,6 +1478,8 @@ function lihatZoom(blob) {
   W.addEventListener("touchmove", (e) => { if (e.touches.length === 2 && d0) { e.preventDefault(); set(k0 * Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY) / d0); } }, { passive: false });
   W.addEventListener("touchend", () => { d0 = 0; });
   v.querySelector("#zX").onclick = () => { v.remove(); URL.revokeObjectURL(u); };
+  if (ubah) modulSketsa().then(async (S) => { if (!(await S.bacaLembar(blob)) || !v.isConnected) return; const b = Object.assign(document.createElement("button"), { id: "zE", textContent: "✏️ Ubah sketsa" }); b.style.flex = "1.8"; v.querySelector("#zX").before(b);
+    b.onclick = async () => { b.disabled = true; try { const h = await S.ubahLembar(blob); if (h) { h.ringkas = S.ringkasSketsa(h.data, h.arah?.arah); const { arah, ...d0 } = await S.bacaLembar(blob); h.ringkasLama = S.ringkasSketsa(d0, arah?.arah); v.remove(); URL.revokeObjectURL(u); await ubah(h); } } catch (e) { alert("Sketsa belum tersimpan: " + e.message); } b.disabled = false; }; }).catch(() => {});
 }
 function modal(html) {
   const m = document.createElement("div");
@@ -8704,8 +8706,8 @@ async function petaView(v) {
     const p = f.properties ?? {}, c = f.geometry.coordinates, u = UTM.ke(c[0], c[1]);
     const pp = new maplibregl.Popup({ maxWidth: "300px", offset: 14 }).setLngLat(c.slice(0, 2)).setHTML(`<div style="font:13px system-ui"><div class="muted" style="font-size:11px">Foto aktivitas · ${esc(p.kategori ?? "")}</div>
       <div data-mmi style="width:260px;max-width:100%;aspect-ratio:4/3;background:#E5ECE8;border-radius:6px;display:flex;align-items:center;justify-content:center;margin:4px 0;color:#677">Memuat foto…</div>
-      ${idFoto(x) ? `🔗 <b>${esc(idFoto(x))}</b><br>` : ""}<b>${esc(x.tim || "tanpa tim")}</b> · ${esc(x.tanggal)}${p.waktu ? ` · ${esc(String(p.waktu).replace("T", " ").slice(11, 16))}` : ""}${p.arah != null ? `<br>🧭 Arah foto <b>${teksArahFoto(p.arah)}</b>` : ""}${p.sketsa_file ? ` · <a href="#" data-mmsk>✏️ Lihat sketsa</a>` : ""}${p.ket ? `<br>${esc(p.ket)}` : ""}<br><span class="muted" style="font-size:11.5px">E ${u[0].toFixed(1)} N ${u[1].toFixed(1)}${c[2] != null ? ` · Z ${fmtNm(c[2])} m` : ""} · ${esc(p.sumber ?? "")}</span></div>`).addTo(map);
-    pp.getElement()?.querySelector("[data-mmsk]")?.addEventListener("click", async (ev) => { ev.preventDefault(); const [s] = await urlFotoMapping([String(x.file_path).replace(/[^/]+$/, p.sketsa_file)]); if (!s) return toast(online() ? "Sketsa belum terkirim dari HP pemotret" : "Sketsa perlu sinyal"); try { lihatZoom(await (await fetch(s)).blob()); } catch { toast("Sketsa gagal dimuat"); } });
+      ${idFoto(x) ? `🔗 <b>${esc(idFoto(x))}</b><br>` : ""}<b>${esc(x.tim || "tanpa tim")}</b> · ${esc(x.tanggal)}${p.waktu ? ` · ${esc(String(p.waktu).replace("T", " ").slice(11, 16))}` : ""}${p.arah != null ? `<br>🧭 Arah foto <b>${teksArahFoto(p.arah)}</b>` : ""}${p.sketsa_id || p.sketsa_file ? ` · <a href="#" data-mmsk>✏️ Lihat sketsa</a>` : ""}${p.ket ? `<br>${esc(p.ket)}` : ""}<br><span class="muted" style="font-size:11.5px">E ${u[0].toFixed(1)} N ${u[1].toFixed(1)}${c[2] != null ? ` · Z ${fmtNm(c[2])} m` : ""} · ${esc(p.sumber ?? "")}</span></div>`).addTo(map);
+    pp.getElement()?.querySelector("[data-mmsk]")?.addEventListener("click", async (ev) => { ev.preventDefault(); const y = MM.U.find((z) => z.geojson?.features?.[0]?.properties?.sketsa && (p.sketsa_id ? z.geojson.features[0].properties.sketsa_id === p.sketsa_id : z.file_path?.endsWith("/" + p.sketsa_file))), [s] = y ? await urlFotoMapping([y.file_path]) : []; if (!s) return toast(y && !online() ? "Sketsa perlu sinyal" : "Sketsa belum terkirim dari HP pemotret, atau sudah dihapus"); try { lihatZoom(await (await fetch(s)).blob(), async (h) => { await unggahSketsaUbah(proyekAktif(), y.file_path, h, (path) => sb.from("mapping_unggahan").update({ file_path: path, ...barisSketsa(y, h) }).eq("id", y.id).select("id")); pp.remove(); await mmMuat(); mmGambar(); }); } catch { toast("Sketsa gagal dimuat"); } });
     const [s2] = await urlFotoMapping([x.file_path]), w = pp.getElement()?.querySelector("[data-mmi]"); if (!w) return;
     w.innerHTML = s2 ? `<img src="${s2}" style="width:100%;height:100%;object-fit:cover;border-radius:6px;cursor:zoom-in">` : online() ? "Foto gagal dimuat" : "Foto perlu sinyal";
     w.querySelector("img")?.addEventListener("click", async (ev) => lihatZoom(await (await fetch(ev.target.src)).blob()));
@@ -9470,7 +9472,19 @@ async function ambilArah(f, awal = null, tanya = true) {
   try { const S = await modulSketsa(), a = awal ?? (await S.exifArah(f)); if (!tanya) return a; const u = URL.createObjectURL(f), r = await S.kompas({ gambar: u, awal: a }); URL.revokeObjectURL(u); return r ?? a; } catch (e) { toast("Kompas gagal dibuka: " + e.message); return awal; }
 }
 async function ambilSketsa(o) { try { return await (await modulSketsa()).editorSketsa(o); } catch (e) { alert("Sketsa gagal dibuat: " + e.message + ". Fotonya tetap bisa disimpan."); return null; } }
+// Baris kiriman sketsa (mapping) sesudah diubah: keterangan, arah, dan catatan mengikuti isi yang baru
+function barisSketsa(row, h) { const p = row.geojson?.features?.[0]?.properties, t = String(row.catatan ?? ""), kat = t.match(/^\[[^\]]+\](?: \{ID: [^}]*\})?/)?.[0] ?? "[Sketsa]", g = p ? structuredClone(row.geojson) : null; if (g) Object.assign(g.features[0].properties, { ket: h.ringkas || null, arah: h.arah?.arah ?? null });
+  return { geojson: g, ukuran: h.blob.size, catatan: `${kat}${h.arah ? ` Arah foto ${teksArahFoto(h.arah.arah)}.` : ""}${h.ringkas ? " " + h.ringkas : ""}` }; }
+const gantiRingkas = (c, h) => (c && h.ringkasLama && c.includes(`sketsa ${h.ringkasLama}`) ? c.replace(`sketsa ${h.ringkasLama}`, () => `sketsa ${h.ringkas}`) : c);
+// Sketsa yang masih di antrean HP (tanpa sinyal pun bisa diubah)
+async function ubahSketsaAntre(k, i, h) { const it = (await qAll()).find((x) => x.client_uuid === k); if (!it) return alert("Sketsa ini baru saja terkirim. Buka lagi dari daftar yang sudah terkirim untuk mengubahnya.");
+  if (it.blobs) { it.blobs[i] = h.blob; if (it.row) it.row.catatan = gantiRingkas(it.row.catatan, h); } else { it.blob = h.blob; Object.assign(it.row, barisSketsa(it.row, h)); } await qPut(it); toast("✓ Sketsa diperbarui di HP"); render(); }
+// Sketsa yang sudah terkirim: file baru diunggah ke folder pengubah, barisnya dialihkan, file lama dihapus bila boleh
+async function unggahSketsaUbah(proj, lama, h, simpan) { if (!online()) throw new Error("perlu sinyal untuk mengubah sketsa yang sudah terkirim"); const path = `${session.user.id}/${proj}/${crypto.randomUUID()}_sketsa.jpg`, S = sb.storage.from("mapping-files"); toast("Menyimpan sketsa…");
+  const up = await S.upload(path, h.blob, { contentType: "image/jpeg", upsert: false }); if (up.error) throw new Error(up.error.message); const { data, error } = await simpan(path); if (error || !data?.length) { await S.remove([path]).catch(() => {}); throw new Error(error?.message ?? "akun ini tidak boleh mengubahnya (sudah diperiksa atau milik orang lain)"); } await S.remove([lama]).catch(() => {}); toast("✓ Sketsa diperbarui"); }
 const teksArahFoto = (a) => (a == null ? "" : `N ${String(Math.round(a) % 360).padStart(3, "0")}°E`);
+// Lembar sketsa disusun ulang dengan isian formulir terakhir; litologi yang baru diisi ikut dipasang simbolnya
+async function segarkanSketsa(x, info) { if (!x.sketsa) return null; try { const r = await (await modulSketsa()).perbaruiSketsa({ file: x.f, data: x.data, arah: x.arah, info }); if (r) { x.sketsa = r.blob; x.data = r.data; return r.lito; } } catch {} return null; }
 const teksXY = (x, y, z) => (x != null && y != null ? `X ${fmtNm(x)}  Y ${fmtNm(y)}${z != null ? `  Z ${fmtNm(z)} m` : ""}` : null);
 const tombolFoto = (i, x, sk) => `<div style="display:flex;gap:3px;margin-top:3px"><button type="button" class="sec" data-ar="${i}" title="Arah foto" style="flex:1;padding:4px 2px;font-size:10.5px;margin:0">🧭 ${x.arah ? esc(teksArahFoto(x.arah.arah)) : "Arah"}</button></div>${sk ? `<button type="button" class="${x.sketsa ? "" : "sec"}" data-sk="${i}" style="width:100%;padding:4px 2px;font-size:10.5px;margin:3px 0 0">✏️ ${x.sketsa ? "Sketsa ✓" : "Sketsa"}</button>` : ""}`;
 function fotoAktivitasModal(proj, pj, sowM, selesai, idPilihan = [], stasiun = [], katAwal = null) {
@@ -9494,8 +9508,9 @@ function fotoAktivitasModal(proj, pj, sowM, selesai, idPilihan = [], stasiun = [
     w.querySelectorAll("[data-sk]").forEach((b) => (b.onclick = () => sketsakan(F[Number(b.dataset.sk)])));
     m.querySelector("#aOk").disabled = !F.length; };
   const modeSk = () => MODE_SKETSA[m.querySelector("#aKt").value] ?? null, lokasi = (x) => x.g?.lat != null ? { ...x.g, alt: x.g.alt ?? null, sumber: "GPS foto" } : x.hp ? { ...x.hp, sumber: `GPS HP ±${x.hp.acc} m` } : gps ? { ...gps, alt: null, sumber: `GPS HP ±${gps.acc} m` } : null;
-  const sketsakan = async (x) => { const mode = modeSk(); if (!mode) return; const st = cariSt(), g = lokasi(x), xy = g ? UTM.ke(g.lon, g.lat) : st?.x_utm != null ? [st.x_utm, st.y_utm] : [], w = x.g?.waktu ?? x.t;
-    const r = await ambilSketsa({ file: x.f, mode, arah: x.arah, data: x.data?.mode === mode ? x.data : null, info: { proyek: pj?.nama ?? proj, kode: m.querySelector("#aSt").value.trim().toUpperCase() || null, koordinat: teksXY(xy[0], xy[1], g ? g.alt : st?.elev), litologi: st?.litologi, struktur: st?.strike != null ? `${st.struktur ?? ""} N ${fmtNm(st.strike)}°E / ${fmtNm(st.dip)}°` : null, tanggal: `${m.querySelector("#aT").value}${w ? " " + (/Z$/.test(w) ? fmtT(w) : w.replace("T", " ")).slice(-5) : ""}`, tim: m.querySelector("#aTm").value.trim(), ket: m.querySelector("#aC").value.trim() } });
+  const infoSk = (x) => { const st = cariSt(), g = lokasi(x), xy = g ? UTM.ke(g.lon, g.lat) : st?.x_utm != null ? [st.x_utm, st.y_utm] : [], w = x.g?.waktu ?? x.t;
+    return { proyek: pj?.nama ?? proj, kode: m.querySelector("#aSt").value.trim().toUpperCase() || null, koordinat: teksXY(xy[0], xy[1], g ? g.alt : st?.elev), litologi: st?.litologi, struktur: st?.strike != null ? `${st.struktur ?? ""} N ${fmtNm(st.strike)}°E / ${fmtNm(st.dip)}°` : null, tanggal: `${m.querySelector("#aT").value}${w ? " " + (/Z$/.test(w) ? fmtT(w) : w.replace("T", " ")).slice(-5) : ""}`, tim: m.querySelector("#aTm").value.trim(), ket: m.querySelector("#aC").value.trim() }; };
+  const sketsakan = async (x) => { const mode = modeSk(); if (!mode) return; const r = await ambilSketsa({ file: x.f, mode, arah: x.arah, data: x.data?.mode === mode ? x.data : null, info: infoSk(x) });
     if (r) { x.sketsa = r.blob; x.data = r.data; x.arah = r.arah; } tampil(); };
   m.querySelector("#aKt").onchange = () => tampil();
   // v.211: foto tanpa GPS di EXIF → geotag GPS HP saat itu juga (waktu ambil dicatat), tanpa perlu sinyal
@@ -9519,6 +9534,7 @@ function fotoAktivitasModal(proj, pj, sowM, selesai, idPilihan = [], stasiun = [
     const sow_id = m.querySelector("#aSw")?.value || sowM[0]?.id || null; localStorage.setItem("mapTim", tim ?? "");
     const sid = m.querySelector("#aSt").value.trim().toUpperCase() || null, st = cariSt();
     const items = [];
+    for (const x of F) await segarkanSketsa(x, infoSk(x));
     for (const [i, x] of F.entries()) {
       const g = x.g?.lat != null ? { lat: x.g.lat, lon: x.g.lon, alt: x.g.alt ?? null, sumber: "GPS foto" } : x.hp ? { lat: x.hp.lat, lon: x.hp.lon, alt: x.hp.alt ?? null, sumber: `GPS HP ±${x.hp.acc} m` } : gps ? { lat: gps.lat, lon: gps.lon, alt: null, sumber: `GPS HP ±${gps.acc} m` } : null;
       const g2 = g ?? (st?.lon != null ? { lat: st.lat, lon: st.lon, alt: st.elev ?? null, sumber: `koordinat stasiun ${st.kode}` } : null); // v.212: tanpa GPS → ikut koordinat stasiun
@@ -9526,11 +9542,11 @@ function fotoAktivitasModal(proj, pj, sowM, selesai, idPilihan = [], stasiun = [
       const blob = await stampPhoto(x.f, [`${pj?.nama ?? proj} · ${kategori}${tim ? " · " + tim : ""}`, `${sid ? sid + " · " : ""}${xy ? `X ${fmtNm(xy[0])}  Y ${fmtNm(xy[1])}${g2.alt != null ? `  Z ${fmtNm(g2.alt)} m` : ""}` : "lokasi tidak tercatat"}${x.arah ? ` · Arah ${teksArahFoto(x.arah.arah)}` : ""}`, `${(ket ?? "").slice(0, 60)}${ket && ket.length > 60 ? "…" : ""} · ${waktu ? (/Z$/.test(waktu) ? fmtT(waktu) : waktu.replace("T", " ")) : fmtT(new Date())}`]);
       const no = String(i + 1).padStart(2, "0"), skU = x.sketsa && crypto.randomUUID(), skN = `sketsa_${tanggal}_${no}.jpg`, arah = x.arah?.arah ?? null, isi = x.sketsa ? (await modulSketsa()).ringkasSketsa(x.data, arah) : "";
       items.push({ kind: "mapping", client_uuid: crypto.randomUUID(), blob, row: { project: proj, sow_id, tanggal, tim, jenis: FOTO_AKT, nama_file: `foto_${tanggal}_${no}.jpg`, ukuran: blob.size,
-        geojson: g2 ? { type: "FeatureCollection", features: [{ type: "Feature", properties: { nama: sid ?? ket ?? kategori, kategori, ket, foto: true, waktu, sumber: g2.sumber, stasiun: sid, ...(arah != null ? { arah, arah_sumber: x.arah.sumber } : {}), ...(skU ? { sketsa_file: `${skU}_${skN}` } : {}) }, geometry: { type: "Point", coordinates: g2.alt != null ? [g2.lon, g2.lat, g2.alt] : [g2.lon, g2.lat] } }] } : null,
+        geojson: g2 ? { type: "FeatureCollection", features: [{ type: "Feature", properties: { nama: sid ?? ket ?? kategori, kategori, ket, foto: true, waktu, sumber: g2.sumber, stasiun: sid, ...(arah != null ? { arah, arah_sumber: x.arah.sumber } : {}), ...(skU ? { sketsa_id: skU } : {}) }, geometry: { type: "Point", coordinates: g2.alt != null ? [g2.lon, g2.lat, g2.alt] : [g2.lon, g2.lat] } }] } : null,
         n_titik: 0, n_lintasan: 0, panjang_km: 0, catatan: `[${kategori}]${sid ? ` {ID: ${sid}}` : ""}${arah != null ? ` Arah foto ${teksArahFoto(arah)}.` : ""}${ket ? " " + ket : ""}` } });
       // sketsa = kiriman tersendiri dengan titik yang sama (bertanda sketsa, tidak digambar dua kali di peta; dibuka dari fotonya)
       if (skU) { const kat = `Sketsa ${x.data.mode}`; items.push({ kind: "mapping", client_uuid: skU, blob: x.sketsa, row: { project: proj, sow_id, tanggal, tim, jenis: FOTO_AKT, nama_file: skN, ukuran: x.sketsa.size,
-        geojson: g2 ? { type: "FeatureCollection", features: [{ type: "Feature", properties: { nama: sid ?? kat, kategori: kat, ket: isi || null, foto: true, sketsa: true, waktu, sumber: g2.sumber, stasiun: sid, arah, sketsa_data: x.data }, geometry: { type: "Point", coordinates: g2.alt != null ? [g2.lon, g2.lat, g2.alt] : [g2.lon, g2.lat] } }] } : null,
+        geojson: g2 ? { type: "FeatureCollection", features: [{ type: "Feature", properties: { nama: sid ?? kat, kategori: kat, ket: isi || null, foto: true, sketsa: true, waktu, sumber: g2.sumber, stasiun: sid, arah, sketsa_id: skU }, geometry: { type: "Point", coordinates: g2.alt != null ? [g2.lon, g2.lat, g2.alt] : [g2.lon, g2.lat] } }] } : null,
         n_titik: 0, n_lintasan: 0, panjang_km: 0, catatan: `[${kat}]${sid ? ` {ID: ${sid}}` : ""}${arah != null ? ` Arah foto ${teksArahFoto(arah)}.` : ""}${isi ? " " + isi : ""}` } }); }
     }
     for (const it of items) await qPut(it); m.remove();
@@ -9670,7 +9686,7 @@ async function mappingView(v) {
       <div class="row" style="flex-wrap:wrap"><button class="sec" id="dX">Tutup</button><button class="sec" id="dU">⬇️ File asli</button>${x.geojson ? `<button class="sec" id="dPt">🗺️ Peta</button>` : ""}${bolehUbah ? `<button class="sec" id="dS">Simpan catatan</button>` : ""}
       ${ver && x.status === "DRAFT" ? `<button id="dV">✓ Tandai diperiksa</button>` : ""}${ver && x.status === "DIPERIKSA" ? `<button class="sec" id="dB">Kembalikan ke DRAFT</button>` : ""}${adm || (x.created_by === session?.user?.id && x.status === "DRAFT") ? `<button class="danger" id="dH">Hapus</button>` : ""}</div>`);
     if (gbr) sb.storage.from("mapping-files").createSignedUrl(x.file_path, 3600).then(({ data }) => { const el = m.querySelector("#dPv"); if (el) el.innerHTML = data?.signedUrl ? `<img src="${data.signedUrl}" id="dIm" style="width:100%;border-radius:6px;cursor:zoom-in">` : "Gambar tidak dapat dimuat.";
-      m.querySelector("#dIm")?.addEventListener("click", async (e) => lihatZoom(await (await fetch(e.target.src)).blob())); });
+      m.querySelector("#dIm")?.addEventListener("click", async (e) => lihatZoom(await (await fetch(e.target.src)).blob(), bolehUbah ? async (h) => { await unggahSketsaUbah(x.project ?? proj, x.file_path, h, (path) => sb.from("mapping_unggahan").update({ file_path: path, ...barisSketsa(x, h) }).eq("id", x.id).select("id")); m.remove(); muat(); } : null)); });
     m.querySelector("#dX").onclick = () => m.remove();
     m.querySelector("#dU").onclick = async () => { const { data, error } = await sb.storage.from("mapping-files").createSignedUrl(x.file_path, 600, { download: x.nama_file }); if (error) return alert(error.message); location.href = data.signedUrl; };
     if (m.querySelector("#dPt")) m.querySelector("#dPt").onclick = () => { m.remove(); $("#mpP").click(); };
@@ -9798,7 +9814,7 @@ async function mappingStasiun(el, proj, pj, SOW) {
       <label>Catatan<textarea id="fC" rows="2">${esc(s.catatan ?? "")}</textarea></label>
       <div class="row"><button class="sec" id="fX0">Batal</button><button id="fOk">${e ? "Simpan perubahan" : "Simpan stasiun"}</button></div>`);
     const angka = (id) => { const t = m.querySelector(id).value.trim().replace(/\s/g, ""); if (t === "") return null; const n = Number(/,/.test(t) ? t.replace(/\./g, "").replace(",", ".") : t); return Number.isFinite(n) ? n : NaN; };
-    let pos = null, foto = [], angkaAman = (id) => { const n = angka(id); return Number.isFinite(n) ? n : null; }; const G = e ? null : gpsLangsung(m, (p) => { const i = m.querySelector("#fGi"); if (i && !m.querySelector("#fX").value.trim()) i.textContent = `GPS HP siap: ±${p.acc} m — koordinat terisi otomatis saat memotret`; });
+    let pos = null, infoSk = null, foto = [], angkaAman = (id) => { const n = angka(id); return Number.isFinite(n) ? n : null; }; const G = e ? null : gpsLangsung(m, (p) => { const i = m.querySelector("#fGi"); if (i && !m.querySelector("#fX").value.trim()) i.textContent = `GPS HP siap: ±${p.acc} m — koordinat terisi otomatis saat memotret`; });
     m.querySelector("#fG").onclick = async () => { const b = m.querySelector("#fG"); b.textContent = "Mencari GPS…"; const p = await getPos(); b.textContent = "📍 Ambil GPS sekarang";
       if (!p) return alert("GPS tidak didapat. Aktifkan lokasi lalu coba lagi, atau isi X/Y manual.");
       const [x, y] = UTM.ke(p.lon, p.lat); pos = p; m.querySelector("#fX").value = x.toFixed(1); m.querySelector("#fY").value = y.toFixed(1);
@@ -9807,8 +9823,10 @@ async function mappingStasiun(el, proj, pj, SOW) {
         w.querySelectorAll("[data-hf]").forEach((b) => (b.onclick = () => { foto.splice(Number(b.dataset.hf), 1); tampilFoto(); }));
         w.querySelectorAll("[data-ar]").forEach((b) => (b.onclick = async () => { const x = foto[Number(b.dataset.ar)]; x.arah = await ambilArah(x.f, x.arah); if (x.sketsa) x.sketsa = null, toast("Arah berubah: buka Sketsa lagi agar lembarnya ikut diperbarui"); tampilFoto(); }));
         w.querySelectorAll("[data-sk]").forEach((b) => (b.onclick = () => sketsakan(foto[Number(b.dataset.sk)]))); };
-      const sketsakan = async (x) => { const stk = angkaAman("#fSt"), dp = angkaAman("#fDp"), r = await ambilSketsa({ file: x.f, mode: "singkapan", arah: x.arah, data: x.data, info: { proyek: pj?.nama ?? proj, kode: m.querySelector("#fK").value.trim().toUpperCase(), koordinat: teksXY(angkaAman("#fX"), angkaAman("#fY"), angkaAman("#fE")), litologi: m.querySelector("#fL").value.trim(), struktur: stk != null ? `${m.querySelector("#fS").value} N ${stk}°E${dp != null ? ` / ${dp}°` : ""}` : null, sampel: m.querySelector("#fSk").value.split(",")[0].trim(), tanggal: m.querySelector("#fT").value, tim: m.querySelector("#fTm").value.trim(), ket: m.querySelector("#fC").value.trim() } });
-        if (r) { x.sketsa = r.blob; x.data = r.data; x.arah = r.arah; } tampilFoto(); };
+      infoSk = () => { const stk = angkaAman("#fSt"), dp = angkaAman("#fDp"); return { proyek: pj?.nama ?? proj, kode: m.querySelector("#fK").value.trim().toUpperCase(), koordinat: teksXY(angkaAman("#fX"), angkaAman("#fY"), angkaAman("#fE")), litologi: m.querySelector("#fL").value.trim(), struktur: stk != null ? `${m.querySelector("#fS").value} N ${stk}°E${dp != null ? ` / ${dp}°` : ""}` : null, sampel: m.querySelector("#fSk").value.split(",")[0].trim(), tanggal: m.querySelector("#fT").value, tim: m.querySelector("#fTm").value.trim(), ket: m.querySelector("#fC").value.trim() }; };
+      const sketsakan = async (x) => { const r = await ambilSketsa({ file: x.f, mode: "singkapan", arah: x.arah, data: x.data, info: infoSk() }); if (r) { x.sketsa = r.blob; x.data = r.data; x.arah = r.arah; } tampilFoto(); };
+      // litologi diisi sesudah sketsa dibuat → simbol dan namanya langsung dipasang di sketsa
+      m.querySelector("#fL").addEventListener("change", async () => { for (const x of foto) { const n = await segarkanSketsa(x, infoSk()); if (n) toast(`Simbol ${n} dipasang di sketsa. Ketuk ✏️ Sketsa untuk memeriksa`); } });
       const tambah = async (ev) => { const kamera = ev.target.id === "fF", F = [...ev.target.files], baru = []; for (const f of F) { const x = { f, u: URL.createObjectURL(f), arah: await ambilArah(f, null, false) }; foto.push(x); baru.push(x); } ev.target.value = ""; tampilFoto();
         const isi = isiXY(F); // v.245: koordinat dicari sambil arah foto dibaca dengan kompas, lalu sketsa dibuat
         if (kamera && m.querySelector("#fJ").value === "Singkapan") for (const x of baru) { x.arah = await ambilArah(x.f, x.arah); tampilFoto(); await batasWaktu(isi, 4000); if (m.isConnected && foto.includes(x)) await sketsakan(x); } else await isi; };
@@ -9851,7 +9869,7 @@ async function mappingStasiun(el, proj, pj, SOW) {
       const b = m.querySelector("#fOk"); b.disabled = true; localStorage.setItem("mapTim", row.tim ?? "");
       if (e) { const r = await kirimStasiun(row, (d) => sb.from("mapping_stasiun").update(d).eq("id", s.id)); b.disabled = false; if (r.error) return alert(r.error.message); m.remove(); toast(`Stasiun ${kode} diperbarui`); return ulang(); }
       b.textContent = "Menyiapkan foto…";
-      const blobs = []; for (const x of foto) { blobs.push(await stampPhoto(x.f, [`${pj?.nama ?? proj} · ${kode}`, `X ${fmtNm(X)}  Y ${fmtNm(Y)}${row.elev != null ? `  Z ${fmtNm(row.elev)} m` : ""}${x.arah ? ` · Arah ${teksArahFoto(x.arah.arah)}` : ""}`, `${row.litologi ?? ""} · ${row.tim ?? ""} · ${fmtT(new Date())}`])); if (x.sketsa) blobs.push(x.sketsa); }
+      const blobs = []; for (const x of foto) { await segarkanSketsa(x, infoSk()); blobs.push(await stampPhoto(x.f, [`${pj?.nama ?? proj} · ${kode}`, `X ${fmtNm(X)}  Y ${fmtNm(Y)}${row.elev != null ? `  Z ${fmtNm(row.elev)} m` : ""}${x.arah ? ` · Arah ${teksArahFoto(x.arah.arah)}` : ""}`, `${row.litologi ?? ""} · ${row.tim ?? ""} · ${fmtT(new Date())}`])); if (x.sketsa) blobs.push(x.sketsa); }
       if (foto.some((x) => x.arah || x.sketsa)) { const S = await modulSketsa(), L = foto.map((x, i) => [x, i]).filter(([x]) => x.arah || x.sketsa).map(([x, i]) => `${foto.length > 1 ? `Foto ${i + 1}: ` : ""}${[x.arah && `arah ${teksArahFoto(x.arah.arah)}`, x.sketsa && `sketsa ${S.ringkasSketsa(x.data, x.arah?.arah)}`.trim()].filter(Boolean).join(", ")}`); row.catatan = [row.catatan, L.join("; ")].filter(Boolean).join("\n"); }
       const it = { kind: "stasiun", client_uuid: crypto.randomUUID(), row, blobs }; await qPut(it); m.remove();
       if (online()) { toast(`Mengirim stasiun ${kode}…`); await syncStasiun(it); const sisa = (await qAll()).find((y) => y.client_uuid === it.client_uuid); toast(sisa ? `Stasiun ${kode} tersimpan di HP (${sisa.error ?? "akan dikirim"})` : `✓ Stasiun ${kode} terkirim`); }
@@ -9877,7 +9895,7 @@ async function mappingStasiun(el, proj, pj, SOW) {
           d.querySelectorAll("img").forEach((im) => (im.onclick = async () => lihatZoom(await (await fetch(im.src)).blob()))); }); } }
     Promise.all((x.foto ?? []).map((p) => sb.storage.from("mapping-files").createSignedUrl(p, 3600))).then((U) => { const f = m.querySelector("#dFt"); if (!f || !(x.foto ?? []).length) return;
       f.innerHTML = U.map((u, i) => (u.data?.signedUrl ? `<img src="${u.data.signedUrl}" data-zi="${i}" style="width:31%;min-width:90px;border-radius:6px;cursor:zoom-in">` : "")).join("");
-      f.querySelectorAll("[data-zi]").forEach((im) => (im.onclick = async () => lihatZoom(await (await fetch(im.src)).blob()))); });
+      f.querySelectorAll("[data-zi]").forEach((im) => (im.onclick = async () => lihatZoom(await (await fetch(im.src)).blob(), bolehUbah ? async (h) => { const lama = x.foto[Number(im.dataset.zi)]; await unggahSketsaUbah(proj, lama, h, async (path) => { const { data: k, error } = await sb.from("mapping_stasiun").select("foto,catatan").eq("id", x.id).maybeSingle(); if (error || !k) return { error: error ?? { message: "stasiun sudah dihapus" } }; return sb.from("mapping_stasiun").update({ foto: (k.foto ?? []).map((p) => (p === lama ? path : p)), catatan: gantiRingkas(k.catatan, h) }).eq("id", x.id).select("id"); }); m.remove(); ulang(); } : null))); });
     m.querySelector("#dX").onclick = () => m.remove();
     if (m.querySelector("#dU")) m.querySelector("#dU").onclick = () => { m.remove(); formulir(x); };
     if (m.querySelector("#dFk")) { m.querySelector("#dFk").onclick = () => m.querySelector("#dFa").click(); m.querySelector("#dFg").onclick = () => m.querySelector("#dFb").click(); m.querySelector("#dFb").onchange = (ev) => m.querySelector("#dFa").onchange(ev); }
