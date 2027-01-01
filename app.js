@@ -1835,9 +1835,9 @@ function tolakMarking(bhid, c) {
   const d = jarakM([c.longitude, c.latitude], [+r.lon, +r.lat]), batas = MARKING_JARAK_MAKS[r.project ?? proyekAktif()] ?? MARKING_JARAK_BAWAAN;
   return d > batas ? `Posisi Anda ${d < 1000 ? Math.ceil(d) + " m" : (d / 1000).toFixed(2) + " km"} dari titik rencana ${r.bhid}, batasnya ${batas} m. Periksa Hole ID dan pastikan Anda berdiri di titik bor. Bila titik memang digeser, minta admin merevisi titik rencana dulu.` : null;
 }
-function markingForm() {
+function markingForm({ bhid = null, selesai = null } = {}) { // selesai: dipanggil dari peta → peta tidak dimuat ulang
   const m = modal(`<h3>📍 Marking titik bor</h3>
-    <label>Hole ID *</label><input id="mkb" data-bhid value="${esc(localStorage.getItem("bhid") || "")}" autocapitalize="characters">
+    <label>Hole ID *</label><input id="mkb" data-bhid value="${esc(bhid ?? localStorage.getItem("bhid") ?? "")}" autocapitalize="characters">
     <div id="mkg" style="margin:10px 0;padding:10px;border-radius:10px;background:#f1f3ef;font-size:14px">Menunggu GPS… aktifkan Lokasi HP.</div>
     <label>Catatan (opsional)</label><input id="mkc" placeholder="mis. patok kayu baru, di bahu bukit">
     <p class="muted">Setiap tekan <b>Simpan pembacaan</b> tersimpan sebagai satu baris sendiri lengkap dengan akurasinya — ambil 2–3 kali bila perlu. Tunggu angka ± turun (idealnya ≤ 5 m) sebelum menyimpan. Pembacaan <b>ditolak</b> bila akurasinya di atas ${MARKING_AKURASI_MAKS} m atau posisinya terlalu jauh dari titik rencana.</p>
@@ -1852,7 +1852,7 @@ function markingForm() {
     (g) => (m.querySelector("#mkg").textContent = g.code === 1 ? "Izin lokasi ditolak — aktifkan Lokasi HP dan izinkan untuk aplikasi."
       : "Masih mencari satelit GPS. Tanpa sinyal internet, pembacaan pertama bisa perlu beberapa menit. Pastikan Lokasi HP menyala, tetap di tempat terbuka, dan biarkan layar ini terbuka."), { enableHighAccuracy: true, maximumAge: 0, timeout: 60000 });
   m.querySelector("#mkb").addEventListener("input", tampil);
-  m.querySelector("#mkx").onclick = () => { if (wid != null) navigator.geolocation.clearWatch(wid); m.remove(); render(); };
+  m.querySelector("#mkx").onclick = () => { if (wid != null) navigator.geolocation.clearWatch(wid); m.remove(); selesai ? selesai() : render(); };
   m.querySelector("#mks").onclick = async () => {
     const bhid = bakuBH(m.querySelector("#mkb").value), e = m.querySelector("#mke"); e.textContent = "";
     if (!bhid) return (e.textContent = "Isi Hole ID.");
@@ -8422,6 +8422,9 @@ async function petaView(v) {
   let kLacak = null;
   // v.248 (permintaan user 1 Jan 2027): tombol rekam jejak langsung di atas peta, dekat arah utara & zoom; saat merekam berwarna merah dan menampilkan panjang jejak
   map.addControl({ onAdd: () => { const d = document.createElement("div"); d.className = "maplibregl-ctrl maplibregl-ctrl-group"; d.innerHTML = `<button type="button" id="pmT2" style="width:auto;height:34px;padding:0 10px;font:700 13px system-ui;white-space:nowrap;border-radius:4px"></button>`; d.firstChild.onclick = () => $("#pmT").click(); return (kLacak = d); }, onRemove: () => kLacak?.remove() }, "top-right");
+  // v.249 (permintaan user 1 Jan 2027): tombol marking titik bor langsung di atas peta (peran sama dengan menu Progres bor), tetap jalan tanpa sinyal
+  let kMark = null; const marking = (bhid) => markingForm({ bhid, selesai: () => gambarMarkingAntre().catch(() => {}) });
+  if (isStaff()) map.addControl({ onAdd: () => { const d = document.createElement("div"); d.className = "maplibregl-ctrl maplibregl-ctrl-group"; d.innerHTML = `<button type="button" id="pmMk" title="Marking titik bor" style="width:auto;height:34px;padding:0 10px;font:700 13px system-ui;white-space:nowrap;border-radius:4px;color:#12251E">📍 Marking</button>`; d.firstChild.onclick = () => marking(); return (kMark = d); }, onRemove: () => kMark?.remove() }, "top-right");
   map.addControl(new maplibregl.ScaleControl({ unit: "metric" }));
   // GPS: titik biru mengikuti posisi (GPS HP bekerja tanpa sinyal data)
   const geo = new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, fitBoundsOptions: { maxZoom: 16 }, trackUserLocation: true, showAccuracyCircle: true }); map.addControl(geo, "top-right");
@@ -8972,18 +8975,24 @@ async function petaView(v) {
     const pop = new maplibregl.Popup({ offset: 10 }).setLngLat(c).setHTML(`<b>${esc(p.bhid)}</b> · ${esc(LABEL_STATUS[p.status] ?? p.status)}${p.kunci ? `<br><b style="color:#8A1C12">🔒 Rencana lama, dikunci</b>` : ""}${p.tj ? `<br>Tujuan: <b style="color:${warnaTujuan(p.tj, L.map((f) => f.properties.tj).filter(Boolean))}">${esc(p.tj)}</b>` : ""}${p.rk != null ? `<br>Target kedalaman: <b>${esc(p.rk)} m</b>` : ""}${p.kd != null ? `<br>Kedalaman bor: ${esc(p.kd)} m${p.rk ? ` (${Math.round((p.kd / p.rk) * 100)}%)` : ""}` : ""}${p.rig ? `<br>${esc(p.rig)}` : ""}${p.dip != null ? `<br>Dip ${esc(p.dip)}° · azimuth ${esc(p.az)}°` : ""}<br>E ${u[0].toFixed(1)} N ${u[1].toFixed(1)} <span class="muted">(${esc(p.pos)}${p.akr != null ? ` ±${esc(p.akr)} m` : ""})</span>${p.status !== "RENCANA" && p.ukur === false ? `<br><b style="color:#B35F00">⚠ Posisi belum terukur — masih titik rencana. Lakukan 📍 Marking titik atau 🧭 isi koordinat collar.</b>` : ""}<br>Elevasi: <span data-z>${p.z != null ? `<b>${esc((+p.z).toFixed(1))} m</b> <span class="muted">(${esc(p.zs ?? "collar")})</span>` : `<span class="muted">mengambil DEMNAS…</span>`}</span>${p.dalam ? "" : `<br><b style="color:#c00">DI LUAR IUP</b>`}${SGP ? (() => { const k = khDi(SGP.fc, c[0], c[1]); return `<br>Kawasan (SIGAP): <b>${esc(k ? k.kelas : "di luar data")}</b>`; })() : ""}${isClient() || tutup ? "" : `<br><button class="sec" data-pakai="${esc(p.bhid)}" style="width:auto;padding:3px 10px;margin-top:6px">Pakai Hole ID ini di Progres bor</button>`}`).addTo(map);
     // v.217: elevasi collar kosong (DDR tanpa elevasi) → perkiraan dari DEMNAS di titik itu, ditandai jelas sebagai perkiraan
     if (p.z == null) tinggiDi(c[0], c[1]).then((h) => { const el = pop.getElement()?.querySelector("[data-z]"); if (el) el.innerHTML = h != null ? `±${h.toFixed(1)} m <span class="muted">(perkiraan DEMNAS — elevasi collar belum diisi)</span>` : `<span class="muted">belum ada (collar & DEMNAS kosong)</span>`; }).catch(() => {});
-    pop.getElement().insertAdjacentHTML("beforeend", `<button class="sec" data-prof style="margin-top:4px;width:auto;padding:6px 10px">📊 Profil bor</button>`);
+    // Di dalam kotak isi: elemen popup di luarnya "pointer-events:none", tombol di situ tampak tetapi sentuhannya tembus ke peta.
+    const aksi = document.createElement("div"); aksi.style.cssText = "display:flex;gap:4px;flex-wrap:wrap;margin-top:6px"; pop.getElement().querySelector(".maplibregl-popup-content").append(aksi);
+    aksi.insertAdjacentHTML("beforeend", `<button class="sec" data-prof style="width:auto;padding:6px 10px">📊 Profil bor</button>`);
     pop.getElement().querySelector("[data-prof]").addEventListener("click", () => profilModal(p.bhid));
+    if (isStaff() && !tutup) { aksi.insertAdjacentHTML("beforeend", `<button class="sec" data-mkt style="width:auto;padding:6px 10px">📍 Marking titik ini</button>`); pop.getElement().querySelector("[data-mkt]").addEventListener("click", () => { pop.remove(); marking(p.bhid); }); }
     // v.34: koreksi salah ploting langsung dari peta (staf): ubah koordinat lubang, edit / hapus pembacaan marking yang salah
-    if (bolehTitikTerkunci() && (p.kunci || p.status === "RENCANA")) { pop.getElement().insertAdjacentHTML("beforeend", `<button class="sec" data-knc style="margin-top:4px;width:auto;padding:6px 10px">${p.kunci ? "🔓 Buka kunci" : "🔒 Kunci titik"}</button>`);
+    if (bolehTitikTerkunci() && (p.kunci || p.status === "RENCANA")) { aksi.insertAdjacentHTML("beforeend", `<button class="sec" data-knc style="width:auto;padding:6px 10px">${p.kunci ? "🔓 Buka kunci" : "🔒 Kunci titik"}</button>`);
       pop.getElement().querySelector("[data-knc]").addEventListener("click", async () => {
         if (!confirm(p.kunci ? `Buka kunci ${p.bhid}? Tim lapangan bisa memilih dan mengisi titik ini lagi.` : `Kunci ${p.bhid}? Tim lapangan tidak bisa memilih atau mengisi titik ini lagi. Data yang sudah ada tidak berubah.`)) return;
         const { data, error } = await sb.from("rencana_lubang").update({ terkunci: !p.kunci }).eq("bhid", p.bhid).eq("project", proyekAktif()).select("bhid");
         if (error || !data?.length) return alert("Gagal: " + (error?.message ?? "titik ini tidak ada di daftar rencana"));
         await muatRencana(); toast(`✓ ${p.bhid} ${p.kunci ? "dibuka" : "dikunci"}`); render(); }); }
-    if (isStaff() && !tutup) { pop.getElement().insertAdjacentHTML("beforeend", `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px"><button class="sec" data-kor style="width:auto;padding:6px 10px">🧭 Edit koordinat</button><button class="sec" data-mkl style="width:auto;padding:6px 10px">📍 Marking (edit / hapus)</button></div>`);
+    if (isStaff() && !tutup) { aksi.insertAdjacentHTML("beforeend", `<div style="display:contents"><button class="sec" data-kor style="width:auto;padding:6px 10px">🧭 Edit koordinat</button><button class="sec" data-mkl style="width:auto;padding:6px 10px">📍 Marking (edit / hapus)</button></div>`);
       pop.getElement().querySelector("[data-kor]").addEventListener("click", () => { pop.remove(); koordinatLubang(p.bhid, () => render()); });
       pop.getElement().querySelector("[data-mkl]").addEventListener("click", () => { pop.remove(); daftarMarking(p.bhid); }); }
+    // Tombol menambah tinggi kartu: hitung ulang letak, lalu geser peta bila kartu keluar dari tepi layar
+    aksi.parentElement.style.cssText += ";max-height:" + Math.max(220, pm.clientHeight - 70) + "px;overflow:auto"; pop.getElement().style.zIndex = 3; aksi.querySelectorAll("button").forEach((b) => (b.style.fontSize = "13px")); pop.setLngLat(pop.getLngLat());
+    const muat = () => { if (!pop.isOpen()) return; const r = pop.getElement().getBoundingClientRect(), k = pm.getBoundingClientRect(), dy = r.top < k.top + 8 ? r.top - k.top - 40 : r.bottom > k.bottom - 8 ? r.bottom - k.bottom + 40 : 0, dx = r.left < k.left + 8 ? r.left - k.left - 8 : r.right > k.right - 8 ? r.right - k.right + 8 : 0; if (dx || dy) map.panBy([dx, dy], { duration: 250 });}; muat(); if (p.z == null) tinggiDi(c[0], c[1]).then(() => setTimeout(muat, 300)).catch(() => {}); // baris elevasi datang belakangan dan menambah tinggi
     pop.getElement().querySelector("[data-pakai]")?.addEventListener("click", (e) => { localStorage.setItem("bhid", e.target.dataset.pakai); document.body.style.overflow = ""; tab = "prog"; localStorage.setItem("tab", tab); render(); }); };
   // ---- 3D: kolom log tiap lubang (warna layer) + topografi diredupkan agar lubang terlihat ----
   let PRF = JSON.parse(localStorage.getItem("petaProfil") || "[]");
@@ -9031,11 +9040,11 @@ async function petaView(v) {
     terapkanVis();
   };
   // v.247: marking yang masih di HP (belum terkirim) langsung tampak di peta; hilang sesudah terkirim karena titik bor memakai posisi dari server
-  const gambarMarkingAntre = async () => { const M = new Map(); for (const x of (await qAll()).filter((y) => y.kind === "marking" && y.row?.lat != null)) { const a = M.get(x.row.bhid); if (!a || x.row.akurasi_m < a.akurasi_m) M.set(x.row.bhid, x.row); }
-    if (petaML !== map) return; for (const k of M.values()) { const el = document.createElement("div"); el.dataset.mkAntre = k.bhid; el.style.cssText = "display:flex;flex-direction:column;align-items:center;cursor:pointer";
+  let mkAntre = []; const gambarMarkingAntre = async () => { const M = new Map(); for (const x of (await qAll()).filter((y) => y.kind === "marking" && y.row?.lat != null)) { const a = M.get(x.row.bhid); if (!a || x.row.akurasi_m < a.akurasi_m) M.set(x.row.bhid, x.row); }
+    if (petaML !== map) return; mkAntre.forEach((k) => k.remove()); mkAntre = []; for (const k of M.values()) { const el = document.createElement("div"); el.dataset.mkAntre = k.bhid; el.style.cssText = "display:flex;flex-direction:column;align-items:center;cursor:pointer";
       el.innerHTML = `<span style="font:600 10.5px system-ui;background:#FFE58A;color:#4a3800;border-radius:4px;padding:0 4px;white-space:nowrap">${esc(k.bhid)} · antre</span><span style="font-size:20px;line-height:1">📍</span>`;
       el.addEventListener("click", (ev) => { ev.stopPropagation(); new maplibregl.Popup({ offset: 26 }).setLngLat([k.lon, k.lat]).setHTML(`<b>📍 Marking ${esc(k.bhid)}</b><br>Tersimpan di HP, dikirim saat ada sinyal<br>E ${fmtNm(k.x_utm, 1)} N ${fmtNm(k.y_utm, 1)} · ±${esc(k.akurasi_m)} m<br>${esc(fmtT(k.captured_at))}`).addTo(map); });
-      new maplibregl.Marker({ element: el, anchor: "bottom" }).setLngLat([k.lon, k.lat]).addTo(map); } };
+      mkAntre.push(new maplibregl.Marker({ element: el, anchor: "bottom" }).setLngLat([k.lon, k.lat]).addTo(map)); } };
   map.once("style.load", async () => {
     map.setTerrain({ source: "dem", exaggeration: eks() });
     // Relief dari DEMNAS (dibuat sekali di kantor, ikut tersimpan offline): warna elevasi, kemiringan lereng, kontur
@@ -9140,7 +9149,7 @@ async function petaView(v) {
   const aturPenuh = (on) => {
     kartu.dataset.penuh = on ? "1" : "";
     if (on) {
-      gaya(kartu, "position:fixed;inset:0;z-index:60;margin:0;border-radius:0;padding:0;overflow:hidden;background:#000");
+      gaya(kartu, "position:fixed;inset:0;z-index:45;margin:0;border-radius:0;padding:0;overflow:hidden;background:#000"); // di bawah jendela formulir (50), supaya formulir tampil juga saat layar penuh
       gaya(kartu.firstElementChild, "display:none");
       gaya(pm, "height:100dvh;margin:0;border-radius:0;overflow:hidden;background:#dfe5df");
       gaya($("#pmPanel"), `position:absolute;top:8px;left:8px;right:52px;z-index:6;max-height:72dvh;overflow:auto;margin:0;padding:8px;background:rgba(246,247,242,.97);display:${$("#pmPanel").style.display === "none" ? "none" : ""}`);
