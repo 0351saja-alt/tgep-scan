@@ -498,7 +498,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2027-01-01.247";
+const APP_VERSION = "2027-01-01.248";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -5668,7 +5668,7 @@ async function petaSVG(L, o = {}) {
   const u0 = UTM.ke(x0, y0), u1 = UTM.ke(x1, y1), gs = [100, 250, 500, 1000, 2000].find((s) => (u1[0] - u0[0]) / s <= 6) ?? 5000;
   for (let e = Math.ceil(u0[0] / gs) * gs; e < u1[0]; e += gs) { const ll = UTM.dari(e, (u0[1] + u1[1]) / 2), x = X(ll[0]); g += `<line x1="${x}" y1="0" x2="${x}" y2="6" stroke="#111"/><text x="${x}" y="16" font-size="8" text-anchor="middle">${e}</text>`; }
   for (let n = Math.ceil(u0[1] / gs) * gs; n < u1[1]; n += gs) { const ll = UTM.dari((u0[0] + u1[0]) / 2, n), y = Y(ll[1]); g += `<line x1="0" y1="${y}" x2="6" y2="${y}" stroke="#111"/><text x="8" y="${y + 3}" font-size="8">${n}</text>`; }
-  const leg = [["RENCANA", "Rencana"], ["PROGRES", "Progres"], ["EOH", "EOH / STB (selesai)"]].map(([k, t], i) => `<circle cx="${W - 150}" cy="${H - 64 + i * 15}" r="5" fill="${WARNA_STATUS[k]}" stroke="#111"/><text x="${W - 140}" y="${H - 61 + i * 15}" font-size="10">${t}</text>`).join("");
+  const leg = [["RENCANA", "Rencana"], ["PROGRES", "Progres"], ["EOH", "EOH (selesai)"]].map(([k, t], i) => `<circle cx="${W - 150}" cy="${H - 64 + i * 15}" r="5" fill="${WARNA_STATUS[k]}" stroke="#111"/><text x="${W - 140}" y="${H - 61 + i * 15}" font-size="10">${t}</text>`).join("");
   g += `<rect x="${W - 160}" y="${H - 78}" width="152" height="70" fill="#fff" opacity=".9" stroke="#999"/>${leg}<line x1="${W - 156}" y1="${H - 16}" x2="${W - 142}" y2="${H - 16}" stroke="#d00" stroke-width="2" stroke-dasharray="5 3"/><text x="${W - 140}" y="${H - 13}" font-size="10">Batas IUP</text>`;
   return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="border:1px solid #333;background:#f4f1ea;max-width:100%;height:auto;font-family:Arial,sans-serif"><defs><clipPath id="cp"><rect width="${W}" height="${H}"/></clipPath></defs><g clip-path="url(#cp)">${g}</g></svg>
     <div style="font-size:10px;color:#555">Grid UTM zona 51S (WGS84) · latar elevasi DEMNAS, kontur ${_konturCache?.kp?.iv ?? 25} m (tebal tiap ${_konturCache?.kp?.indeks ?? 100} m)${catCitra} · posisi titik: collar/GPS Mulai bor/rencana</div>`;
@@ -7996,7 +7996,7 @@ async function bawahPermukaan3D(L, PRF = []) {
     const u = label("U ↑", "#c00"); u.position.set(0, (zMax - zMin) * VE + span * 0.05, -hM / 2); grp.add(u);
     zonAkhir = zon;
     $("#bpL").innerHTML = [...zon].map(([n, w]) => `<div><span style="display:inline-block;width:12px;height:12px;background:${esc(w)};border:1px solid #fff;margin-right:6px;vertical-align:-1px"></span>${esc(n)}</div>`).join("")
-      + `<div>${["RENCANA", "PROGRES", "EOH"].map((k) => `<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${WARNA_STATUS[k]};border:1px solid #fff;margin:0 4px 0 0"></span>${k === "EOH" ? "EOH/STB" : LABEL_STATUS[k].replace(" (continue)", "")}`).join(" &nbsp;")}</div>
+      + `<div>${["RENCANA", "PROGRES", "EOH"].map((k) => `<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${WARNA_STATUS[k]};border:1px solid #fff;margin:0 4px 0 0"></span>${k === "EOH" ? "EOH" : LABEL_STATUS[k].replace(" (continue)", "")}`).join(" &nbsp;")}</div>
       <div style="opacity:.8">Relief ${zMin.toFixed(0)}–${zMax.toFixed(0)} m ×${VE} · lubang ×${HE} · garis putus = sisa rencana</div>${citra?.nama?.length || citra?.lapisan?.length ? `<div style="opacity:.8">${[...(citra.nama ?? []), ...(citra.lapisan ?? [])].map(esc).join(" · ")} · batas IUP merah</div>` : ""}`;
   };
   bangun();
@@ -8392,7 +8392,7 @@ async function petaView(v) {
       <button class="sec" id="pmL" style="flex:0">Lapisan ▾</button><button class="sec" id="pmF" style="flex:0">Impor file</button><input type="file" id="pmFi" multiple accept=".gpx,.zip,.shp,.dbf,.prj,.shx,.cpg,.kml,.kmz,.geojson,.json,.csv,.txt" style="display:none">
       ${isStaff() ? `<button class="sec" id="pmKK" style="flex:0;white-space:nowrap" title="Edit koordinat titik / hapus marking yang salah">🧭 Koordinat & marking</button>` : ""}<button class="sec" id="pmT" style="flex:0">● Lacak</button><button class="sec" id="pmTj" style="flex:0;white-space:nowrap;display:none" title="Warnai titik bor menurut tujuan: Twin Hole (verifikasi), Infill, Block Test">🎯 Twin / Infill</button><button class="sec" id="pmU" style="flex:0;white-space:nowrap" title="Ukur jarak / luas, atau gambar trek dengan mengetuk peta">📏 Ukur & gambar</button><button class="sec" id="pmPe" style="flex:0;white-space:nowrap" title="Gambar garis di peta → penampang elevasi berwarna kelas kemiringan lereng">📈 Penampang</button>${isStaff() && adaSow("mapping") ? `<button class="sec" id="pmMM" style="flex:0;white-space:nowrap" title="Tampilan khusus pemetaan: tracking tim, stasiun & litologi, foto aktivitas (internal)">🪨 Mode Mapping</button>` : ""}<button class="sec" id="pmI" style="flex:0">Ke IUP</button><button class="sec" id="pmO" style="flex:0">Simpan offline</button></div>
     <div style="position:relative"><div id="pmMMp" style="display:none;position:absolute;left:8px;top:8px;z-index:6;width:230px;max-width:calc(100% - 70px);max-height:calc(100% - 60px);overflow:auto;background:rgba(255,255,255,.96);border-radius:10px;padding:7px 9px;box-shadow:0 2px 10px rgba(0,0,0,.3);font-size:12.5px;line-height:1.45"></div><div id="pmLgTj" style="display:none;position:absolute;right:8px;bottom:34px;z-index:6;background:rgba(255,255,255,.95);border-radius:10px;padding:6px 9px;box-shadow:0 2px 10px rgba(0,0,0,.3);font-size:12.5px;line-height:1.55"></div><div id="pmUkur" style="display:none;position:absolute;left:8px;bottom:34px;z-index:7;max-width:calc(100% - 60px);background:rgba(255,255,255,.96);border-radius:10px;padding:6px 8px;box-shadow:0 2px 10px rgba(0,0,0,.3);font-size:13px"></div><div id="pmPos" style="display:none;position:absolute;left:8px;right:52px;top:16px;z-index:5;max-width:420px;background:rgba(255,255,255,.96);border-radius:10px;padding:6px 8px;box-shadow:0 2px 10px rgba(0,0,0,.3);font-size:13px;gap:8px;align-items:center"></div><div id="pmPanel" class="card" style="display:none;position:absolute;right:8px;top:16px;z-index:6;width:min(350px,calc(100% - 16px));max-height:calc(70vh - 24px);overflow:auto;margin:0;padding:8px 10px;background:rgba(253,253,250,.97);box-shadow:0 2px 12px rgba(0,0,0,.25)"></div><div id="pmap" style="height:70vh;margin-top:8px;border-radius:10px;overflow:hidden;background:#dfe5df"></div>
-      <div id="pmLeg" style="position:absolute;left:8px;top:16px;background:rgba(255,255,255,.88);border-radius:8px;padding:6px 8px;font-size:12px;line-height:1.6">${[["RENCANA", "Rencana"], ["PROGRES", "Progres (continue)"], ["EOH", "EOH / STB (selesai bor)"]].map(([k, t]) => `<div><span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${WARNA_STATUS[k]};border:1.5px solid #111;vertical-align:-1px"></span> ${t}</div>`).join("")}<div><span style="display:inline-block;width:11px;height:11px;border-radius:50%;border:2.5px solid #e00;vertical-align:-1px"></span> di luar IUP</div></div></div>
+      <div id="pmLeg" style="position:absolute;left:8px;top:16px;background:rgba(255,255,255,.88);border-radius:8px;padding:6px 8px;font-size:12px;line-height:1.6">${[["RENCANA", "Rencana"], ["PROGRES", "Progres (continue)"], ["EOH", "EOH (selesai bor)"]].map(([k, t]) => `<div><span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${WARNA_STATUS[k]};border:1.5px solid #111;vertical-align:-1px"></span> ${t}</div>`).join("")}<div><span style="display:inline-block;width:11px;height:11px;border-radius:50%;border:2.5px solid #e00;vertical-align:-1px"></span> di luar IUP</div></div></div>
     <div id="pmPen" style="display:none;margin-top:8px"></div><div id="pmInfo" hidden>Memuat peta…</div><div id="pm3info" style="font-size:12px;color:#12251E;margin-top:2px"></div></div>`;
   $("#pmKK")?.addEventListener("click", () => kelolaKoordinat());
   try { if (!window.maplibregl) { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "vendor/maplibre-gl.css"; document.head.appendChild(l); await muatJS("vendor/maplibre-gl.js", () => window.maplibregl); } }
@@ -8416,6 +8416,9 @@ async function petaView(v) {
   map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right"); map.addControl(new maplibregl.ScaleControl({ unit: "metric" }));
   // GPS: titik biru mengikuti posisi (GPS HP bekerja tanpa sinyal data)
   const geo = new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, fitBoundsOptions: { maxZoom: 16 }, trackUserLocation: true, showAccuracyCircle: true }); map.addControl(geo, "top-right");
+  let kLacak = null;
+  // v.248 (permintaan user 1 Jan 2027): tombol rekam jejak langsung di atas peta; saat merekam berwarna merah dan menampilkan panjang jejak
+  map.addControl({ onAdd: () => { const d = document.createElement("div"); d.className = "maplibregl-ctrl maplibregl-ctrl-group"; d.innerHTML = `<button type="button" id="pmT2" style="width:auto;height:34px;padding:0 10px;font:700 13px system-ui;white-space:nowrap;border-radius:4px"></button>`; d.firstChild.onclick = () => $("#pmT").click(); return (kLacak = d); }, onRemove: () => kLacak?.remove() }, "top-right");
   petaGeo = { map, geo, tutup: panahArah(map, geo) }; map._pj = proyekAktif(); map._sentuh = !!layarLama; if (layarLama) map.jumpTo(layarLama); // _sentuh: pengguna sudah menggerakkan peta ini
   // v.242 (permintaan user 1 Jan 2027): peta dibuka → langsung ke posisi GPS saat itu, juga tanpa sinyal. Tidak merebut layar bila pengguna
   // sudah menyentuh peta/tombol sebelum posisi didapat, atau datang dari menu Mapping yang meminta zoom ke lintasan.
@@ -8799,13 +8802,17 @@ async function petaView(v) {
   // ---- pelacakan (tracking) GPS: tetap jalan tanpa sinyal selama layar menyala & aplikasi terbuka
   const jarak = jarakTrk, panjang = (P) => P.reduce((s2, p, i) => (i ? s2 + jarak(P[i - 1], p) : 0), 0) / 1000;
   const gambarTrack = () => { const T = REKAM.trk; map.getSource("trk")?.setData({ type: "FeatureCollection", features: T?.pts.length > 1 ? [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: T.pts.map((p) => [p[0], p[1]]) } }] : [] }); };
-  const tombolLacak = () => { const b = $("#pmT"), on = REKAM.watch !== null; if (!b) return; b.textContent = on ? "■ Berhenti lacak" : "● Lacak"; b.style.background = on ? "#C8281F" : ""; b.style.color = on ? "#fff" : ""; };
-  const mulaiLacak = () => { REKAM.lapor = (baru, akr) => { const I = $("#pmInfo"), T = REKAM.trk; if (!I || !T || petaML !== map) return; if (baru) gambarTrack();
-      if (akr != null) I.textContent = `Melacak · ${T.pts.length} titik · ${panjang(T.pts).toFixed(2)} km · akurasi ±${akr} m`; else if (!T.pts.length) I.textContent = "Menunggu sinyal GPS… (aktifkan Lokasi, coba di tempat terbuka)"; };
+  const tombolLacak = (akr) => { const b = $("#pmT"), b2 = $("#pmT2"), on = REKAM.watch !== null, T = REKAM.trk; if (b) { b.textContent = on ? "■ Berhenti lacak" : "● Lacak"; b.style.background = on ? "#C8281F" : ""; b.style.color = on ? "#fff" : ""; }
+    if (!b2) return; const km = on && T?.pts.length ? panjang(T.pts) : 0; b2.innerHTML = !on ? `<span style="color:#C8281F">●</span> Rekam jejak` : `■ ${!T?.pts.length ? "Mencari GPS…" : km < 1 ? `${Math.round(km * 1000)} m` : `${fmtNm(km, 2)} km`}`;
+    b2.style.background = on ? "#C8281F" : ""; b2.style.color = on ? "#fff" : "#12251E"; b2.title = on ? `Sedang merekam${akr != null ? `, akurasi ±${akr} m` : ""}. Ketuk untuk berhenti` : "Rekam jejak GPS"; b2.setAttribute("aria-label", b2.title); };
+  const mulaiLacak = () => { REKAM.lapor = (baru, akr) => { const I = $("#pmInfo"), T = REKAM.trk; if (!I || !T || petaML !== map) return; if (baru) { gambarTrack(); if (/^Menunggu sinyal GPS/.test(I.textContent)) { I.textContent = ringkasPeta; pos(""); } }
+      tombolLacak(akr); if (akr == null && !T.pts.length) I.textContent = "Menunggu sinyal GPS… (aktifkan Lokasi, coba di tempat terbuka)"; };
     REKAM.mulai(); tombolLacak(); };
   $("#pmT").onclick = () => {
-    if (REKAM.watch !== null) { REKAM.henti(); tombolLacak(); const T0 = REKAM.trk;
-      if (T0?.pts.length > 1) { const nama = prompt("Nama jejak:", `Jejak ${new Date().toLocaleString("id-ID")}`) || "Jejak"; const T = bacaLS("trackList", []); T.unshift({ nama, pts: T0.pts, km: panjang(T0.pts) });
+    if (REKAM.watch !== null) { const T0 = REKAM.trk; let nama = null;
+      if (T0?.pts.length > 1) { nama = prompt("Berhenti merekam dan simpan jejak?\nNama jejak (Batal = tetap merekam):", `Jejak ${new Date().toLocaleString("id-ID")}`); if (nama === null) return; }
+      REKAM.henti(); tombolLacak();
+      if (nama !== null) { nama = nama || "Jejak"; const T = bacaLS("trackList", []); T.unshift({ nama, pts: T0.pts, km: panjang(T0.pts) });
         if (!tulisLS("trackList", T.slice(0, 30))) return alert("Memori HP penuh, jejak belum masuk daftar tetapi masih tersimpan. Hapus jejak lama di Lapisan ▾, lalu tekan ● Lacak dan berhenti lagi."); }
       REKAM.trk = null; localStorage.removeItem("trackAktif"); gambarTrack(); panel(); return; }
     if (!navigator.geolocation) return alert("HP tidak mendukung GPS di browser.");
@@ -9075,9 +9082,9 @@ async function petaView(v) {
       if (localStorage.getItem("petaModeMapping") && $("#pmMM")) await mmSet(true, zm).catch((er) => console.warn("mode mapping", er)); else if (zm) { try { zoomLapisan("ly_mapping_" + proyekAktif()); } catch {} } }
     if ($("#pmMM")) $("#pmMM").onclick = () => mmSet(!MM.on, true);
     if (REKAM.trk) mulaiLacak();
-    gambarMarkingAntre().catch(() => {});
+    tombolLacak(); gambarMarkingAntre().catch(() => {});
     const hit = (st) => L.filter((f) => f.properties.status === st).length;
-    $("#pmInfo").textContent = ringkasPeta = `${L.length} lubang (rencana ${hit("RENCANA")}, progres ${hit("PROGRES")}, EOH ${hit("EOH")}, STB ${hit("STB")})${(() => { const n = L.filter((f) => f.properties.status !== "RENCANA" && f.properties.ukur === false).map((f) => f.properties.bhid); return n.length ? ` · ⚠ ${n.length} lubang dibor posisinya belum terukur (${n.join(", ")})` : ""; })()} · ${LAY.length} lapisan tambahan · ketuk peta untuk koordinat & elevasi${MM.on ? " · 🪨 Mode Mapping: ketuk ◆ stasiun untuk litologi & foto, 📷 untuk foto aktivitas" : ""}${online() ? "" : " · OFFLINE: data terakhir yang tersimpan"}`;
+    $("#pmInfo").textContent = ringkasPeta = `${L.length} lubang (rencana ${hit("RENCANA")}, progres ${hit("PROGRES")}, EOH ${hit("EOH") + hit("STB")})${(() => { const n = L.filter((f) => f.properties.status !== "RENCANA" && f.properties.ukur === false).map((f) => f.properties.bhid); return n.length ? ` · ⚠ ${n.length} lubang dibor posisinya belum terukur (${n.join(", ")})` : ""; })()} · ${LAY.length} lapisan tambahan · ketuk peta untuk koordinat & elevasi${MM.on ? " · 🪨 Mode Mapping: ketuk ◆ stasiun untuk litologi & foto, 📷 untuk foto aktivitas" : ""}${online() ? "" : " · OFFLINE: data terakhir yang tersimpan"}`;
   });
   const info = async (ll) => { const zu = zonaUTMDari(ll.lng, ll.lat), u = buatUTM(zu.zona, zu.selatan).ke(ll.lng, ll.lat), h = await tinggiDi(ll.lng, ll.lat), i = W.length ? (W.some((w) => diDalam(ll.lng, ll.lat, w.titik)) ? "di dalam IUP" : "di luar IUP") : "";
     const lr = await lerengDi(ll.lng, ll.lat);
@@ -9633,7 +9640,7 @@ function jejakHpModal(proj, sowM, selesai) {
   const T = JSON.parse(localStorage.getItem("trackList") || "[]"), A = JSON.parse(localStorage.getItem("trackAktif") || "null"), kirim = JSON.parse(localStorage.getItem("jejakTerkirim") || "{}");
   const waktuT = (t) => (t?.pts?.[0]?.[2] ? new Date(t.pts[0][2]) : null);
   const m = modal(`<h3 style="margin-top:0">📍 Jejak GPS dari HP · ${esc(proj)}</h3>
-    <p class="muted" style="margin-top:0">Rekam lintasan dengan tombol <b>● Lacak</b> di menu Peta (tetap jalan tanpa sinyal selama aplikasi terbuka), hentikan di akhir hari, lalu kirim di sini sebagai tracking tim.</p>
+    <p class="muted" style="margin-top:0">Rekam lintasan dengan tombol <b>● Rekam jejak</b> di atas peta (tetap jalan tanpa sinyal selama aplikasi terbuka), hentikan di akhir hari, lalu kirim di sini sebagai tracking tim.</p>
     ${A?.pts?.length ? `<p class="err" style="margin-top:0">Masih ada perekaman yang berjalan (${A.pts.length} titik). Hentikan dulu di menu Peta agar tersimpan.</p>` : ""}
     ${T.length ? `<ul class="list">${T.map((t, i) => { const w = waktuT(t); return `<li><label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" data-j="${i}" style="width:auto" ${kirim[t.nama + "|" + t.pts.length] ? "" : "checked"}>
       <span style="flex:1"><b>${esc(t.nama)}</b><br><span class="muted">${w ? esc(fmtT(w)) + " · " : ""}${fmtNm(t.km ?? 0, 2)} km · ${t.pts.length} titik${kirim[t.nama + "|" + t.pts.length] ? " · sudah pernah dikirim" : ""}</span></span></label></li>`; }).join("")}</ul>`
