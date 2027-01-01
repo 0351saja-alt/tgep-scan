@@ -8413,12 +8413,18 @@ async function petaView(v) {
         demhs: { type: "raster-dem", tiles: [demURL], tileSize: 256, minzoom: 10, maxzoom: demMaxZ, bounds: BB, encoding: "mapbox" } },
       layers: [{ id: "bg", type: "background", paint: { "background-color": "#dfe5df" } }, ...(SEN ? [{ id: "sen", type: "raster", source: "sen" }] : []), { id: "sat", type: "raster", source: "sat" }, { id: "osm", type: "raster", source: "osm", layout: { visibility: "none" } },
         { id: "hs", type: "hillshade", source: "demhs", paint: { "hillshade-exaggeration": 0.35, "hillshade-shadow-color": "#2b2b2b" } }] } }));
-  map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right"); map.addControl(new maplibregl.ScaleControl({ unit: "metric" }));
+  map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
+  // v.248: "zoom semua" di kelompok tombol zoom & arah utara: batas IUP, titik bor, dan jejak yang sedang direkam sekaligus
+  { const g = map.getContainer().querySelector(".maplibregl-ctrl-compass")?.parentElement, b = document.createElement("button"); b.type = "button"; b.id = "pmAll"; b.title = "Tampilkan semua"; b.setAttribute("aria-label", b.title);
+    b.innerHTML = `<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#333" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:auto"><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/><circle cx="12" cy="12" r="3.2" fill="#333" stroke="none"/></svg>`;
+    b.onclick = () => { const C = [...W.flatMap((w) => (w.titik ?? []).map((t) => [+t.lon, +t.lat])), ...L.map((f) => f.geometry.coordinates), ...(REKAM.trk?.pts ?? [])].filter((c) => Number.isFinite(c[0]) && Number.isFinite(c[1])); if (!C.length) return;
+      const bb = new maplibregl.LngLatBounds(); C.forEach((c) => bb.extend([c[0], c[1]])); map.fitBounds(bb, { padding: 30, bearing: 0, pitch: 0, maxZoom: 17, duration: 800 }); }; g?.appendChild(b); }
+  let kLacak = null;
+  // v.248 (permintaan user 1 Jan 2027): tombol rekam jejak langsung di atas peta, dekat arah utara & zoom; saat merekam berwarna merah dan menampilkan panjang jejak
+  map.addControl({ onAdd: () => { const d = document.createElement("div"); d.className = "maplibregl-ctrl maplibregl-ctrl-group"; d.innerHTML = `<button type="button" id="pmT2" style="width:auto;height:34px;padding:0 10px;font:700 13px system-ui;white-space:nowrap;border-radius:4px"></button>`; d.firstChild.onclick = () => $("#pmT").click(); return (kLacak = d); }, onRemove: () => kLacak?.remove() }, "top-right");
+  map.addControl(new maplibregl.ScaleControl({ unit: "metric" }));
   // GPS: titik biru mengikuti posisi (GPS HP bekerja tanpa sinyal data)
   const geo = new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, fitBoundsOptions: { maxZoom: 16 }, trackUserLocation: true, showAccuracyCircle: true }); map.addControl(geo, "top-right");
-  let kLacak = null;
-  // v.248 (permintaan user 1 Jan 2027): tombol rekam jejak langsung di atas peta; saat merekam berwarna merah dan menampilkan panjang jejak
-  map.addControl({ onAdd: () => { const d = document.createElement("div"); d.className = "maplibregl-ctrl maplibregl-ctrl-group"; d.innerHTML = `<button type="button" id="pmT2" style="width:auto;height:34px;padding:0 10px;font:700 13px system-ui;white-space:nowrap;border-radius:4px"></button>`; d.firstChild.onclick = () => $("#pmT").click(); return (kLacak = d); }, onRemove: () => kLacak?.remove() }, "top-right");
   petaGeo = { map, geo, tutup: panahArah(map, geo) }; map._pj = proyekAktif(); map._sentuh = !!layarLama; if (layarLama) map.jumpTo(layarLama); // _sentuh: pengguna sudah menggerakkan peta ini
   // v.242 (permintaan user 1 Jan 2027): peta dibuka → langsung ke posisi GPS saat itu, juga tanpa sinyal. Tidak merebut layar bila pengguna
   // sudah menyentuh peta/tombol sebelum posisi didapat, atau datang dari menu Mapping yang meminta zoom ke lintasan.
