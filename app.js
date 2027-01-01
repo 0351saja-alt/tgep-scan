@@ -498,7 +498,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2027-01-01.249";
+const APP_VERSION = "2027-01-01.250";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -1835,26 +1835,55 @@ function tolakMarking(bhid, c) {
   const d = jarakM([c.longitude, c.latitude], [+r.lon, +r.lat]), batas = MARKING_JARAK_MAKS[r.project ?? proyekAktif()] ?? MARKING_JARAK_BAWAAN;
   return d > batas ? `Posisi Anda ${d < 1000 ? Math.ceil(d) + " m" : (d / 1000).toFixed(2) + " km"} dari titik rencana ${r.bhid}, batasnya ${batas} m. Periksa Hole ID dan pastikan Anda berdiri di titik bor. Bila titik memang digeser, minta admin merevisi titik rencana dulu.` : null;
 }
-function markingForm({ bhid = null, selesai = null } = {}) { // selesai: dipanggil dari peta → peta tidak dimuat ulang
-  const m = modal(`<h3>📍 Marking titik bor</h3>
-    <label>Hole ID *</label><input id="mkb" data-bhid value="${esc(bhid ?? localStorage.getItem("bhid") ?? "")}" autocapitalize="characters">
+// v.250 (permintaan user 1 Jan 2027): marking dengan nama bebas, mis. saat pemetaan. Disimpan di mapping_unggahan (jenis "Marking", titik GPX),
+// BUKAN di tabel marking: di sana setiap nama otomatis menjadi lubang bor baru dan mengubah koordinat collar.
+const JENIS_MARK = "Marking", KOLOM_MARK = "id,client_uuid,project,tanggal,tim,jenis,file_path,geojson,catatan,status,created_by";
+let segarkanMarking = null; // diisi layar Peta: gambar ulang setelah terkirim
+function kirimanMarking({ nama, ket, lon, lat, alt, akurasi, waktu, project, tim }) {
+  const tanggal = new Date(waktu).toLocaleDateString("sv-SE", { timeZone: zonaDari() });
+  const gpx = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="X-Terra" xmlns="http://www.topografix.com/GPX/1/1"><wpt lat="${lat}" lon="${lon}">${alt != null ? `<ele>${alt}</ele>` : ""}<time>${waktu}</time><name>${esc(nama)}</name>${ket ? `<desc>${esc(ket)}</desc>` : ""}</wpt></gpx>`, blob = new Blob([gpx], { type: "application/gpx+xml" });
+  return { blob, row: { project, sow_id: null, tanggal, tim: tim || null, jenis: JENIS_MARK, nama_file: `Marking_${nama.replace(/[^\w.-]+/g, "_").slice(0, 60)}.gpx`, ukuran: blob.size,
+    geojson: { type: "FeatureCollection", features: [{ type: "Feature", properties: { nama, ket: ket || null, marking: true, akurasi_m: akurasi, waktu }, geometry: { type: "Point", coordinates: alt != null ? [lon, lat, alt] : [lon, lat] } }] },
+    n_titik: 0, n_lintasan: 0, panjang_km: 0, catatan: ket || null } };
+}
+function markingForm({ bhid = null, selesai = null, bebas = false } = {}) { // selesai: dipanggil dari peta → peta tidak dimuat ulang; bebas: nama bebas, bukan Hole ID
+  const m = modal(`<h3>📍 Marking</h3>
+    ${selesai ? `<div class="row" style="margin-bottom:8px"><button type="button" id="mkMb">Titik bebas</button><button type="button" id="mkMh">Titik bor</button></div>` : ""}
+    <div id="mkWb"><label>Nama titik *</label><input id="mkn" maxlength="60" placeholder="mis. Singkapan 3, Camp, Jembatan putus" autocomplete="off"><div id="mkh" class="muted"></div></div>
+    <div id="mkWh"><label>Hole ID *</label><input id="mkb" data-bhid value="${esc(bhid ?? localStorage.getItem("bhid") ?? "")}" autocapitalize="characters"></div>
     <div id="mkg" style="margin:10px 0;padding:10px;border-radius:10px;background:#f1f3ef;font-size:14px">Menunggu GPS… aktifkan Lokasi HP.</div>
     <label>Catatan (opsional)</label><input id="mkc" placeholder="mis. patok kayu baru, di bahu bukit">
-    <p class="muted">Setiap tekan <b>Simpan pembacaan</b> tersimpan sebagai satu baris sendiri lengkap dengan akurasinya — ambil 2–3 kali bila perlu. Tunggu angka ± turun (idealnya ≤ 5 m) sebelum menyimpan. Pembacaan <b>ditolak</b> bila akurasinya di atas ${MARKING_AKURASI_MAKS} m atau posisinya terlalu jauh dari titik rencana.</p>
+    <p class="muted" id="mkK">Tunggu angka ± turun (idealnya ≤ 5 m) sebelum menyimpan. Marking ditolak bila akurasinya di atas ${MARKING_AKURASI_MAKS} m. Posisi yang tersimpan adalah posisi Anda berdiri.</p>
+    <p class="muted" id="mkJ">Setiap tekan <b>Simpan pembacaan</b> tersimpan sebagai satu baris sendiri lengkap dengan akurasinya — ambil 2–3 kali bila perlu. Tunggu angka ± turun (idealnya ≤ 5 m) sebelum menyimpan. Pembacaan <b>ditolak</b> bila akurasinya di atas ${MARKING_AKURASI_MAKS} m atau posisinya terlalu jauh dari titik rencana.</p>
     <div class="row"><button id="mks">Simpan pembacaan</button><button class="sec" id="mkx">Selesai</button></div>
     <div id="mke" class="err"></div><ul class="list" id="mkl"></ul>`);
   let c = null, ct = null, ke = 0;
+  const atur = (b) => { bebas = b; m.querySelector("#mkWb").style.display = b ? "" : "none"; m.querySelector("#mkWh").style.display = b ? "none" : ""; m.querySelector("#mkJ").style.display = b ? "none" : ""; m.querySelector("#mkK").style.display = b ? "" : "none"; m.querySelector("#mks").textContent = b ? "Simpan marking" : "Simpan pembacaan"; m.querySelector("#mke").textContent = "";
+    m.querySelector("#mkc").placeholder = b ? "mis. peridotit lapuk, akses lewat sungai" : "mis. patok kayu baru, di bahu bukit";
+    for (const [id, on] of [["#mkMb", b], ["#mkMh", !b]]) { const t = m.querySelector(id); if (t) { t.className = on ? "" : "sec"; t.setAttribute("aria-pressed", on); } } tampil(); };
   const tampil = () => { if (!c) return; const acc = c.accuracy, warna = acc <= 5 ? "#C8EBD4" : acc <= 15 ? "#FFE58A" : "#F6C9C3", u = UTM.ke(c.longitude, c.latitude);
-    const bh = bakuBH(m.querySelector("#mkb").value), r = rencanaMarking(bh), d = r ? jarakM([c.longitude, c.latitude], [+r.lon, +r.lat]) : null, tolak = bh ? tolakMarking(bh, c) : null;
+    const bh = bebas ? "" : bakuBH(m.querySelector("#mkb").value), r = bebas ? null : rencanaMarking(bh), d = r ? jarakM([c.longitude, c.latitude], [+r.lon, +r.lat]) : null, tolak = bebas ? (acc > MARKING_AKURASI_MAKS ? `Akurasi GPS ±${Math.ceil(acc)} m, batasnya ${MARKING_AKURASI_MAKS} m. Tunggu di tempat terbuka.` : null) : bh ? tolakMarking(bh, c) : null;
     const g = m.querySelector("#mkg"); g.style.background = tolak ? "#F6C9C3" : warna;
     g.innerHTML = `<b>±${acc.toFixed(1)} m</b> ${acc <= 5 ? "akurasi baik" : acc <= 15 ? "cukup — tunggu sebentar" : "kurang — tunggu GPS terkunci"}<br>${c.latitude.toFixed(7)}, ${c.longitude.toFixed(7)} · UTM 51S E ${u[0].toFixed(1)} N ${u[1].toFixed(1)}${c.altitude != null ? `<br>Tinggi GPS ${c.altitude.toFixed(1)} m${c.altitudeAccuracy != null ? ` ±${c.altitudeAccuracy.toFixed(1)} m` : ""}` : ""}${d != null ? `<br>Jarak ke titik rencana ${esc(r.bhid)}: <b>${d < 1000 ? d.toFixed(1) + " m" : (d / 1000).toFixed(2) + " km"}</b>` : bh ? `<br>Titik rencana ${esc(bh)} tidak ada di HP ini, jarak tidak bisa diperiksa.` : ""}${tolak ? `<br><b style="color:#8A1C12">Belum bisa disimpan.</b> ${esc(tolak)}` : ""}`; };
   const wid = navigator.geolocation?.watchPosition((p) => { c = p.coords; ct = p.timestamp; tampil(); },
     (g) => (m.querySelector("#mkg").textContent = g.code === 1 ? "Izin lokasi ditolak — aktifkan Lokasi HP dan izinkan untuk aplikasi."
       : "Masih mencari satelit GPS. Tanpa sinyal internet, pembacaan pertama bisa perlu beberapa menit. Pastikan Lokasi HP menyala, tetap di tempat terbuka, dan biarkan layar ini terbuka."), { enableHighAccuracy: true, maximumAge: 0, timeout: 60000 });
   m.querySelector("#mkb").addEventListener("input", tampil);
+  m.querySelector("#mkn").addEventListener("input", (e) => { const r = rencanaMarking(bakuBH(e.target.value)); m.querySelector("#mkh").textContent = r ? `${r.bhid} adalah titik bor. Bila ini marking titik bor, pilih "Titik bor" di atas.` : ""; });
+  if (m.querySelector("#mkMb")) { m.querySelector("#mkMb").onclick = () => atur(true); m.querySelector("#mkMh").onclick = () => atur(false); }
+  atur(bebas);
   m.querySelector("#mkx").onclick = () => { if (wid != null) navigator.geolocation.clearWatch(wid); m.remove(); selesai ? selesai() : render(); };
   m.querySelector("#mks").onclick = async () => {
     const bhid = bakuBH(m.querySelector("#mkb").value), e = m.querySelector("#mke"); e.textContent = "";
+    if (bebas) { const nama = m.querySelector("#mkn").value.trim().replace(/\s+/g, " "), project = proyekAktif();
+      if (!nama) return (e.textContent = "Isi nama titik.");
+      if (!project) return (e.textContent = "Pilih proyek dulu di bagian atas aplikasi.");
+      if (!c) return (e.textContent = "GPS belum didapat.");
+      if (c.accuracy > MARKING_AKURASI_MAKS) return (e.textContent = `Marking tidak disimpan. Akurasi GPS ±${Math.ceil(c.accuracy)} m, batasnya ${MARKING_AKURASI_MAKS} m.`);
+      const waktu = new Date(ct || Date.now()).toISOString(), k = kirimanMarking({ nama, ket: m.querySelector("#mkc").value.trim(), lon: c.longitude, lat: c.latitude, alt: c.altitude != null ? +c.altitude.toFixed(1) : null, akurasi: +c.accuracy.toFixed(1), waktu, project, tim: localStorage.getItem("mapTim") });
+      await qPut({ kind: "mapping", client_uuid: crypto.randomUUID(), ...k });
+      m.querySelector("#mkl").insertAdjacentHTML("afterbegin", `<li><span class="pill ANTRE">tersimpan</span><span>${esc(nama)} · ${fmtT(waktu).slice(-8)} · ±${c.accuracy.toFixed(1)} m<br><small class="muted">Sudah di HP, terkirim otomatis saat ada sinyal.</small></span></li>`);
+      m.querySelector("#mkn").value = ""; m.querySelector("#mkc").value = ""; m.querySelector("#mkh").textContent = ""; segarkanMarking?.(); sync(); return; }
     if (!bhid) return (e.textContent = "Isi Hole ID.");
     if (pesanTerkunci(bhid)) return (e.textContent = pesanTerkunci(bhid));
     if (!c) return (e.textContent = "GPS belum didapat.");
@@ -8344,7 +8373,7 @@ let petaDisiapkan = "", intiDisiapkan = "";
 async function siapkanIntiPeta() { const P = proyekAktif(); if (!P || !online() || intiDisiapkan === P || navigator.connection?.saveData) return; intiDisiapkan = P;
   try { const c = await caches.open("tgep-peta"), J = async (u) => (await fetch(u)).json().catch(() => []), [, , , LI] = await Promise.all([J(RLD() + "index.json"), J(RLK() + "index.json"), J("peta/citra/index.json"), J("peta/lapisan/index.json")]);
     for (const u of ["vendor/maplibre-gl.js", "vendor/maplibre-gl.css", ...LI.filter((x) => !x.project || x.project === P).map((x) => x.file)]) { const a = new URL(u, location.href).href; if (!(await c.match(a))) { const r = await fetch(u); if (r.ok) await c.put(a, r); } }
-    await Promise.all([ambilWilayahPeta(), ambilTitikPeta(), ambilLapisanServer()]); } catch (e) { intiDisiapkan = ""; console.warn("inti peta offline", e); } }
+    await Promise.all([ambilWilayahPeta(), ambilTitikPeta(), ambilLapisanServer(), isStaff() ? sb.from("mapping_unggahan").select(KOLOM_MARK).eq("project", P).eq("jenis", JENIS_MARK).then(({ data }) => { if (data) localStorage.setItem("markingBebas|" + P, JSON.stringify(data)); }) : null]); } catch (e) { intiDisiapkan = ""; console.warn("inti peta offline", e); } }
 setTimeout(() => siapkanIntiPeta(), 6e3); addEventListener("online", () => setTimeout(() => siapkanIntiPeta(), 5e3));
 async function siapkanPetaLatar() { const P = proyekAktif(); if (!P || !online() || petaDisiapkan === P || hematData() || navigator.connection?.type === "cellular") return; petaDisiapkan = P;
   try { await simpanPaketPeta(); for (const [k, f] of [["wilayah", ambilWilayahPeta], ["petaLubang", ambilTitikPeta], ["petaLayerSrv", ambilLapisanServer]]) if (!localStorage.getItem(k)) await f(); } catch (e) { petaDisiapkan = ""; console.warn("peta offline", e); } }
@@ -8380,6 +8409,48 @@ function panahArah(map, geo) {
   geo.on("geolocate", (p) => { if (!sensor && p.coords.heading != null && p.coords.speed > 0.8) pakai(p.coords.heading, 1); else gambar(); }); // HP tanpa kompas: arah gerak dari GPS
   return () => { E.forEach((k) => removeEventListener(k, baca)); kartu?.removeEventListener("click", izin, true); cancelAnimationFrame(antri); };
 }
+// v.250 (permintaan user 1 Jan 2027): Go to titik di peta — jarak, azimut, penampang & sudut tanjakan sepanjang garis LURUS dari posisi HP
+let posisiAkhir = null; // pembacaan GPS terakhir di peta, supaya Go to langsung tampil tanpa menunggu pembacaan berikutnya
+let GOTO = null; // { nama, c: [lon, lat], project } — bertahan saat pindah menu, hilang saat dihapus atau aplikasi ditutup
+const azimutKe = (a, b) => { const r = Math.PI / 180, dl = (b[0] - a[0]) * r, y = Math.sin(dl) * Math.cos(b[1] * r), x = Math.cos(a[1] * r) * Math.sin(b[1] * r) - Math.sin(a[1] * r) * Math.cos(b[1] * r) * Math.cos(dl); return ((Math.atan2(y, x) / r) + 360) % 360; };
+const MATA_ANGIN = ["U", "TL", "T", "TG", "S", "BD", "B", "BL"], sudutDari = (pct) => (Math.atan(pct / 100) * 180) / Math.PI;
+function svgGoto(R, nama) {
+  const W = 360, H = 118, l = 34, t = 16, pw = W - l - 8, ph = H - t - 18, lo = Math.min(...R.zs), hi = Math.max(...R.zs), pad = Math.max(4, (hi - lo) * 0.12), a = lo - pad, b = hi + pad, n = R.d.length;
+  const X = (s) => l + (s / R.L) * pw, Y = (v) => t + ph - ((v - a) / (b - a)) * ph; let g = "";
+  for (let i = 0; i < n - 1;) { const k = kelasGrade(R.gr[i]); let j = i; while (j < n - 1 && kelasGrade(R.gr[j]) === k) j++;
+    let p = `M${X(R.d[i]).toFixed(1)},${t + ph}`; for (let q = i; q <= j; q++) p += `L${X(R.d[q]).toFixed(1)},${Y(R.zs[q]).toFixed(1)}`; g += `<path d="${p}L${X(R.d[j]).toFixed(1)},${t + ph}Z" fill="${KELAS_GRADE[k][1]}" fill-opacity=".85"/>`; i = j; }
+  g += `<polyline points="${R.d.map((s, i) => `${X(s).toFixed(1)},${Y(R.zs[i]).toFixed(1)}`).join(" ")}" fill="none" stroke="#3b2a1a" stroke-width="1.5"/>`;
+  for (const v of [hi, lo]) g += `<text x="${l - 4}" y="${Y(v) + 4}" font-size="10.5" text-anchor="end" fill="#444">${Math.round(v)}</text>`;
+  const nm = nama.length > 22 ? nama.slice(0, 21) + "…" : nama;
+  g += `<circle cx="${X(0)}" cy="${Y(R.zs[0])}" r="4" fill="#0B6BC2" stroke="#fff" stroke-width="1.5"/><circle cx="${X(R.L)}" cy="${Y(R.zs[n - 1])}" r="4" fill="#C8281F" stroke="#fff" stroke-width="1.5"/>`;
+  g += `<text x="${l}" y="11" font-size="11" fill="#0B6BC2" font-weight="700">Anda</text><text x="${W - 8}" y="11" font-size="11" text-anchor="end" fill="#C8281F" font-weight="700">${esc(nm)}</text><text x="${l}" y="${H - 4}" font-size="10.5" fill="#444">0</text><text x="${W - 8}" y="${H - 4}" font-size="10.5" text-anchor="end" fill="#444">${fmtKm(R.L)}</text><text x="${l + pw / 2}" y="${H - 4}" font-size="10.5" text-anchor="middle" fill="#444">elevasi mdpl, garis lurus</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block" role="img" aria-label="Penampang dari posisi Anda ke ${esc(nama)}">${g}</svg>`;
+}
+function pasangGoto(map) { // mengembalikan { mulai(nama, c), lanjut(), henti() }
+  let wid = null, pos = null, R = null, dari = null, no = 0, pas = false;
+  const el = $("#pmGoto"), f1 = (x, k = 0) => x.toLocaleString("id-ID", { maximumFractionDigits: k, minimumFractionDigits: k });
+  const lepas = () => { if (wid != null) navigator.geolocation.clearWatch(wid); wid = null; no++; };
+  const garis = () => { const d = { type: "FeatureCollection", features: GOTO && pos ? [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: [pos, GOTO.c] } }] : [] };
+    if (map.getSource("goto")) return map.getSource("goto").setData(d); map.addSource("goto", { type: "geojson", data: d });
+    map.addLayer({ id: "goto_c", type: "line", source: "goto", paint: { "line-color": "#fff", "line-width": 6, "line-opacity": 0.8 } }); map.addLayer({ id: "goto", type: "line", source: "goto", paint: { "line-color": "#C8281F", "line-width": 3, "line-dasharray": [2, 1.2] } }); };
+  const henti = () => { lepas(); GOTO = null; pos = R = dari = null; pas = false; garis(); el.style.display = "none"; el.innerHTML = ""; const lg = $("#pmLgTj"); if (lg) lg.style.visibility = ""; };
+  const gambar = (pesan) => { if (!GOTO) return; el.style.display = ""; const lg = $("#pmLgTj"); if (lg) lg.style.visibility = "hidden";
+    const kepala = `<div style="display:flex;align-items:center;gap:6px"><b style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">🧭 Go to ${esc(GOTO.nama)}</b><button class="sec" data-gz title="Tampilkan posisi Anda dan titik tujuan" style="width:auto;padding:5px 9px;font-size:12.5px">Lihat</button><button class="sec" data-gx style="width:auto;padding:5px 9px;font-size:12.5px">✕ Hapus</button></div>`;
+    let isi = `<div class="muted" style="margin-top:4px">${esc(pesan ?? "Menunggu GPS… aktifkan Lokasi HP.")}</div>`;
+    if (pos) { const L = jarakBola(pos, GOTO.c), az = azimutKe(pos, GOTO.c), kotak = (j, v) => `<div style="flex:1;min-width:0"><div class="muted" style="font-size:11px">${j}</div><b style="font-size:16px;white-space:nowrap">${v}</b></div>`;
+      const ok = R && !R.kosong && L >= 20, dz = ok ? R.zs.at(-1) - R.zs[0] : 0, sd = ok ? sudutDari(R.neto) : 0, nk = ok ? Math.max(0, ...R.gr) : 0, tr = ok ? Math.max(0, ...R.gr.map((x) => -x)) : 0;
+      isi = `<div style="display:flex;gap:8px;margin-top:4px">${kotak("Jarak lurus", fmtKm(L))}${kotak("Azimut", `${f1(az) === "360" ? "0" : f1(az)}° ${MATA_ANGIN[Math.round(az / 45) % 8]}`)}${kotak(!ok || Math.abs(dz) < 0.5 ? "Sudut" : dz > 0 ? "Sudut naik" : "Sudut turun", ok ? `${f1(Math.abs(sd), 1)}° <span style="font-size:12px;font-weight:400">${f1(Math.abs(R.neto))} %</span>` : "–")}${kotak("Beda tinggi", ok ? `${dz >= 0.5 ? "+" : dz <= -0.5 ? "−" : ""}${f1(Math.abs(dz))} m` : "–")}</div>`;
+      isi += ok ? `${svgGoto(R, GOTO.nama)}<div class="muted" style="font-size:11.5px">Tanjakan tercuram <b>${f1(sudutDari(nk))}°</b>, turunan tercuram <b>${f1(sudutDari(tr))}°</b> · total naik ${f1(R.naik)} m, turun ${f1(R.turun)} m · GPS ±${f1(GOTO.akr ?? 0)} m${R.celah > R.d.length * 0.1 ? `<br><span style="color:#8A1C12">Sebagian garis di luar data elevasi HP ini, penampangnya perkiraan.</span>` : ""}</div>`
+        : `<div class="muted" style="margin-top:4px;font-size:12px">${L < 20 ? `Anda sudah di sekitar titik (GPS ±${f1(GOTO.akr ?? 0)} m). Terlalu dekat untuk penampang.` : R?.kosong ? "Data elevasi daerah ini tidak ada di HP, jadi penampang dan sudutnya belum bisa dihitung." : "Menghitung penampang…"}</div>`; }
+    el.innerHTML = kepala + isi; el.querySelector("[data-gx]").onclick = henti; el.querySelector("[data-gz]").onclick = lihat; };
+  const lihat = () => { if (!pos || !GOTO) return; map.stop(); const b = new maplibregl.LngLatBounds(pos, pos).extend(GOTO.c), h = map.getContainer().clientHeight; map.fitBounds(b, { padding: { top: 90, left: 70, right: 130, bottom: Math.min(h * 0.55, el.offsetHeight + 40) }, maxZoom: 17, duration: 600 }); };
+  const hitung = async () => { const L = jarakBola(pos, GOTO.c); if (dari && jarakBola(dari, pos) < Math.max(10, L * 0.01)) return; dari = pos; const k = ++no, r2 = L >= 20 ? await hitungPenampang([pos, GOTO.c]).catch(() => null) : null; if (k !== no || !GOTO) return; R = r2 ?? (L >= 20 ? { kosong: true } : null); gambar(); };
+  const jalan = () => { lepas(); gambar(); if (!navigator.geolocation) return gambar("HP ini tidak menyediakan lokasi.");
+    const pakai = (p) => { if (petaML !== map || !el.isConnected) return lepas(); if (!GOTO) return; pos = [p.coords.longitude, p.coords.latitude]; GOTO.akr = p.coords.accuracy; garis(); gambar(); if (!pas) { pas = true; lihat(); } hitung(); };
+    if (posisiAkhir && Date.now() - posisiAkhir.timestamp < 60e3) pakai(posisiAkhir);
+    wid = navigator.geolocation.watchPosition(pakai, (e) => { if (!pos) gambar(e.code === 1 ? "Izin lokasi ditolak. Aktifkan Lokasi HP dan izinkan untuk aplikasi." : "Masih mencari satelit GPS…"); }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 60000 }); };
+  return { mulai: (nama, c) => { GOTO = { nama: String(nama || "titik"), c: [+c[0], +c[1]], project: proyekAktif() }; R = dari = null; pas = false; jalan(); }, lanjut: () => { if (GOTO?.project === proyekAktif()) { pas = true; jalan(); } else GOTO = null; }, henti };
+}
 function tutupGeoPeta() { petaGeo?.tutup?.(); try { petaGeo?.map.removeControl(petaGeo.geo); } catch {} petaGeo = null; }
 async function petaView(v) {
   // v.242: digambar ulang selagi menu Peta terbuka (mis. sesudah edit titik) → pertahankan posisi layar, bukan melompat ke GPS lagi
@@ -8392,6 +8463,7 @@ async function petaView(v) {
       <button class="sec" id="pmL" style="flex:0">Lapisan ▾</button><button class="sec" id="pmF" style="flex:0">Impor file</button><input type="file" id="pmFi" multiple accept=".gpx,.zip,.shp,.dbf,.prj,.shx,.cpg,.kml,.kmz,.geojson,.json,.csv,.txt" style="display:none">
       ${isStaff() ? `<button class="sec" id="pmKK" style="flex:0;white-space:nowrap" title="Edit koordinat titik / hapus marking yang salah">🧭 Koordinat & marking</button>` : ""}<button class="sec" id="pmT" style="flex:0">● Lacak</button><button class="sec" id="pmTj" style="flex:0;white-space:nowrap;display:none" title="Warnai titik bor menurut tujuan: Twin Hole (verifikasi), Infill, Block Test">🎯 Twin / Infill</button><button class="sec" id="pmU" style="flex:0;white-space:nowrap" title="Ukur jarak / luas, atau gambar trek dengan mengetuk peta">📏 Ukur & gambar</button><button class="sec" id="pmPe" style="flex:0;white-space:nowrap" title="Gambar garis di peta → penampang elevasi berwarna kelas kemiringan lereng">📈 Penampang</button>${isStaff() && adaSow("mapping") ? `<button class="sec" id="pmMM" style="flex:0;white-space:nowrap" title="Tampilan khusus pemetaan: tracking tim, stasiun & litologi, foto aktivitas (internal)">🪨 Mode Mapping</button>` : ""}<button class="sec" id="pmI" style="flex:0">Ke IUP</button><button class="sec" id="pmO" style="flex:0">Simpan offline</button></div>
     <div style="position:relative"><div id="pmMMp" style="display:none;position:absolute;left:8px;top:8px;z-index:6;width:230px;max-width:calc(100% - 70px);max-height:calc(100% - 60px);overflow:auto;background:rgba(255,255,255,.96);border-radius:10px;padding:7px 9px;box-shadow:0 2px 10px rgba(0,0,0,.3);font-size:12.5px;line-height:1.45"></div><div id="pmLgTj" style="display:none;position:absolute;right:8px;bottom:34px;z-index:6;background:rgba(255,255,255,.95);border-radius:10px;padding:6px 9px;box-shadow:0 2px 10px rgba(0,0,0,.3);font-size:12.5px;line-height:1.55"></div><div id="pmUkur" style="display:none;position:absolute;left:8px;bottom:34px;z-index:7;max-width:calc(100% - 60px);background:rgba(255,255,255,.96);border-radius:10px;padding:6px 8px;box-shadow:0 2px 10px rgba(0,0,0,.3);font-size:13px"></div><div id="pmPos" style="display:none;position:absolute;left:8px;right:52px;top:16px;z-index:5;max-width:420px;background:rgba(255,255,255,.96);border-radius:10px;padding:6px 8px;box-shadow:0 2px 10px rgba(0,0,0,.3);font-size:13px;gap:8px;align-items:center"></div><div id="pmPanel" class="card" style="display:none;position:absolute;right:8px;top:16px;z-index:6;width:min(350px,calc(100% - 16px));max-height:calc(70vh - 24px);overflow:auto;margin:0;padding:8px 10px;background:rgba(253,253,250,.97);box-shadow:0 2px 12px rgba(0,0,0,.25)"></div><div id="pmap" style="height:70vh;margin-top:8px;border-radius:10px;overflow:hidden;background:#dfe5df"></div>
+      <div id="pmGoto" style="display:none;position:absolute;left:8px;right:8px;bottom:8px;z-index:6;background:rgba(255,255,255,.96);border-radius:10px;padding:8px 10px;box-shadow:0 2px 10px rgba(0,0,0,.3);font-size:13px"></div>
       <div id="pmLeg" style="position:absolute;left:8px;top:16px;background:rgba(255,255,255,.88);border-radius:8px;padding:6px 8px;font-size:12px;line-height:1.6">${[["RENCANA", "Rencana"], ["PROGRES", "Progres (continue)"], ["EOH", "EOH (selesai bor)"]].map(([k, t]) => `<div><span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${WARNA_STATUS[k]};border:1.5px solid #111;vertical-align:-1px"></span> ${t}</div>`).join("")}<div><span style="display:inline-block;width:11px;height:11px;border-radius:50%;border:2.5px solid #e00;vertical-align:-1px"></span> di luar IUP</div></div></div>
     <div id="pmPen" style="display:none;margin-top:8px"></div><div id="pmInfo" hidden>Memuat peta…</div><div id="pm3info" style="font-size:12px;color:#12251E;margin-top:2px"></div></div>`;
   $("#pmKK")?.addEventListener("click", () => kelolaKoordinat());
@@ -8423,7 +8495,8 @@ async function petaView(v) {
   // v.248 (permintaan user 1 Jan 2027): tombol rekam jejak langsung di atas peta, dekat arah utara & zoom; saat merekam berwarna merah dan menampilkan panjang jejak
   map.addControl({ onAdd: () => { const d = document.createElement("div"); d.className = "maplibregl-ctrl maplibregl-ctrl-group"; d.innerHTML = `<button type="button" id="pmT2" style="width:auto;height:34px;padding:0 10px;font:700 13px system-ui;white-space:nowrap;border-radius:4px"></button>`; d.firstChild.onclick = () => $("#pmT").click(); return (kLacak = d); }, onRemove: () => kLacak?.remove() }, "top-right");
   // v.249 (permintaan user 1 Jan 2027): tombol marking titik bor langsung di atas peta (peran sama dengan menu Progres bor), tetap jalan tanpa sinyal
-  let kMark = null; const marking = (bhid) => markingForm({ bhid, selesai: () => gambarMarkingAntre().catch(() => {}) });
+  let goto = null; const tblGoto = `<button class="sec" data-goto style="width:auto;padding:6px 10px;font-size:13px">🧭 Go to</button>`, pasangTblGoto = (pop, nama, c) => pop.getElement()?.querySelector("[data-goto]")?.addEventListener("click", () => { pop.remove(); goto?.mulai(nama, c); });
+  let kMark = null; const marking = (bhid) => markingForm({ bhid: typeof bhid === "string" ? bhid : null, bebas: typeof bhid !== "string", selesai: () => segarkanMarking?.() });
   if (isStaff()) map.addControl({ onAdd: () => { const d = document.createElement("div"); d.className = "maplibregl-ctrl maplibregl-ctrl-group"; d.innerHTML = `<button type="button" id="pmMk" title="Marking titik bor" style="width:auto;height:34px;padding:0 10px;font:700 13px system-ui;white-space:nowrap;border-radius:4px;color:#12251E">📍 Marking</button>`; d.firstChild.onclick = () => marking(); return (kMark = d); }, onRemove: () => kMark?.remove() }, "top-right");
   map.addControl(new maplibregl.ScaleControl({ unit: "metric" }));
   // GPS: titik biru mengikuti posisi (GPS HP bekerja tanpa sinyal data)
@@ -8634,7 +8707,7 @@ async function petaView(v) {
       + (L.some(lama) ? baris("kunci", `Titik rencana lama <span class="muted" style="font-size:11px">🔒 dikunci · ${L.filter(lama).length} titik, hanya untuk dilihat</span>`, { def: false, ikon: `<span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:#9AA0A6;border:1px solid #555"></span>` }) : "")
       + baris("lbl", "Nama lubang", { zoom: false }) + baris("lblkd", "Target kedalaman di label", { def: false, zoom: false });
     // Batas & jejak
-    const gDasar = (W.length ? baris("iup", `Batas IUP <span class="muted" style="font-size:11px">${esc(W.map((w) => w.nama).join(", "))}</span>`, { ikon: kotak("#ff2d2d", true), op: opLy("iup", 1) }) + baris("iupno", "Nomor titik IUP", { zoom: false }) : `<div class="muted" style="padding:6px 2px">Batas IUP proyek ${esc(P)} belum ada.</div>`)
+    const gDasar = (isStaff() ? baris("mkbebas", "📍 Marking bernama bebas", { zoom: false }) : "") + (W.length ? baris("iup", `Batas IUP <span class="muted" style="font-size:11px">${esc(W.map((w) => w.nama).join(", "))}</span>`, { ikon: kotak("#ff2d2d", true), op: opLy("iup", 1) }) + baris("iupno", "Nomor titik IUP", { zoom: false }) : `<div class="muted" style="padding:6px 2px">Batas IUP proyek ${esc(P)} belum ada.</div>`)
       + baris("track", "Jejak GPS (lacak)", { ikon: kotak("#00e5ff", true) });
     // Relief & citra: hanya bila mencakup area proyek aktif
     const eMx = RK ? RK.elev_stops.at(-1)[0] : 1100, legElev = RK ? `<div style="height:9px;width:150px;border-radius:3px;background:linear-gradient(90deg,${RK.elev_stops.map((x) => `rgb(${x[1].join(",")}) ${(x[0] / eMx) * 100}%`).join(",")})"></div><div style="display:flex;justify-content:space-between;width:150px"><span>0</span><span>${Math.round(eMx / 3)}</span><span>${Math.round((2 * eMx) / 3)}</span><span>${eMx.toLocaleString("id-ID")} m</span></div>` : "";
@@ -8708,7 +8781,7 @@ async function petaView(v) {
   function mmGambar() {
     const U = MM.U.filter(mmLolos), S = MM.S.filter(mmLolos), trk = [], wpt = [], FT = [];
     for (const x of U) for (const f of x.geojson?.features ?? []) { const p = { tim: x.tim ?? "", tanggal: x.tanggal, file: x.nama_file, km: Number(x.panjang_km ?? 0), warna: mmWarnaKey(x) };
-      if (f.properties?.sketsa) continue; if (f.properties?.foto) FT.push({ x, f }); else if (/LineString/.test(f.geometry?.type ?? "")) trk.push({ ...f, properties: { ...p, nama: f.properties?.nama ?? null } }); else if (f.geometry?.type === "Point" && (tampilLama() || !titikTerkunci(f.properties?.nama))) wpt.push({ ...f, properties: { ...p, nama: f.properties?.nama ?? "", ket: f.properties?.ket ?? "" } }); }
+      if (f.properties?.sketsa || f.properties?.marking) continue; if (f.properties?.foto) FT.push({ x, f }); else if (/LineString/.test(f.geometry?.type ?? "")) trk.push({ ...f, properties: { ...p, nama: f.properties?.nama ?? null } }); else if (f.geometry?.type === "Point" && (tampilLama() || !titikTerkunci(f.properties?.nama))) wpt.push({ ...f, properties: { ...p, nama: f.properties?.nama ?? "", ket: f.properties?.ket ?? "" } }); }
     if (!map.getSource("mm_trk")) {
       map.addSource("mm_trk", { type: "geojson", data: { type: "FeatureCollection", features: [] } }); map.addSource("mm_wpt", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
       map.addLayer({ id: "mm_trk_c", type: "line", source: "mm_trk", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#111", "line-width": 5.5, "line-opacity": 0.55 } });
@@ -8720,7 +8793,7 @@ async function petaView(v) {
         // v.212: point ploting ber-ID sama dengan stasiun → tampilkan data stasiun + semua fotonya
         const st = p.nama ? MM.S.find((y) => normId(y.kode) === normId(p.nama)) : null; if (st) return mmPopStasiun(st, [c[0], c[1]]);
         const Lk = fotoTertaut(MM.U, p.nama).filter((y) => y.file_path);
-        const pp = pop(e, `<div class="muted" style="font-size:11px">Point ploting / waypoint GPS</div><b>${esc(p.nama || "(tanpa nama)")}</b> · ${esc(p.tim)} · ${esc(p.tanggal)}${p.ket ? `<br>${esc(p.ket)}` : ""}<br>E ${u[0].toFixed(1)} N ${u[1].toFixed(1)}${Lk.length ? `<div data-mmf style="display:flex;gap:4px;flex-wrap:wrap;margin-top:6px">Memuat ${Lk.length} foto…</div>` : ""}`);
+        const pp = pop(e, `<div class="muted" style="font-size:11px">Point ploting / waypoint GPS</div><b>${esc(p.nama || "(tanpa nama)")}</b> · ${esc(p.tim)} · ${esc(p.tanggal)}${p.ket ? `<br>${esc(p.ket)}` : ""}<br>E ${u[0].toFixed(1)} N ${u[1].toFixed(1)}${Lk.length ? `<div data-mmf style="display:flex;gap:4px;flex-wrap:wrap;margin-top:6px">Memuat ${Lk.length} foto…</div>` : ""}<div style="margin-top:6px">${tblGoto}</div>`); pasangTblGoto(pp, p.nama || "waypoint", c);
         if (Lk.length) mmIsiFoto(pp, Lk.map((y) => ({ p: y.file_path, t: y.catatan }))); });
     }
     map.getSource("mm_trk").setData({ type: "FeatureCollection", features: trk }); map.getSource("mm_wpt").setData({ type: "FeatureCollection", features: wpt });
@@ -8735,7 +8808,7 @@ async function petaView(v) {
       el.style.cssText = `background:#fff;border:2px solid ${mmWarnaKey(x)};border-radius:6px;padding:0 3px;font-size:13px;line-height:18px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.4)`; el.textContent = "📷"; el.title = f.properties?.kategori ?? "Foto aktivitas";
       el.addEventListener("click", (ev) => { ev.stopPropagation(); mmPopFoto(x, f); });
       MM.mk.push(new maplibregl.Marker({ element: el, anchor: "bottom" }).setLngLat(f.geometry.coordinates.slice(0, 2)).addTo(map)); }
-    MM.n = { trk: U.filter((x) => x.jenis !== FOTO_AKT && x.geojson).length, km: U.reduce((a, x) => a + Number(x.panjang_km ?? 0), 0), st: S.length, ft: FT.length, ftTanpa: U.filter((x) => x.jenis === FOTO_AKT && !x.geojson).length, lito: S.reduce((a, y) => { const l = mmLito(y.litologi); a[l.k] = a[l.k] ?? { w: l.w, n: 0 }; a[l.k].n++; return a; }, {}), tim: U.concat(S).reduce((a, y) => { const k = MM.warna === "tgl" ? y.tanggal : y.tim ?? ""; a[k] = a[k] ?? { w: mmWarnaKey(y), km: 0 }; a[k].km += Number(y.panjang_km ?? 0); return a; }, {}) };
+    MM.n = { trk: U.filter((x) => x.jenis !== FOTO_AKT && x.jenis !== JENIS_MARK && x.geojson).length, km: U.reduce((a, x) => a + Number(x.panjang_km ?? 0), 0), st: S.length, ft: FT.length, ftTanpa: U.filter((x) => x.jenis === FOTO_AKT && !x.geojson).length, lito: S.reduce((a, y) => { const l = mmLito(y.litologi); a[l.k] = a[l.k] ?? { w: l.w, n: 0 }; a[l.k].n++; return a; }, {}), tim: U.concat(S).reduce((a, y) => { const k = MM.warna === "tgl" ? y.tanggal : y.tim ?? ""; a[k] = a[k] ?? { w: mmWarnaKey(y), km: 0 }; a[k].km += Number(y.panjang_km ?? 0); return a; }, {}) };
     mmPanel();
   }
   async function mmIsiFoto(pp, P) { const U = await urlFotoMapping(P.map((y) => y.p)), w = pp.getElement()?.querySelector("[data-mmf]"); if (!w) return;
@@ -8752,7 +8825,7 @@ async function petaView(v) {
       <b style="font-size:14px">${esc(x.kode)}</b> — <b>${esc(x.litologi || "litologi belum diisi")}</b>
       <table style="font-size:12px;margin-top:4px;border-collapse:collapse">${baris.map(([k, y]) => `<tr><td style="color:#577;padding:1px 6px 1px 0;vertical-align:top;white-space:nowrap">${k}</td><td>${esc(y)}</td></tr>`).join("")}</table>
       <div style="font-size:12px;margin-top:6px;font-weight:600">Foto (${FP.length})${Lk.length ? ` <span class="muted" style="font-weight:400">· ${Lk.length} foto aktivitas tertaut ID</span>` : ""}</div>
-      <div data-mmf style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">${FP.length ? `<span class="muted">Memuat ${FP.length} foto…</span>` : `<span class="muted">Tidak ada foto.</span>`}</div></div>`).addTo(map);
+      <div data-mmf style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">${FP.length ? `<span class="muted">Memuat ${FP.length} foto…</span>` : `<span class="muted">Tidak ada foto.</span>`}</div><div style="margin-top:6px">${tblGoto}</div></div>`).addTo(map); pasangTblGoto(pp, x.kode, di ?? [x.lon, x.lat]);
     if (FP.length) mmIsiFoto(pp, FP);
   }
   async function mmPopFoto(x, f) {
@@ -8805,6 +8878,7 @@ async function petaView(v) {
     const adaTj = L.some((f) => f.properties.tj);
     LBL.lubang.forEach((mk) => { if (mk._lama ? tampilLama() : stOn.has(mk._st) && (!adaTj || tampil("tj_" + mk._tj))) mk.addTo(map); else mk.remove(); const el = mk.getElement(), nm = el.querySelector("[data-nm]"), kd = el.querySelector("[data-kd]"); if (nm) nm.style.display = tampil("lbl") ? "" : "none"; if (kd) kd.style.display = tampil("lblkd", false) ? "" : "none"; });
     for (const ly of LAY) { const on = tampil("ly_" + ly.id, lyAwal(ly)) && !hanyaMM(ly); if (map.getLayer("ly_" + ly.id + "_p")) map.setFilter("ly_" + ly.id + "_p", tampilLama() ? ["==", "$type", "Point"] : ["all", ["==", "$type", "Point"], ["!has", "_kunci"]]); ["_f", "_l", "_p"].forEach((s2) => sv("ly_" + ly.id + s2, on)); if (LBL["ly_" + ly.id]) pasangLabel("ly_" + ly.id, on); } // v.211: blok mapping hanya di Mode Mapping
+    mkBebas.forEach((k) => (tampil("mkbebas") ? k.addTo(map) : k.remove()));
     if (MM.on) mmSembunyi(sv); // v.210
     terapkanOp();
   };
@@ -8977,6 +9051,7 @@ async function petaView(v) {
     if (p.z == null) tinggiDi(c[0], c[1]).then((h) => { const el = pop.getElement()?.querySelector("[data-z]"); if (el) el.innerHTML = h != null ? `±${h.toFixed(1)} m <span class="muted">(perkiraan DEMNAS — elevasi collar belum diisi)</span>` : `<span class="muted">belum ada (collar & DEMNAS kosong)</span>`; }).catch(() => {});
     // Di dalam kotak isi: elemen popup di luarnya "pointer-events:none", tombol di situ tampak tetapi sentuhannya tembus ke peta.
     const aksi = document.createElement("div"); aksi.style.cssText = "display:flex;gap:4px;flex-wrap:wrap;margin-top:6px"; pop.getElement().querySelector(".maplibregl-popup-content").append(aksi);
+    aksi.insertAdjacentHTML("beforeend", tblGoto); pasangTblGoto(pop, p.bhid, c);
     aksi.insertAdjacentHTML("beforeend", `<button class="sec" data-prof style="width:auto;padding:6px 10px">📊 Profil bor</button>`);
     pop.getElement().querySelector("[data-prof]").addEventListener("click", () => profilModal(p.bhid));
     if (isStaff() && !tutup) { aksi.insertAdjacentHTML("beforeend", `<button class="sec" data-mkt style="width:auto;padding:6px 10px">📍 Marking titik ini</button>`); pop.getElement().querySelector("[data-mkt]").addEventListener("click", () => { pop.remove(); marking(p.bhid); }); }
@@ -9043,8 +9118,39 @@ async function petaView(v) {
   let mkAntre = []; const gambarMarkingAntre = async () => { const M = new Map(); for (const x of (await qAll()).filter((y) => y.kind === "marking" && y.row?.lat != null)) { const a = M.get(x.row.bhid); if (!a || x.row.akurasi_m < a.akurasi_m) M.set(x.row.bhid, x.row); }
     if (petaML !== map) return; mkAntre.forEach((k) => k.remove()); mkAntre = []; for (const k of M.values()) { const el = document.createElement("div"); el.dataset.mkAntre = k.bhid; el.style.cssText = "display:flex;flex-direction:column;align-items:center;cursor:pointer";
       el.innerHTML = `<span style="font:600 10.5px system-ui;background:#FFE58A;color:#4a3800;border-radius:4px;padding:0 4px;white-space:nowrap">${esc(k.bhid)} · antre</span><span style="font-size:20px;line-height:1">📍</span>`;
-      el.addEventListener("click", (ev) => { ev.stopPropagation(); new maplibregl.Popup({ offset: 26 }).setLngLat([k.lon, k.lat]).setHTML(`<b>📍 Marking ${esc(k.bhid)}</b><br>Tersimpan di HP, dikirim saat ada sinyal<br>E ${fmtNm(k.x_utm, 1)} N ${fmtNm(k.y_utm, 1)} · ±${esc(k.akurasi_m)} m<br>${esc(fmtT(k.captured_at))}`).addTo(map); });
+      el.addEventListener("click", (ev) => { ev.stopPropagation(); const pop = new maplibregl.Popup({ offset: 26 }).setLngLat([k.lon, k.lat]).setHTML(`<b>📍 Marking ${esc(k.bhid)}</b><br>Tersimpan di HP, dikirim saat ada sinyal<br>E ${fmtNm(k.x_utm, 1)} N ${fmtNm(k.y_utm, 1)} · ±${esc(k.akurasi_m)} m<br>${esc(fmtT(k.captured_at))}<div style="margin-top:6px">${tblGoto}</div>`).addTo(map); pasangTblGoto(pop, k.bhid, [k.lon, k.lat]); });
       mkAntre.push(new maplibregl.Marker({ element: el, anchor: "bottom" }).setLngLat([k.lon, k.lat]).addTo(map)); } };
+  // v.250: marking bernama bebas — dari server (salinan terakhir disimpan di HP) + yang masih antre
+  let mkBebas = [], noBebas = 0; const gambarMarkingBebas = async (muat) => { const P = proyekAktif(), kunci = "markingBebas|" + P; if (!isStaff() || !P) return; const no = ++noBebas;
+    const Q = (await qAll()).filter((y) => y.kind === "mapping" && y.row?.jenis === JENIS_MARK && y.row.project === P); let D = [];
+    try { D = JSON.parse(localStorage.getItem(kunci) || "[]"); } catch {}
+    if (muat && online()) { const { data, error } = (await tungguPeta(sb.from("mapping_unggahan").select(KOLOM_MARK).eq("project", P).eq("jenis", JENIS_MARK))) ?? { error: true };
+      if (!error && data) { D = data; try { localStorage.setItem(kunci, JSON.stringify(D)); } catch {} } }
+    if (petaML !== map || no !== noBebas) return; mkBebas.forEach((k) => k.remove()); mkBebas = []; const diQ = new Set(Q.map((y) => y.client_uuid));
+    for (const x of [...D.filter((y) => !diQ.has(y.client_uuid)), ...Q.map((it) => ({ ...it.row, client_uuid: it.client_uuid, _it: it }))]) { const f = x.geojson?.features?.[0], g = f?.geometry?.coordinates, p = f?.properties ?? {}; if (!g) continue;
+      const el = document.createElement("div"); el.dataset.mkBebas = p.nama; if (x._it) el.dataset.antre = "1"; el.style.cssText = "display:flex;flex-direction:column;align-items:center;cursor:pointer";
+      el.innerHTML = `<span style="font:600 10.5px system-ui;background:${x._it ? "#FFE58A" : "#fff"};color:${x._it ? "#4a3800" : "#12251E"};border-radius:4px;padding:0 4px;white-space:nowrap;box-shadow:0 0 2px rgba(0,0,0,.5)">${esc(p.nama)}${x._it ? " · antre" : ""}</span><span style="font-size:20px;line-height:1">📍</span>`;
+      el.addEventListener("click", (ev) => { ev.stopPropagation(); popMarkingBebas(x, p, g); });
+      const mk = new maplibregl.Marker({ element: el, anchor: "bottom" }).setLngLat(g.slice(0, 2)); mkBebas.push(mk); if (tampil("mkbebas")) mk.addTo(map); } };
+  const popMarkingBebas = (x, p, g) => { const u = UTM.ke(g[0], g[1]), ver = ["admin", "verifier"].includes(me?.role), punya = x._it || (x.created_by === session?.user?.id && x.status === "DRAFT"), bUbah = punya || ver, bHapus = punya || me?.role === "admin";
+    const pop = new maplibregl.Popup({ offset: 26, maxWidth: "280px" }).setLngLat(g.slice(0, 2)).setHTML(`<div style="font:13px system-ui"><b>📍 ${esc(p.nama)}</b>${p.ket ? `<br>${esc(p.ket)}` : ""}<br>E ${fmtNm(u[0], 1)} N ${fmtNm(u[1], 1)}${g[2] != null ? ` · Z GPS ${fmtNm(g[2], 1)} m` : ""} · ±${esc(p.akurasi_m ?? "?")} m<br><span class="muted">${esc(p.waktu ? fmtT(p.waktu) : x.tanggal)}${x.tim ? ` · ${esc(x.tim)}` : ""}${x._it ? " · tersimpan di HP, dikirim saat ada sinyal" : ""}</span>
+      <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:6px">${tblGoto}${bUbah ? `<button class="sec" data-mbu style="width:auto;padding:6px 10px;font-size:13px">✏️ Ubah nama</button>` : ""}${bHapus ? `<button class="sec" data-mbh style="width:auto;padding:6px 10px;font-size:13px">🗑 Hapus</button>` : ""}</div></div>`).addTo(map);
+    pasangTblGoto(pop, p.nama, g); const E = pop.getElement(), perluSinyal = () => !x._it && !online() && (toast("Marking ini sudah terkirim, mengubahnya perlu sinyal"), true);
+    // Yang antre dibaca ulang dari antrean: bisa saja sudah terkirim sejak kartu ini dibuka
+    const antreKini = async () => { if (!x._it) return null; const it = (await qAll()).find((y) => y.client_uuid === x.client_uuid); if (!it) { toast("Marking baru saja terkirim, buka lagi kartunya"); pop.remove(); await gambarMarkingBebas(true); } return it; };
+    E.querySelector("[data-mbu]")?.addEventListener("click", () => { if (perluSinyal()) return; pop.remove();
+      const m = modal(`<h3>✏️ Ubah marking</h3><label>Nama titik *</label><input id="mbN" maxlength="60" value="${esc(p.nama)}" autocomplete="off"><label>Catatan (opsional)</label><input id="mbC" value="${esc(p.ket ?? "")}"><div class="row" style="margin-top:10px"><button id="mbS">Simpan</button><button class="sec" id="mbX">Batal</button></div><div id="mbE" class="err"></div>`);
+      m.querySelector("#mbX").onclick = () => m.remove();
+      m.querySelector("#mbS").onclick = async () => { const nama = m.querySelector("#mbN").value.trim().replace(/\s+/g, " "); if (!nama) return (m.querySelector("#mbE").textContent = "Isi nama titik.");
+        const k = kirimanMarking({ nama, ket: m.querySelector("#mbC").value.trim(), lon: g[0], lat: g[1], alt: g[2] ?? null, akurasi: p.akurasi_m, waktu: p.waktu, project: x.project, tim: x.tim });
+        if (x._it) { const it = await antreKini(); if (!it) return m.remove(); await qPut({ ...it, ...k }); }
+        else { const { data, error } = await sb.from("mapping_unggahan").update({ geojson: k.row.geojson, catatan: k.row.catatan, nama_file: k.row.nama_file }).eq("id", x.id).select("id"); if (error || !data?.length) return (m.querySelector("#mbE").textContent = error?.message ?? "Marking tidak bisa diubah (hak akses)."); }
+        m.remove(); toast("Marking diubah"); gambarMarkingBebas(true); }; });
+    E.querySelector("[data-mbh]")?.addEventListener("click", async () => { if (perluSinyal() || !confirm(`Hapus marking ${p.nama}?`)) return;
+      if (x._it) { const it = await antreKini(); if (!it) return; await qDel(x.client_uuid); }
+      else { const { data, error } = await sb.from("mapping_unggahan").delete().eq("id", x.id).select("id"); if (error || !data?.length) return alert(error?.message ?? "Marking tidak bisa dihapus (hak akses)."); if (x.file_path) await sb.storage.from("mapping-files").remove([x.file_path]).catch(() => {}); }
+      pop.remove(); toast("Marking dihapus"); gambarMarkingBebas(true); }); };
+  segarkanMarking = () => { if (petaML !== map) return; gambarMarkingAntre().catch(() => {}); gambarMarkingBebas(true).catch((e) => console.warn("marking", e)); };
   map.once("style.load", async () => {
     map.setTerrain({ source: "dem", exaggeration: eks() });
     // Relief dari DEMNAS (dibuat sekali di kantor, ikut tersimpan offline): warna elevasi, kemiringan lereng, kontur
@@ -9097,7 +9203,7 @@ async function petaView(v) {
       if (localStorage.getItem("petaModeMapping") && $("#pmMM")) await mmSet(true, zm).catch((er) => console.warn("mode mapping", er)); else if (zm) { try { zoomLapisan("ly_mapping_" + proyekAktif()); } catch {} } }
     if ($("#pmMM")) $("#pmMM").onclick = () => mmSet(!MM.on, true);
     if (REKAM.trk) mulaiLacak();
-    tombolLacak(); gambarMarkingAntre().catch(() => {});
+    tombolLacak(); segarkanMarking(); goto = pasangGoto(map); goto.lanjut();
     const hit = (st) => L.filter((f) => f.properties.status === st).length;
     $("#pmInfo").textContent = ringkasPeta = `${L.length} lubang (rencana ${hit("RENCANA")}, progres ${hit("PROGRES")}, EOH ${hit("EOH") + hit("STB")})${(() => { const n = L.filter((f) => f.properties.status !== "RENCANA" && f.properties.ukur === false).map((f) => f.properties.bhid); return n.length ? ` · ⚠ ${n.length} lubang dibor posisinya belum terukur (${n.join(", ")})` : ""; })()} · ${LAY.length} lapisan tambahan · ketuk peta untuk koordinat & elevasi${MM.on ? " · 🪨 Mode Mapping: ketuk ◆ stasiun untuk litologi & foto, 📷 untuk foto aktivitas" : ""}${online() ? "" : " · OFFLINE: data terakhir yang tersimpan"}`;
   });
@@ -9123,7 +9229,7 @@ async function petaView(v) {
       const rows = (J ? Object.entries(J) : Object.keys(p2).filter((k) => !["warna", "garis", "lbl", "urut"].includes(k)).map((k) => [k, k])).filter(([k]) => p2[k] != null && p2[k] !== "" && typeof p2[k] !== "object");
       new maplibregl.Popup({ maxWidth: "300px" }).setLngLat(e.lngLat).setHTML(`<div style="font:13px system-ui">${p2.warna ? `<div style="height:6px;background:${esc(p2.warna)};border:1px solid #333;margin:-4px 0 6px"></div>` : ""}<div class="muted" style="font-size:11px">${esc(fp.ly.nama)}</div>${rows.map(([k, l]) => `<div><b>${esc(l)}:</b> ${esc(String(p2[k]))}</div>`).join("")}</div>`).addTo(map); } });
   let infoDi = null; // v.242: penunjuk posisi otomatis tidak menimpa baris info; info diperbarui hanya bila berpindah ≥10 m
-  geo.on("geolocate", (p) => { if (otomatis || REKAM.watch !== null) return; const c = [p.coords.longitude, p.coords.latitude]; if (infoDi && jarak(infoDi, c) < 10) return; infoDi = c; info({ lng: p.coords.longitude, lat: p.coords.latitude }); });
+  geo.on("geolocate", (p) => { posisiAkhir = p; if (otomatis || REKAM.watch !== null) return; const c = [p.coords.longitude, p.coords.latitude]; if (infoDi && jarak(infoDi, c) < 10) return; infoDi = c; info({ lng: p.coords.longitude, lat: p.coords.latitude }); });
   $("#pmB").onchange = (e) => { ["sat", "osm", "sen"].forEach((k) => map.getLayer(k) && map.setLayoutProperty(k, "visibility", e.target.value === (k === "sen" ? "sat" : k) ? "visible" : "none")); };
   $("#pm3").onclick = () => { const p = map.getPitch() > 5 ? 0 : 65, cs = L.filter((f) => +f.properties.kd > 0 || PRF.some((r) => r.bhid === f.properties.bhid)).map((f) => f.geometry.coordinates);
     if (p && cs.length) { const bb = new maplibregl.LngLatBounds(); cs.forEach((c) => bb.extend(c)); map.fitBounds(bb, { pitch: p, bearing: -20, padding: { top: 140, bottom: 60, left: 60, right: 60 }, maxZoom: 16.5, duration: 1000 }); }
@@ -9684,7 +9790,7 @@ async function syncMapping(it) {
     if (up.error && !/exists|Duplicate/i.test(up.error.message)) throw new Error(up.error.message);
     const r = await sb.from("mapping_unggahan").upsert({ ...r0, client_uuid: it.client_uuid, file_path: path }, { onConflict: "client_uuid", ignoreDuplicates: true });
     if (r.error) throw new Error(r.error.message);
-    await simpanSk(path, it.blob); await qDel(it.client_uuid);
+    if (r0.jenis !== JENIS_MARK) await simpanSk(path, it.blob); await qDel(it.client_uuid); if (r0.jenis === JENIS_MARK) segarkanMarking?.();
   } catch (e) { it.error = e.message; await qPut(it); }
 }
 
@@ -9701,7 +9807,8 @@ async function mappingView(v) {
     <select id="mpT" style="width:auto;flex:0"><option value="">Semua tanggal</option></select></div><div id="mpL" class="muted">Memuat…</div></div>`;
   let SOW = sowCache(proj) ?? [], D = [];
   const antre = (await qAll()).filter((x) => x.kind === "mapping" && x.row?.project === proj);
-  const ringkas = () => {
+  const tanpaMark = () => D.filter((x) => x.jenis !== JENIS_MARK);
+  const ringkas = (D = tanpaMark()) => { // marking bebas tidak dihitung sebagai file tracking / hari kerja
     const M = SOW.filter((s) => s.jenis === "mapping"), km = D.reduce((a, x) => a + Number(x.panjang_km ?? 0), 0), nt = D.reduce((a, x) => a + (x.n_titik ?? 0), 0), hari = new Set(D.map((x) => x.tanggal)).size, ng = D.filter((x) => x.jenis === "Gambar").length;
     // v.208: SOW mapping dipecah per blok (mis. DSN 14 blok, SQL v103) → ringkasan total + tabel per blok; unggahan dihitung per sow_id
     if (M.length > 1 && M.every((s) => /km/i.test(s.satuan ?? ""))) {
@@ -9775,7 +9882,7 @@ async function mappingView(v) {
     const m = modal(`<h3 style="margin-top:0">${esc(x.nama_file)} <span class="pill ${x.status === "DIPERIKSA" ? "APPROVED" : "DRAFT"}">${esc(x.status)}</span></h3>
       <p style="margin-top:0">${esc(x.tanggal)} · ${esc(x.tim ?? "tanpa tim")} · ${esc(x.jenis)}${x.geojson ? ` · ${fmtNm(x.panjang_km, 2)} km · ${x.n_titik} titik · ${x.n_lintasan} lintasan` : ""}</p>
       <div id="dPv" class="muted">${gbr ? "Memuat gambar…" : ""}</div>
-      ${x.geojson && x.n_titik ? `<details><summary>Daftar titik (${x.n_titik})</summary><div style="max-height:220px;overflow:auto"><table class="tbl" style="width:100%;font-size:12px"><tr><th>Nama</th><th>X / Y UTM 51S</th><th>Z</th><th>Keterangan</th></tr>${x.geojson.features.filter((f) => f.geometry.type === "Point").map((f) => { const c = f.geometry.coordinates, [ux, uy] = UTM.ke(c[0], c[1]);
+      ${x.geojson && (x.n_titik || x.jenis === JENIS_MARK) ? `<details><summary>Daftar titik (${x.n_titik || 1})</summary><div style="max-height:220px;overflow:auto"><table class="tbl" style="width:100%;font-size:12px"><tr><th>Nama</th><th>X / Y UTM 51S</th><th>Z</th><th>Keterangan</th></tr>${x.geojson.features.filter((f) => f.geometry.type === "Point").map((f) => { const c = f.geometry.coordinates, [ux, uy] = UTM.ke(c[0], c[1]);
         return `<tr><td>${esc(f.properties?.nama ?? "")}</td><td>${fmtNm(ux)} / ${fmtNm(uy)}</td><td>${c[2] != null ? fmtNm(c[2]) : ""}</td><td>${esc(f.properties?.ket ?? "")}</td></tr>`; }).join("")}</table></div></details>` : ""}
       <label>Catatan<textarea id="dC" rows="2" ${bolehUbah ? "" : "disabled"}>${esc(x.catatan ?? "")}</textarea></label>
       <div class="row" style="flex-wrap:wrap"><button class="sec" id="dX">Tutup</button><button class="sec" id="dU">⬇️ File asli</button>${x.geojson ? `<button class="sec" id="dPt">🗺️ Peta</button>` : ""}${bolehUbah ? `<button class="sec" id="dS">Simpan catatan</button>` : ""}
@@ -9821,7 +9928,7 @@ async function lapisanMapping() {
   const P = proyekAktif(); if (!P || !isStaff() || !adaSow("mapping")) return null;
   let D = null; if (online()) { const q = sb.from("mapping_unggahan").select("tanggal,tim,geojson").eq("project", P).not("geojson", "is", null), { data, error } = (await (localStorage.getItem("mappingPeta|" + P) ? tungguPeta(q) : q)) ?? { error: true }; if (!error) { D = data ?? []; try { localStorage.setItem("mappingPeta|" + P, JSON.stringify(D)); } catch {} } }
   if (!D) { try { D = JSON.parse(localStorage.getItem("mappingPeta|" + P) || "[]"); } catch { D = []; } }
-  const F = D.flatMap((x) => (x.geojson?.features ?? []).filter((f) => !f.properties?.foto).map((f) => ({ ...f, properties: { ...f.properties, nama: f.geometry.type === "Point" ? f.properties?.nama ?? null : null, tanggal: x.tanggal, tim: x.tim } })));
+  const F = D.flatMap((x) => (x.geojson?.features ?? []).filter((f) => !f.properties?.foto && !f.properties?.marking).map((f) => ({ ...f, properties: { ...f.properties, nama: f.geometry.type === "Point" ? f.properties?.nama ?? null : null, tanggal: x.tanggal, tim: x.tim } })));
   return { id: "mapping_" + P, nama: `Mapping ${P} (${D.length} file)`, warna: "#ff8c00", label: true, statis: true, catatan: "Tracking & titik dari menu 🗺️ Mapping (internal)", geojson: { type: "FeatureCollection", features: F } };
 }
 // ---- Stasiun pengamatan (formulir di lapangan) ----
