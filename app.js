@@ -498,7 +498,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2027-01-01.247";
+const APP_VERSION = "2027-01-01.249";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -1432,7 +1432,7 @@ async function coverage(bh) {
 // ---------- progres pemboran (foto bergeotag) & P2H ----------
 const EV = { MASUK: "Masuk shift", MULAI_BOR: "Mulai bor", RUN: "Angkat run (core)", GANTI_MATA_BOR: "Ganti mata bor", TAMBAH_STANG: "Tambah stang",
   STANDBY: "Standby", PERBAIKAN: "Perbaikan / kerusakan", SELESAI_BOR: "Selesai bor", PINDAH_TITIK: "Pindah titik", KELUAR: "Keluar shift", LAINNYA: "Lainnya",
-  FOTO_DRILL_PAD: "Foto drill pad (akhir lubang)", FOTO_PATOK: "Foto patok lubang (EOH/STB)", FOTO_AKHIR: "Drill pad & patok" };
+  FOTO_DRILL_PAD: "Foto drill pad (akhir lubang)", FOTO_PATOK: "Foto patok lubang (EOH)", FOTO_AKHIR: "Drill pad & patok" };
 const P2H_DEFAULT = ["Oli mesin (level & bocoran)", "Oli hidrolik (level & bocoran)", "Air radiator / pendingin", "Bahan bakar", "Aki & kabel kelistrikan", "Selang hidrolik & sambungan",
   "Wire rope / winch / hoist", "Mast / menara & pengunci", "Stang bor (rod) & core barrel", "Pompa air & selang sirkulasi", "Pelindung bagian berputar (guard)", "Tombol emergency stop",
   "APAR (alat pemadam)", "Kotak P3K", "Rambu & barikade area bor", "Kebersihan & tumpahan oli (housekeeping)", "APD kru lengkap"];
@@ -1568,7 +1568,7 @@ async function progView(v) {
     <button data-ev="MULAI_BOR">Mulai bor<small>foto rig di titik bor</small></button>
     <button data-ev="ACT">Foto aktivitas<small>angkat run · ganti mata bor · tambah stang · standby · lainnya</small></button>
     <button data-ev="SELESAI_BOR">Selesai bor / stop<small>foto akhir</small></button>
-    <button data-ev="FOTO_AKHIR">📸 Drill pad & patok<small>wajib setelah EOH/STB · 2 foto: drill pad lalu patok</small></button>
+    <button data-ev="FOTO_AKHIR">📸 Drill pad & patok<small>wajib setelah EOH · 2 foto: drill pad lalu patok</small></button>
     <button data-ev="KELUAR" class="sec">Keluar shift</button>
     ${isStaff() ? `<button data-mk="1" class="sec">📍 Marking titik<small>koordinat GPS + akurasi · boleh berkali-kali</small></button><button data-ko="1" class="sec">🧭 Koordinat lubang<small>isi / koreksi manual koordinat collar</small></button>` : ""}
    </div>
@@ -1627,7 +1627,7 @@ async function progView(v) {
         return L.map((k) => `<label style="display:flex;gap:8px;align-items:center;padding:8px 0"><input type="radio" name="et" value="${k}" ${k === pil ? "checked" : ""} style="width:auto">${EV[k]}</label>`).join(""); })()}</div>
       <div id="akhirTip" class="card" style="display:none;background:#EEF6F1;margin:6px 0;font-size:13px"></div>
       <div id="runf" class="row"><div><label>FROM (m)</label><input id="rf" inputmode="decimal" value="${fmtD(lastTo)}"></div><div><label>TO (m)</label><input id="rt" inputmode="decimal"></div><div><label>Core (m)</label><input id="rc" inputmode="decimal"></div></div>
-      <div id="akhirf" style="display:none"><label>Status akhir lubang *</label><select id="sa"><option value="">— pilih —</option><option value="EOH">EOH — sampai target / bedrock</option><option value="STB">STB — berhenti sebelum target</option></select>
+      <div id="akhirf" style="display:none"><label>Status akhir lubang *</label><select id="sa"><option value="">— pilih —</option><option value="EOH">EOH — sampai target / bedrock</option><option value="STB">EOH — dihentikan sebelum target</option></select>
         <label>Kedalaman akhir (m)</label><input id="sad" inputmode="decimal" value="${fmtD(lastTo)}"></div>
       <div id="dipf" style="display:none"><div class="row"><div><label>Tujuan bor</label><select id="tjb"><option value="">REGULAR DRILLING</option>${TUJUAN_BOR.slice(1).map((k) => `<option ${k === "REDRILL" && asalRedrill(r.bhid) ? "selected" : ""}>${k}</option>`).join("")}</select></div><div id="rdaBox" style="display:${asalRedrill(r.bhid) ? "" : "none"}"><label>Lubang asal (redrill) *</label><input id="rda" value="${esc(asalRedrill(r.bhid) ?? "")}" autocapitalize="characters"></div></div>
         <div class="row"><div><label>Kemiringan / dip (°)</label><input id="dip" inputmode="decimal" value="${esc(rencanaLokal().find((z) => z.bhid === r.bhid)?.dip ?? -90)}"></div><div><label>Azimuth (°)</label><input id="az" inputmode="decimal" value="${esc(rencanaLokal().find((z) => z.bhid === r.bhid)?.azimuth ?? 0)}"></div></div>
@@ -1691,8 +1691,8 @@ async function progView(v) {
       }
       if (t === "SELESAI_BOR") {
         row.status_akhir = m.querySelector("#sa").value || null; row.depth_to = num(m.querySelector("#sad").value);
-        if (!row.status_akhir) return (m.querySelector("#me").textContent = "Pilih status akhir: EOH atau STB.");
-        if (row.status_akhir === "STB" && !row.reason) { m.querySelector("#rn").focus(); return (m.querySelector("#me").textContent = "STB: tulis alasan berhenti di kolom Alasan."); }
+        if (!row.status_akhir) return (m.querySelector("#me").textContent = "Pilih status akhir: sampai target atau dihentikan sebelum target.");
+        if (row.status_akhir === "STB" && !row.reason) { m.querySelector("#rn").focus(); return (m.querySelector("#me").textContent = "Dihentikan sebelum target: tulis alasan berhenti di kolom Alasan."); }
       }
       if (t === "FOTO_PATOK") {
         const tulis = (m.querySelector("#rn").value || "").trim();
@@ -1721,7 +1721,7 @@ async function progView(v) {
       if (pos) Object.assign(row, { lat: pos.lat, lon: pos.lon, gps_accuracy_m: pos.acc, gps_time: pos.t });
       // Lokasi foto jauh dari titik rencana → tanya: titik bor bergeser atau tidak (sekali per lubang; "tidak" diingat sampai besok)
       if (pos && r.bhid && !["MASUK", "KELUAR"].includes(t) && !(gal && pos.sumber && pos.sumber !== "data foto")) { const g = await cekGeser(r.bhid, pos); if (g === null) { m.querySelector("#ok").disabled = false; return; } if (g) Object.assign(row, g); }
-      const line2 = t === "RUN" ? `RUN ${fmtD(row.depth_from)}–${fmtD(row.depth_to)} m · core ${fmtD(row.core_length)} m` : EV[t] + (row.status_akhir ? ` ${row.status_akhir}` : "") + (t === "MULAI_BOR" ? ` · dip ${row.dip}° az ${row.azimuth}°` : "") + (row.personil ? ` · ${row.personil.length} personil` : "") + (row.reason ? ` · ${row.reason}` : "");
+      const line2 = t === "RUN" ? `RUN ${fmtD(row.depth_from)}–${fmtD(row.depth_to)} m · core ${fmtD(row.core_length)} m` : EV[t] + (row.status_akhir ? ` ${istilahEoh(row.status_akhir)}` : "") + (t === "MULAI_BOR" ? ` · dip ${row.dip}° az ${row.azimuth}°` : "") + (row.personil ? ` · ${row.personil.length} personil` : "") + (row.reason ? ` · ${row.reason}` : "");
       const blob = await stampPhoto(file, [`T-Grap · ${r.rig} · ${r.bhid ?? "-"} · ${me?.full_name ?? ""}`, line2,
         `${fmtT(capturedAt, pos)} ${TZL(pos)} · ${pos ? `${pos.lat.toFixed(6)}, ${pos.lon.toFixed(6)}${pos.acc != null ? ` ±${pos.acc} m` : ""}` : "TANPA GPS"}${gal ? " · FOTO GALERI" : ""}${sus ? " · FOTO SUSULAN" : ""}${row.titik_bergeser ? ` · TITIK BERGESER ±${row.geser_m} m` : ""}`]);
       await qPut({ kind: "event", client_uuid: crypto.randomUUID(), row, blob });
@@ -1731,7 +1731,7 @@ async function progView(v) {
       const next = t === "SELESAI_BOR" && row.status_akhir ? "FOTO_DRILL_PAD" : t === "FOTO_DRILL_PAD" ? "FOTO_PATOK" : null;
       if (t === "FOTO_PATOK") { sessionStorage.removeItem("akhirNext"); sessionStorage.removeItem("susulanBH"); }
       if (next) setTimeout(() => { sessionStorage.setItem("akhirNext", next);
-        const a = modal(`<h3>${next === "FOTO_DRILL_PAD" ? `Lubang ${esc(r.bhid ?? "")} ${esc(row.status_akhir ?? "")} — foto akhir` : "Drill pad tersimpan ✓"}</h3>
+        const a = modal(`<h3>${next === "FOTO_DRILL_PAD" ? `Lubang ${esc(r.bhid ?? "")} ${esc(istilahEoh(row.status_akhir ?? ""))} — foto akhir` : "Drill pad tersimpan ✓"}</h3>
           <p>${next === "FOTO_DRILL_PAD" ? "Wajib 2 foto penutup lubang: <b>1) drill pad</b> lalu <b>2) patok</b> di mulut lubang." : "Sekarang <b>foto patok</b> di mulut lubang. Tulisan Hole ID dan kedalaman akhir harus terbaca."}</p>
           <div class="row"><button id="aGo">📷 Foto ${next === "FOTO_DRILL_PAD" ? "drill pad" : "patok"} sekarang</button><button class="sec" id="aNanti">Nanti</button></div>
           <p class="muted" style="margin-top:6px">Bisa juga belakangan lewat tombol <b>📸 Drill pad & patok</b>.</p>`);
@@ -1835,9 +1835,9 @@ function tolakMarking(bhid, c) {
   const d = jarakM([c.longitude, c.latitude], [+r.lon, +r.lat]), batas = MARKING_JARAK_MAKS[r.project ?? proyekAktif()] ?? MARKING_JARAK_BAWAAN;
   return d > batas ? `Posisi Anda ${d < 1000 ? Math.ceil(d) + " m" : (d / 1000).toFixed(2) + " km"} dari titik rencana ${r.bhid}, batasnya ${batas} m. Periksa Hole ID dan pastikan Anda berdiri di titik bor. Bila titik memang digeser, minta admin merevisi titik rencana dulu.` : null;
 }
-function markingForm() {
+function markingForm({ bhid = null, selesai = null } = {}) { // selesai: dipanggil dari peta → peta tidak dimuat ulang
   const m = modal(`<h3>📍 Marking titik bor</h3>
-    <label>Hole ID *</label><input id="mkb" data-bhid value="${esc(localStorage.getItem("bhid") || "")}" autocapitalize="characters">
+    <label>Hole ID *</label><input id="mkb" data-bhid value="${esc(bhid ?? localStorage.getItem("bhid") ?? "")}" autocapitalize="characters">
     <div id="mkg" style="margin:10px 0;padding:10px;border-radius:10px;background:#f1f3ef;font-size:14px">Menunggu GPS… aktifkan Lokasi HP.</div>
     <label>Catatan (opsional)</label><input id="mkc" placeholder="mis. patok kayu baru, di bahu bukit">
     <p class="muted">Setiap tekan <b>Simpan pembacaan</b> tersimpan sebagai satu baris sendiri lengkap dengan akurasinya — ambil 2–3 kali bila perlu. Tunggu angka ± turun (idealnya ≤ 5 m) sebelum menyimpan. Pembacaan <b>ditolak</b> bila akurasinya di atas ${MARKING_AKURASI_MAKS} m atau posisinya terlalu jauh dari titik rencana.</p>
@@ -1852,7 +1852,7 @@ function markingForm() {
     (g) => (m.querySelector("#mkg").textContent = g.code === 1 ? "Izin lokasi ditolak — aktifkan Lokasi HP dan izinkan untuk aplikasi."
       : "Masih mencari satelit GPS. Tanpa sinyal internet, pembacaan pertama bisa perlu beberapa menit. Pastikan Lokasi HP menyala, tetap di tempat terbuka, dan biarkan layar ini terbuka."), { enableHighAccuracy: true, maximumAge: 0, timeout: 60000 });
   m.querySelector("#mkb").addEventListener("input", tampil);
-  m.querySelector("#mkx").onclick = () => { if (wid != null) navigator.geolocation.clearWatch(wid); m.remove(); render(); };
+  m.querySelector("#mkx").onclick = () => { if (wid != null) navigator.geolocation.clearWatch(wid); m.remove(); selesai ? selesai() : render(); };
   m.querySelector("#mks").onclick = async () => {
     const bhid = bakuBH(m.querySelector("#mkb").value), e = m.querySelector("#mke"); e.textContent = "";
     if (!bhid) return (e.textContent = "Isi Hole ID.");
@@ -2476,7 +2476,7 @@ async function simpanView(v) {
     })());
     // 3) Progres bor (run & kejadian)
     if (mau("run")) jobs.push(Q(sb.from("drill_event").select("*").order("captured_at", { ascending: false })).then(({ data }) => { for (const e of data ?? []) B.push({ bh: e.bhid, foto: e.photo_path ? ["progress-photos", e.photo_path] : null, t: e.captured_at, jenis: "run", judul: `${EV[e.event_type] ?? e.event_type} · ${e.rig ?? ""} ${e.bhid ?? ""}${e.jenis_bor === "REDRILL" ? " (redrill)" : ""}`,
-      ket: [e.depth_to != null ? `${e.depth_from ?? "?"}–${e.depth_to} m${e.core_length != null ? ` · core ${e.core_length} m` : ""}` : null, e.status_akhir, e.lat ? (e.gps_accuracy_m != null ? `GPS ±${fmtD(e.gps_accuracy_m)} m` : /GPS dari data foto/.test(e.note ?? "") ? "GPS dari data foto" : "GPS ✓") : "tanpa GPS", e.reason].filter(Boolean).join(" · "), status: "TERKIRIM", kelas: "APPROVED", aksi: [...(e.photo_path ? [{ l: "Foto", fn: () => bukaFile("progress-photos", e.photo_path) }] : []), ...(staf && (isStaff() || e.created_by === session?.user?.id) ? [{ l: "✏️ Ubah / ganti foto", fn: () => editFotoAktivitas(e.id, ulang) }] : []), ...(ver ? [{ l: "✏️ Edit (Hole ID, kedalaman, panjang core, waktu, jenis)", fn: () => editBaris("drill_event", e.id, ulang) }] : []), ...del("drill_event", e.id, `${EV[e.event_type] ?? e.event_type} ${e.rig ?? ""} ${e.bhid ?? ""}`)] }); }));
+      ket: [e.depth_to != null ? `${e.depth_from ?? "?"}–${e.depth_to} m${e.core_length != null ? ` · core ${e.core_length} m` : ""}` : null, istilahEoh(e.status_akhir), e.lat ? (e.gps_accuracy_m != null ? `GPS ±${fmtD(e.gps_accuracy_m)} m` : /GPS dari data foto/.test(e.note ?? "") ? "GPS dari data foto" : "GPS ✓") : "tanpa GPS", e.reason].filter(Boolean).join(" · "), status: "TERKIRIM", kelas: "APPROVED", aksi: [...(e.photo_path ? [{ l: "Foto", fn: () => bukaFile("progress-photos", e.photo_path) }] : []), ...(staf && (isStaff() || e.created_by === session?.user?.id) ? [{ l: "✏️ Ubah / ganti foto", fn: () => editFotoAktivitas(e.id, ulang) }] : []), ...(ver ? [{ l: "✏️ Edit (Hole ID, kedalaman, panjang core, waktu, jenis)", fn: () => editBaris("drill_event", e.id, ulang) }] : []), ...del("drill_event", e.id, `${EV[e.event_type] ?? e.event_type} ${e.rig ?? ""} ${e.bhid ?? ""}`)] }); }));
     // 4) Foto core
     if (mau("core")) jobs.push(Q(sb.from("core_photo").select("id,bhid,box_no,depth_from,depth_to,photo_type,status,sop_ok,reviewer_override,ditolak,alasan_tolak,error,photo_path,preview_path,captured_at"), "captured_at", "bhid", null).then(({ data }) => { for (const c of data ?? []) B.push({ bh: c.bhid, raw: c, foto: (c.preview_path || c.photo_path) ? ["core-photos", c.preview_path || c.photo_path] : null, t: c.captured_at, jenis: "core", judul: `${c.bhid} · kotak ${c.box_no ?? "?"} · ${c.depth_from}–${c.depth_to} m${c.photo_type ? ` · ${c.photo_type}` : ""}`,
       ket: coreDitolak(c) ? `ditolak: ${c.alasan_tolak ?? "-"}` : c.error ?? "", status: coreDitolak(c) ? "DITOLAK" : c.status === "CHECKED" ? ((c.reviewer_override ?? c.sop_ok) ? "SESUAI SOP" : "TIDAK SESUAI") : c.status, kelas: coreDitolak(c) || c.status === "ERROR" ? "REJECTED" : c.status === "APPROVED" || (c.status === "CHECKED" && (c.reviewer_override ?? c.sop_ok)) ? "APPROVED" : "NEEDS_REVIEW", aksi: [{ l: "Foto", fn: () => bukaFile("core-photos", c.preview_path || c.photo_path) }, ...(isStaff() ? [{ l: "✏️ Edit (Hole ID, no. kotak/corebox, kedalaman, jenis, foto)", fn: () => editFotoCore(c.id, ulang) }] : []), ...ana("core", c.id), ...del("core_photo", c.id, `foto core ${c.bhid} kotak ${c.box_no ?? "?"}`)] }); }));
@@ -3047,7 +3047,7 @@ async function ddrView(v) {
       <div class="row" style="flex-wrap:wrap"><button class="sec" id="kpG" type="button" style="flex:1 1 140px">📍 Ambil GPS sekarang</button><button class="sec" id="kpR" type="button" style="flex:1 1 140px">Pakai titik rencana</button><button class="sec" id="kpC" type="button" style="flex:0 0 auto">Kosongkan</button></div></div>
     <div class="row" style="align-items:center;flex-wrap:wrap;margin:2px 0 6px"><button class="sec" id="t2Add" type="button" style="flex:0 0 auto;width:auto">➕ Pindah titik di shift ini (titik ke-2)</button><span class="muted" style="font-size:12px;flex:1;min-width:200px">atau buat <b>DDR terpisah</b> untuk titik baru: isi DDR baru dengan rig/tanggal/shift yang sama dan Hole ID titik baru (BBM, crew, jam diisi bagian titik itu saja).</span></div>
     <div id="t2Box" style="display:none;background:#F4F1FA;border:1px solid #D9D0EA;border-radius:10px;padding:8px 10px;margin:6px 0"><div class="row" style="align-items:center"><b style="flex:1">Titik ke-2 — pindah titik di shift ini</b><button class="sec" id="t2Del" type="button" style="flex:0">✕ Hapus titik ke-2</button></div>
-      <p class="muted" style="font-size:12.5px;margin:2px 0 6px">Isi bila setelah finish/STB titik pertama, rig moving dan langsung running di titik baru dalam shift yang sama. Meter titik ke-2 diisi lewat tombol baris di bawah (Hole ID otomatis). Jam moving catat sebagai <b>Pindah titik</b>.</p>
+      <p class="muted" style="font-size:12.5px;margin:2px 0 6px">Isi bila setelah EOH titik pertama, rig moving dan langsung running di titik baru dalam shift yang sama. Meter titik ke-2 diisi lewat tombol baris di bawah (Hole ID otomatis). Jam moving catat sebagai <b>Pindah titik</b>.</p>
       <div class="row"><div><label>HOLE ID titik ke-2 *</label><input id="bh2" data-bhid autocapitalize="characters"></div></div>
       <div id="kp2Info" class="muted" style="font-size:12.5px;margin:4px 0"></div>
       <div class="row"><div><label>X / Easting (m)</label><input id="kp2X" inputmode="decimal" placeholder="6 digit"></div><div><label>Y / Northing (m)</label><input id="kp2Y" inputmode="decimal" placeholder="7 digit"></div><div style="flex:.6"><label>Z (m)</label><input id="kp2Z" inputmode="decimal"></div></div>
@@ -3700,10 +3700,10 @@ async function dashView(v) {
     const pp = (n) => (total ? `${((100 * n) / total).toLocaleString("id-ID", { maximumFractionDigits: 1 })} % dari target` : "");
     d.innerHTML = `<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:6px"><b style="font-size:15px">Progres titik bor</b><span class="muted" style="font-size:12px">target ${total} titik${pj?.target_lubang ? (pj.code === "TGEP" ? " (SOW)" : " (rencana berlaku)") : ""} · lubang redrill menggantikan lubang lamanya</span></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">${kotak(`${pct.toLocaleString("id-ID", { maximumFractionDigits: 1 })} %`, "Titik selesai dari target", "#1E9E69", `${sel.length} / ${total} titik`)}
-        ${kotak(sel.length, "Selesai (EOH / STB)", "#1E9E69", `${pp(sel.length)} · ${mtr.toLocaleString("id-ID", { maximumFractionDigits: 1 })} m`)}${kotak(`${prog.length} <small style="font-size:14px;opacity:.75">/ ${total}</small>`, "On progress (sedang dibor)", "#E0A100", `${pp(prog.length)}${prog.length ? ` · bila selesai → ${total ? ((100 * (sel.length + prog.length)) / total).toLocaleString("id-ID", { maximumFractionDigits: 1 }) : 0} %` : ""}`)}
+        ${kotak(sel.length, "Selesai (EOH)", "#1E9E69", `${pp(sel.length)} · ${mtr.toLocaleString("id-ID", { maximumFractionDigits: 1 })} m`)}${kotak(`${prog.length} <small style="font-size:14px;opacity:.75">/ ${total}</small>`, "On progress (sedang dibor)", "#E0A100", `${pp(prog.length)}${prog.length ? ` · bila selesai → ${total ? ((100 * (sel.length + prog.length)) / total).toLocaleString("id-ID", { maximumFractionDigits: 1 }) : 0} %` : ""}`)}
         ${kotak(`${Math.max(0, total - sel.length - prog.length)} <small style="font-size:14px;opacity:.75">/ ${total}</small>`, "Belum dibor", "#7A8B83", pp(Math.max(0, total - sel.length - prog.length)))}</div>
       <div style="height:14px;background:#E6EEE9;border-radius:7px;overflow:hidden;margin-top:8px;display:flex" title="hijau = selesai · kuning = on progress · abu = belum dibor"><div style="width:${pct}%;background:#1E9E69"></div><div style="width:${total ? (100 * prog.length) / total : 0}%;background:#E0A100"></div></div>
-      <div style="font-size:11.5px;margin-top:5px;color:#4b5a52">Selesai: ${sel.map((x) => `${esc(x.bhid)} (${x.status}${x.kedalaman ? `, ${fmtD(+x.kedalaman)} m` : ""})`).join(", ") || "–"}${prog.length ? ` · On progress: ${prog.map((x) => `${esc(x.bhid)}${x.kedalaman ? ` (${fmtD(+x.kedalaman)} m)` : ""}`).join(", ")}` : ""}${ren.length ? ` · Belum dibor: ${ren.map((x) => esc(x.bhid)).join(", ")}` : ""}${recRendah.length ? ` · <b style="color:#C8281F">EOH/STB tetapi recovery &lt; ${REC_SELESAI}% (belum dihitung selesai): ${recRendah.map((x) => `${esc(x.bhid)} ${fmtD(+RC[x.bhid])}%`).join(", ")}</b>` : ""}</div>`;
+      <div style="font-size:11.5px;margin-top:5px;color:#4b5a52">Selesai: ${sel.map((x) => `${esc(x.bhid)} (${istilahEoh(x.status)}${x.kedalaman ? `, ${fmtD(+x.kedalaman)} m` : ""})`).join(", ") || "–"}${prog.length ? ` · On progress: ${prog.map((x) => `${esc(x.bhid)}${x.kedalaman ? ` (${fmtD(+x.kedalaman)} m)` : ""}`).join(", ")}` : ""}${ren.length ? ` · Belum dibor: ${ren.map((x) => esc(x.bhid)).join(", ")}` : ""}${recRendah.length ? ` · <b style="color:#C8281F">EOH tetapi recovery &lt; ${REC_SELESAI}% (belum dihitung selesai): ${recRendah.map((x) => `${esc(x.bhid)} ${fmtD(+RC[x.bhid])}%`).join(", ")}</b>` : ""}</div>`;
     $("#kpi")?.prepend(d); })().catch(() => {});
   const klien = isClient() && !clientGeo();
   const { data: kp } = isClient() ? { data: [] } : await sb.from("v_kepatuhan_harian").select("nama,rig,status,kurang,antrean").eq("tanggal", st.to);
@@ -3858,7 +3858,7 @@ const NASKAH = [
   ["geoReg", "2.1 Geologi regional", "Daerah penyelidikan terletak di Lengan Timur Sulawesi dan termasuk dalam Peta Geologi Lembar Batui, Sulawesi skala 1:250.000 (Surono dkk., 1993). Secara tektonik daerah ini merupakan bagian dari Lajur Ofiolit Sulawesi Timur, yaitu kepingan kerak samudera dan mantel atas yang tersesarnaikkan ke atas tepi benua pada Kapur–Tersier.\nSatuan batuan yang menjadi batuan induk nikel laterit adalah Kompleks Ultramafik (Ku), tersusun oleh harzburgit, lherzolit, dunit dan serpentinit yang terkekarkan dan terserpentinkan pada tingkat beragam. Di atasnya secara tidak selaras dijumpai batuan sedimen Tersier dan endapan aluvium Kuarter. Struktur utama berupa sesar naik dan sesar geser serta kekar-kekar yang mempercepat pelapukan. [sesuaikan nama dan batas satuan batuan dengan Gambar 2.1]"],
   ["profil", "2.2 Profil laterit dan kode zona", "Endapan nikel laterit terbentuk dari pelapukan kimia batuan ultramafik di iklim tropis basah. Mineral olivin dan piroksen terurai; Mg dan Si terlarut dan terbawa air, sedangkan Fe tertinggal sebagai oksida besi di bagian atas, dan Ni sebagian besar diendapkan kembali di zona saprolit. Profil dari atas ke bawah: tanah penutup (TP), limonit (L) kaya oksida besi dengan Ni rendah–sedang, saprolit (S) yang masih memperlihatkan tekstur batuan asal dengan Ni relatif tinggi, boulder (BD) batuan segar di dalam saprolit, dan batuan dasar (BR). Material terangkut atau batuan sedimen yang ditembus pemboran (aluvium, koluvium, laterit terangkut, lempung, pasir, lignit, batugamping dan sejenisnya) dicatat sebagai zona sedimen (SED). Ketebalan profil dikendalikan oleh batuan induk, tingkat serpentinisasi, morfologi, struktur dan muka air tanah."],
   ["kondisi", "2.3 Kondisi umum lokasi", "Tutupan lahan di sekitar titik bor berupa kebun dan semak belukar dengan sebagian hutan sekunder. Status kawasan hutan di titik bor mengacu pada data SIGAP Kementerian Kehutanan ([[G:hutan]]). Cuaca harian dan catatan air pemboran ditambahkan otomatis dari DDR."],
-  ["mBor", "3.1 Metode pemboran", "Pemboran inti (core drilling) dengan sistem conventional coring single tube. Setiap run diukur panjang bor dan panjang core yang terambil untuk menghitung recovery, dicatat di DDR yang ditandatangani driller, geologist T-Grap dan Site Representative pemberi kerja. Core disusun berurutan di core box berkapasitas 5 m dengan penanda kedalaman. Pemboran dihentikan setelah menembus batuan dasar (EOH) atau karena kondisi lubang/teknis (STB)."],
+  ["mBor", "3.1 Metode pemboran", "Pemboran inti (core drilling) dengan sistem conventional coring single tube. Setiap run diukur panjang bor dan panjang core yang terambil untuk menghitung recovery, dicatat di DDR yang ditandatangani driller, geologist T-Grap dan Site Representative pemberi kerja. Core disusun berurutan di core box berkapasitas 5 m dengan penanda kedalaman. Pemboran dihentikan setelah menembus batuan dasar atau karena kondisi lubang/teknis; kedalaman akhirnya dicatat sebagai EOH."],
   ["mLog", "3.2 Metode logging", "Logging dilakukan geologist di lokasi pemboran menggunakan Form Logging per interval (umumnya 1 m dan dipotong pada batas zona). Parameter yang dicatat: kedalaman, panjang core dan loss, zona laterit, litologi beserta persentasenya, warna, kekerasan, tingkat pelapukan, serpentinisasi, silika/garnierit, mineral dominan dan catatan. Data logging diperiksa verifier sebelum masuk database."],
   ["mSample", "3.3 Pengambilan dan pengiriman conto", "Conto diambil per interval logging, dikantongi dan diberi nomor (Hole ID + nomor urut), dikemas dalam karung per titik, lalu dikirim ke pemberi kerja dengan form pengiriman sample yang ditandatangani pengirim dan penerima."],
   ["qaqc", "3.4 Pengendalian mutu data (QA/QC) dan database", "Seluruh data lapangan (DDR, foto progres bergeotag, foto core, Form Logging, marking koordinat dan pengiriman sample) dicatat di aplikasi X-Terra dan tersimpan di database terpusat. Pelaksanaan mengikuti standar operasional dan quality control pada SOW:"],
@@ -4256,7 +4256,7 @@ async function laporanView(v) {
     const keg = [["MASUK", "Mobilisasi kru"], ["P2H", "P2H"], ["PINDAH_TITIK", "Pindah titik"], ["FOTO_PATOK", "Patok titik"], ["MULAI_BOR", "Mulai bor"], ["TAMBAH_STANG", "Tambah stang"], ["RUN", "Core run"], ["PERBAIKAN", "Perbaikan"], ["SELESAI_BOR", "Selesai bor"], ["FOTO_DRILL_PAD", "Drill pad"]];
     box.classList.remove("muted");
     const _x = 0; box.innerHTML = `<p class="muted" style="margin:0 0 4px;font-size:12.5px">Periode ${esc(s.from)} s/d ${esc(s.to)} · ${esc(PJ.nama ?? cd)}. Laporan selalu bisa dibuat; butir bertanda <b style="color:#B45309">!</b> tampil sebagai catatan kuning atau bagian kosong di laporan.</p>`
-      + baris(sel.length >= tl, "Titik bor selesai", `${sel.length} dari ${tl} titik (EOH/STB)${sel.length < tl ? " · pekerjaan dinyatakan selesai bila seluruh titik dan datanya lengkap" : ""}`)
+      + baris(sel.length >= tl, "Titik bor selesai", `${sel.length} dari ${tl} titik (EOH)${sel.length < tl ? " · pekerjaan dinyatakan selesai bila seluruh titik dan datanya lengkap" : ""}`)
       + (staf ? baris(!lengkapi.length, "Naskah laporan (teks tetap)", lengkapi.length ? `Masih perlu diisi — ketuk bagian untuk langsung ke kolomnya:${lengkapi.map((x) => `<div style="margin-top:5px"><button class="sec" data-nk-ke="${x.k}" style="width:auto;padding:3px 9px;font-size:12px;min-height:0">✍️ ${esc(x.l)}</button> <span style="font-size:12px">${esc(x.tanda.map((t) => t.replace(/^\[(lengkapi|sesuaikan)\s*:?\s*/i, "").replace(/\]$/, "") || "isi bagian ini").join("; "))}</span></div>`).join("")}` : "Semua bagian naskah sudah terisi", tb("nas", "✍️ Isi naskah")) : "")
       + baris(!gbrK.length, "Peta dan gambar", gbrK.length ? `Belum diunggah: ${esc(gbrK.join(", "))}${gbrO.length ? ` · otomatis: ${esc(gbrO.join(", "))}` : ""}` : `${GBR.length} peta/gambar tersedia${gbrO.length ? ` (dibuat otomatis format A3: ${esc(gbrO.join(", "))})` : ""}`, tb("nas", "Unggah"))
       + baris((L.lampiran_iup ?? []).length > 0, "Lampiran SK IUP", (L.lampiran_iup ?? []).length ? `${L.lampiran_iup.length} halaman` : "Belum diunggah (Lampiran A)", tb("nas", "Unggah"))
@@ -4308,7 +4308,7 @@ const KEG_DOK = [
   { k: "perbaikan", ganti: ["TAMBAH_STANG", "MULAI_BOR", "RUN", "LAINNYA"], judul: "Perbaikan alat di lokasi", jenis: ["PERBAIKAN"], max: 4,
     teks: (n, D) => `Kerusakan alat yang terjadi selama operasi ditangani langsung di lokasi oleh mekanik/operator dengan mesin dimatikan, dan waktu perbaikan dicatat sebagai jam standby perbaikan pada DDR. Tercatat ${n.PERBAIKAN ?? 0} kejadian perbaikan ${D}.` },
   { k: "selesai", ganti: ["FOTO_PATOK", "KELUAR"], judul: "Penyelesaian lubang dan pengamanan drill pad", jenis: ["SELESAI_BOR", "FOTO_DRILL_PAD"], max: 4,
-    teks: (n, D) => `Setelah lubang mencapai batuan dasar (EOH) atau dihentikan (STB), kedalaman akhir dicatat, casing dicabut, lubang ditutup dan diberi patok akhir bertuliskan Hole ID serta kedalaman. Area drill pad dibersihkan dari sampah, ceceran oli dan sisa material sebelum rig dipindahkan. Tercatat ${n.SELESAI_BOR ?? 0} foto selesai bor dan ${n.FOTO_DRILL_PAD ?? 0} foto drill pad setelah pengamanan ${D}.` },
+    teks: (n, D) => `Setelah lubang mencapai batuan dasar atau dihentikan, kedalaman akhir (EOH) dicatat, casing dicabut, lubang ditutup dan diberi patok akhir bertuliskan Hole ID serta kedalaman. Area drill pad dibersihkan dari sampah, ceceran oli dan sisa material sebelum rig dipindahkan. Tercatat ${n.SELESAI_BOR ?? 0} foto selesai bor dan ${n.FOTO_DRILL_PAD ?? 0} foto drill pad setelah pengamanan ${D}.` },
   { k: "lain", ganti: ["MASUK", "KELUAR", "P2H"], judul: "Kegiatan pendukung lainnya", jenis: ["LAINNYA"], max: 4,
     teks: (n, D) => `Kegiatan pendukung lain di lokasi didokumentasikan sebagai kegiatan lainnya; tercatat ${n.LAINNYA ?? 0} foto ${D}.` },
 ];
@@ -4473,7 +4473,7 @@ const SINGKATAN = [["APD", "Alat pelindung diri"], ["BA", "Berita acara"], ["BAS
   ["DEMNAS", "Digital Elevation Model Nasional (Badan Informasi Geospasial)"], ["DGN95", "Datum Geodesi Nasional 1995"], ["EOH", "End of Hole, akhir lubang bor setelah menembus batuan dasar"], ["GPS", "Global Positioning System"], ["HQ", "Ukuran core bor, diameter core ±6,1 cm"],
   ["IUP", "Izin Usaha Pertambangan"], ["K3", "Keselamatan dan kesehatan kerja"], ["L", "Limonit, zona laterit kaya oksida besi"], ["Loss", "Panjang core yang tidak terambil dalam satu run"], ["MD", "Jenis unit bor yang digunakan"], ["P2H", "Pemeriksaan harian sebelum operasi rig"],
   ["QA/QC", "Quality assurance / quality control, pengendalian mutu data"], ["Recovery", "Perbandingan panjang core terambil terhadap panjang pemboran (%)"], ["Redrill", "Lubang bor ulang di lokasi yang sama (akhiran R)"], ["Run", "Satu kali penurunan dan pengangkatan core barrel"],
-  ["S", "Saprolit, batuan lapuk yang masih memperlihatkan tekstur batuan asal"], ["SED", "Sedimen, material terangkut (aluvium, koluvium, laterit terangkut) atau batuan sedimen yang ditembus pemboran"], ["SIGAP", "Sistem informasi geospasial kawasan hutan Kementerian Kehutanan"], ["SOW", "Scope of Work, lingkup pekerjaan"], ["STB", "Stop bor sebelum EOH karena kondisi lubang atau teknis"],
+  ["S", "Saprolit, batuan lapuk yang masih memperlihatkan tekstur batuan asal"], ["SED", "Sedimen, material terangkut (aluvium, koluvium, laterit terangkut) atau batuan sedimen yang ditembus pemboran"], ["SIGAP", "Sistem informasi geospasial kawasan hutan Kementerian Kehutanan"], ["SOW", "Scope of Work, lingkup pekerjaan"],
   ["SW", "Swelling, core mengembang sehingga lebih panjang dari interval bor; recovery dihitung 100 %"], ["TP", "Top soil, tanah penutup"], ["UTM", "Universal Transverse Mercator"], ["WIB", "Waktu Indonesia Barat"], ["WITA", "Waktu Indonesia Tengah"], ["WIT", "Waktu Indonesia Timur"], ["WIUP", "Wilayah Izin Usaha Pertambangan"], ["X-Terra", "Aplikasi pencatatan data lapangan pemboran T-Grap"]];
 const tanpaLengkapi = (t) => String(t ?? "").replace(/\s*\[(lengkapi|sesuaikan)[^\]]*\]/gi, "").trim();
 const kalimat = (t, n = 2) => (tanpaLengkapi(t).match(/[^.!?]+[.!?]+/g) ?? [tanpaLengkapi(t)]).slice(0, n).join(" ").trim();
@@ -4537,7 +4537,7 @@ async function depanLaporanAkhir({ PJ, N, st, LB, HR, W, extra }) {
     ["Waktu Pelaksanaan, Metoda dan Pelaksana", `Laporan mencakup kegiatan ${tglP(st.from)} sampai ${tglP(st.to)}. Pemboran inti dilaksanakan oleh ${KOP.pt} menggunakan ${tanpaLengkapi(N.unit_bor)} dengan sistem ${tanpaLengkapi(N.sistem_core).toLowerCase()} dan ukuran core ${tanpaLengkapi(N.diameter)}. Logging, foto core box, pengambilan conto dan pelaporan harian dicatat di aplikasi X-Terra.`],
     ["Geologi", kalimat(N.geoReg, 2)],
     ["Kegiatan dan Hasil Pemboran", `Sampai ${tglP(st.to)} telah diselesaikan ${sel.length} dari ${tl} titik rencana (${f1((100 * sel.length) / (tl || 1), 1)} %) dengan total ${f1(extra.mBor)} m${tm ? ` dari target ${f1(tm, 0)} m` : ""}. Rekapitulasi disajikan pada tabel berikut.`, `<p class="ctb">Rekapitulasi kegiatan pemboran</p><table><tr><th>Indikator</th><th>Rencana / target</th><th>Realisasi</th></tr>
-      <tr><td>Titik bor selesai (EOH/STB)</td><td>${tl} titik</td><td>${sel.length} titik</td></tr><tr><td>Total meter bor</td><td>${tm ? f1(tm, 0) + " m" : "–"}</td><td>${f1(extra.mBor)} m</td></tr>
+      <tr><td>Titik bor selesai (EOH)</td><td>${tl} titik</td><td>${sel.length} titik</td></tr><tr><td>Total meter bor</td><td>${tm ? f1(tm, 0) + " m" : "–"}</td><td>${f1(extra.mBor)} m</td></tr>
       <tr><td>Recovery core rata-rata</td><td>≥ 90 %</td><td>${rAvg != null ? f1(rAvg) + " %" : "–"}</td></tr><tr><td>Conto terlogging</td><td>seluruh interval</td><td>${conto} conto</td></tr><tr><td>Form Logging lengkap</td><td>seluruh titik selesai</td><td>${nLog} titik</td></tr></table>`],
     ["Profil Laterit", tlA.length ? `Profil laterit pada titik yang selesai tersusun atas limonit dengan tebal rata-rata ${f1(avg(tlA))} m dan saprolit ${f1(avg(tsA))} m di atas batuan dasar. Penilaian kadar menunggu hasil analisa laboratorium.` : "Profil laterit akan diuraikan setelah data logging tersedia."],
     ["Mutu Data dan Keselamatan Kerja", `Recovery core ${rec.filter((x) => x >= 90).length} dari ${rec.length} titik berada di atas target 90 %. Data DDR dan Form Logging diuji silang otomatis, dan setiap koreksi tercatat beserta alasannya. ${kalimat(N.k3, 1)}`],
@@ -5342,7 +5342,7 @@ async function petaA3HTML3D(L, O) {
     <div><h4>TAMPILAN 3D</h4><div class="kv" style="grid-template-columns:30mm 3mm 1fr;font-size:2.4mm"><span>Skala</span><span>:</span><span>Tanpa skala (perspektif)</span><span>Pembesaran relief</span><span>:</span><span>× ${G.VE}</span><span>Pembesaran lubang</span><span>:</span><span>× ${G.HE} (panjang lubang tidak sebanding dengan relief)</span><span>Arah pandang</span><span>:</span><span>dari ${mataAngin(G.arahLihat)} (${Math.round(G.arahLihat)}°)</span><span>Topografi</span><span>:</span><span>${esc(G.topo)}, tembus pandang ${Math.round((1 - G.tembus) * 100)} %</span><span>Datum</span><span>:</span><span>WGS 84 · elevasi DEMNAS</span></div></div>
     <div><h4>KETERANGAN</h4>
       ${G.zon.length ? G.zon.map(([n, w]) => leg(kotak(w), esc(n))).join("") : leg(kotak("#bbb"), "Lubang belum ber-logging (warna = status)")}
-      ${leg(dot(WARNA_STATUS.RENCANA), "Collar titik rencana")}${leg(dot(WARNA_STATUS.PROGRES), "Collar titik progres")}${leg(dot(WARNA_STATUS.EOH), "Collar titik selesai (EOH / STB)")}
+      ${leg(dot(WARNA_STATUS.RENCANA), "Collar titik rencana")}${leg(dot(WARNA_STATUS.PROGRES), "Collar titik progres")}${leg(dot(WARNA_STATUS.EOH), "Collar titik selesai (EOH)")}
       ${leg(`<svg viewBox="0 0 9 2" style="width:9mm;height:2mm"><line x1="0" y1="1" x2="9" y2="1" stroke="#333" stroke-width=".5" stroke-dasharray="1.2 .8"/></svg>`, "Sisa kedalaman rencana")}
       ${leg(`<span style="display:inline-block;width:6mm;height:3mm;background:linear-gradient(135deg,#e7efe9,#9fb3a8);opacity:.8;border:.2mm solid #999"></span>`, "Permukaan topografi (tembus pandang)")}</div>
     <div style="font-size:2.2mm"><b>Sumber:</b><ol>${sumber.map((x) => `<li>${esc(x)}</li>`).join("")}</ol></div>
@@ -5499,7 +5499,7 @@ async function petaA3HTML(L, O) {
   const kotak = (bg, br = "#777") => `<span style="display:inline-block;width:6mm;height:2.8mm;background:${bg};border:.15mm solid ${br}"></span>`;
   const tgl = (() => { const t = String(O.tanggal || "").trim(); return t && t !== "-" ? t : new Date().toLocaleDateString("id-ID", { day: "2-digit", month: "2-digit", year: "numeric" }).replace(/\//g, "-"); })();
   const legBor = [!V || V.st?.RENCANA !== false ? leg(dot(WARNA_STATUS.RENCANA, 1.25), "Titik rencana pemboran") : "", !V || V.st?.PROGRES !== false ? leg(dot(WARNA_STATUS.PROGRES), "Titik bor progres (sedang dibor)") : "",
-    !V || V.st?.EOH !== false || V.st?.STB !== false ? leg(dot(WARNA_STATUS.EOH), "Titik bor selesai (EOH / STB)") : "",
+    !V || V.st?.EOH !== false || V.st?.STB !== false ? leg(dot(WARNA_STATUS.EOH), "Titik bor selesai (EOH)") : "",
     pts.some((p) => p.di_dalam_iup === false) ? leg(`<svg viewBox="0 0 4 4" style="width:3mm;height:3mm"><circle cx="2" cy="2" r="1.6" fill="#fff" stroke="#e00" stroke-width=".6"/></svg>`, "Titik di luar batas IUP") : ""].join("");
   const legBatas = [...poly.map((p, i) => leg(kotak("transparent", "#e01b1b;border-width:.45mm"), `Batas ${esc(p.nama ?? "IUP")}${i === 0 && luas && poly.length === 1 ? ` (±${Math.round(luas).toLocaleString("id-ID")} ha)` : ""}`)),
     poly.length && (!V || V.iupno) ? leg(`<svg viewBox="0 0 4 4" style="width:2.2mm;height:2.2mm"><circle cx="2" cy="2" r="1.4" fill="#e01b1b"/></svg>`, "Titik koordinat batas IUP (nomor)") : "",
@@ -5668,7 +5668,7 @@ async function petaSVG(L, o = {}) {
   const u0 = UTM.ke(x0, y0), u1 = UTM.ke(x1, y1), gs = [100, 250, 500, 1000, 2000].find((s) => (u1[0] - u0[0]) / s <= 6) ?? 5000;
   for (let e = Math.ceil(u0[0] / gs) * gs; e < u1[0]; e += gs) { const ll = UTM.dari(e, (u0[1] + u1[1]) / 2), x = X(ll[0]); g += `<line x1="${x}" y1="0" x2="${x}" y2="6" stroke="#111"/><text x="${x}" y="16" font-size="8" text-anchor="middle">${e}</text>`; }
   for (let n = Math.ceil(u0[1] / gs) * gs; n < u1[1]; n += gs) { const ll = UTM.dari((u0[0] + u1[0]) / 2, n), y = Y(ll[1]); g += `<line x1="0" y1="${y}" x2="6" y2="${y}" stroke="#111"/><text x="8" y="${y + 3}" font-size="8">${n}</text>`; }
-  const leg = [["RENCANA", "Rencana"], ["PROGRES", "Progres"], ["EOH", "EOH / STB (selesai)"]].map(([k, t], i) => `<circle cx="${W - 150}" cy="${H - 64 + i * 15}" r="5" fill="${WARNA_STATUS[k]}" stroke="#111"/><text x="${W - 140}" y="${H - 61 + i * 15}" font-size="10">${t}</text>`).join("");
+  const leg = [["RENCANA", "Rencana"], ["PROGRES", "Progres"], ["EOH", "EOH (selesai)"]].map(([k, t], i) => `<circle cx="${W - 150}" cy="${H - 64 + i * 15}" r="5" fill="${WARNA_STATUS[k]}" stroke="#111"/><text x="${W - 140}" y="${H - 61 + i * 15}" font-size="10">${t}</text>`).join("");
   g += `<rect x="${W - 160}" y="${H - 78}" width="152" height="70" fill="#fff" opacity=".9" stroke="#999"/>${leg}<line x1="${W - 156}" y1="${H - 16}" x2="${W - 142}" y2="${H - 16}" stroke="#d00" stroke-width="2" stroke-dasharray="5 3"/><text x="${W - 140}" y="${H - 13}" font-size="10">Batas IUP</text>`;
   return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="border:1px solid #333;background:#f4f1ea;max-width:100%;height:auto;font-family:Arial,sans-serif"><defs><clipPath id="cp"><rect width="${W}" height="${H}"/></clipPath></defs><g clip-path="url(#cp)">${g}</g></svg>
     <div style="font-size:10px;color:#555">Grid UTM zona 51S (WGS84) · latar elevasi DEMNAS, kontur ${_konturCache?.kp?.iv ?? 25} m (tebal tiap ${_konturCache?.kp?.indeks ?? 100} m)${catCitra} · posisi titik: collar/GPS Mulai bor/rencana</div>`;
@@ -5922,7 +5922,7 @@ function panelStatus(LB, mCum, tgtM) {
   for (const [k, w] of [["EOH", WARNA_STATUS.EOH], ["PROGRES", WARNA_STATUS.PROGRES], ["RENCANA", "#dfe6e2"]]) { const a1 = a0 + (2 * Math.PI * n[k]) / tot; if (n[k]) arc += n[k] === tot ? `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${w}" stroke-width="16"/>` : `<path d="M${cx + R * Math.cos(a0)},${cy + R * Math.sin(a0)} A${R},${R} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${cx + R * Math.cos(a1)},${cy + R * Math.sin(a1)}" fill="none" stroke="${w}" stroke-width="16"/>`; a0 = a1; }
   const p = tgtM ? Math.min(100, Math.round((100 * mCum) / tgtM)) : null;
   return `<svg viewBox="0 0 250 100">${arc}<text x="${cx}" y="${cy + 2}" font-size="15" font-weight="800" text-anchor="middle">${n.EOH}/${tot}</text><text x="${cx}" y="${cy + 15}" font-size="8" text-anchor="middle" fill="#6b7a72">selesai</text>
-    ${[["EOH / STB", n.EOH, WARNA_STATUS.EOH], ["Progres", n.PROGRES, WARNA_STATUS.PROGRES], ["Rencana", n.RENCANA, "#dfe6e2"]].map(([t, v, w], i) => `<rect x="104" y="${14 + i * 17}" width="10" height="10" rx="2" fill="${w}" stroke="#999" stroke-width=".5"/><text x="119" y="${23 + i * 17}" font-size="11">${t} <tspan font-weight="700">${v}</tspan></text>`).join("")}
+    ${[["EOH", n.EOH, WARNA_STATUS.EOH], ["Progres", n.PROGRES, WARNA_STATUS.PROGRES], ["Rencana", n.RENCANA, "#dfe6e2"]].map(([t, v, w], i) => `<rect x="104" y="${14 + i * 17}" width="10" height="10" rx="2" fill="${w}" stroke="#999" stroke-width=".5"/><text x="119" y="${23 + i * 17}" font-size="11">${t} <tspan font-weight="700">${v}</tspan></text>`).join("")}
     ${p != null ? `<text x="104" y="80" font-size="10" fill="#6b7a72">meter ke target</text><rect x="104" y="85" width="136" height="8" rx="4" fill="#e3e8e1"/><rect x="104" y="85" width="${1.36 * p}" height="8" rx="4" fill="#1E9E69"/><text x="240" y="80" font-size="10" text-anchor="end" font-weight="700">${p}%</text>` : ""}</svg>`;
 }
 function panelHist(vals, warna, satuan) {
@@ -6022,7 +6022,7 @@ function kesimpulanProspek({ A, T, prof, LB }) {
   if (pSed > 10) rekom.push("Lakukan review logging bersama untuk interval saprolit berkomposisi lempung/pasir (tekstur batuan asal, boxwork, fragmen ultramafik) sebagai bagian dari QA/QC rutin, sehingga batas zona makin tajam untuk pemodelan.");
   if (!M.assay) rekom.push("Tahap berikutnya: analisa conto di laboratorium (Ni, Fe, Co, MgO, SiO₂); hasil assay akan melengkapi penilaian kadar dan potensi.");
   // v.190: setelah seluruh titik target selesai, tidak ada lagi rekomendasi "lanjutkan pemboran"
-  if (T.selesaiSemua) rekom.unshift(`Pemboran ${T.selesai.length} dari ${T.tl} titik target telah selesai (EOH/STB); pekerjaan berlanjut ke penyerahan conto dan data, analisa laboratorium dan pemodelan.`);
+  if (T.selesaiSemua) rekom.unshift(`Pemboran ${T.selesai.length} dari ${T.tl} titik target telah selesai (EOH); pekerjaan berlanjut ke penyerahan conto dan data, analisa laboratorium dan pemodelan.`);
   else if (vonis.startsWith("PROSPEK") || vonis.startsWith("INDIKASI LATERIT")) rekom.push("Lanjutkan pemboran ke titik rencana berikutnya sesuai program.");
   if (!rekom.length) rekom.push("Lanjutkan program sesuai rencana.");
   return { vonis, warna, alasan, ringkas: alasan.split(".")[0] + ".", baris, rekom };
@@ -6224,7 +6224,7 @@ async function presentasiHTML(D) {
       const nm = (ss) => LB_.filter((x) => ss.includes(x.status)).map((x) => String(x.bhid).replace(/^DH-NPG\s*/, "")).join(", ") || "–"; const P = (a) => (tt ? (100 * a) / tt : 0), F = (a) => P(a).toLocaleString("id-ID", { maximumFractionDigits: 1 }) + " %";
       const t = (v, l, s, c) => `<div class="pt" style="border-color:${c}55;background:${c}1f"><div class="pl">${l}</div><div class="pv" style="color:${c}">${v}</div><div class="ps">${s}</div></div>`;
       return `<div class="cvp"><div class="ph"><b>Progres titik bor</b> · target ${tt} titik · lubang redrill menggantikan lubang lamanya</div>
-        <div class="pg">${t(`${sl} <small style="font-size:15px;opacity:.8">/ ${tt}</small> · ${F(sl)}`, "Selesai (EOH / STB) dari target", `titik ${nm(["EOH", "STB", "SELESAI"])}`, "#7CE0B0")}${t(`${pg} <small style="font-size:15px;opacity:.8">/ ${tt}</small> · ${F(pg)}`, "On progress (sedang dibor)", pg ? `titik ${nm(["PROGRES"])} · bila selesai → ${F(sl + pg)}` : "tidak ada", "#FFD36B")}${t(`${bl} <small style="font-size:15px;opacity:.8">/ ${tt}</small> · ${F(bl)}`, "Belum dibor", "titik rencana belum dimulai", "#B8C4BE")}</div>
+        <div class="pg">${t(`${sl} <small style="font-size:15px;opacity:.8">/ ${tt}</small> · ${F(sl)}`, "Selesai (EOH) dari target", `titik ${nm(["EOH", "STB", "SELESAI"])}`, "#7CE0B0")}${t(`${pg} <small style="font-size:15px;opacity:.8">/ ${tt}</small> · ${F(pg)}`, "On progress (sedang dibor)", pg ? `titik ${nm(["PROGRES"])} · bila selesai → ${F(sl + pg)}` : "tidak ada", "#FFD36B")}${t(`${bl} <small style="font-size:15px;opacity:.8">/ ${tt}</small> · ${F(bl)}`, "Belum dibor", "titik rencana belum dimulai", "#B8C4BE")}</div>
         <div class="pb"><span style="width:${P(sl)}%;background:#1E9E69"></span><span style="width:${P(pg)}%;background:#E0A100"></span></div></div>`; })()}${tiga}</div></section>`);
   // ===== 2. (v.117) slide Progres & produktivitas digabung dengan Performa rig: produksi & waktu — lihat di bawah =====
   // ===== Performa rig (gabungan grafik dashboard) =====
@@ -6247,7 +6247,7 @@ async function presentasiHTML(D) {
   S.push(slide("Progres, produktivitas & performa rig", `<div class="padat"><div class="grid8">
     ${card(f(T.sH.mean) + " m", "Rata-rata m / hari aktif", `median ${f(T.sH.med)} · maks ${f(T.sH.max)} m`)}${card(`${T.aktif.length}/${T.kal}`, "Hari aktif / kalender", `${pct(T.aktif.length, T.kal)}% utilisasi`)}
     ${card(T.sEOH.n ? f(T.sEOH.mean) + " m" : "–", "Kedalaman akhir rata-rata", T.sEOH.n ? `${f(T.sEOH.min)}–${f(T.sEOH.max)} m ${kecil(T.sEOH)}` : "belum ada")}${card(T.sRec.n ? f(T.sRec.mean, 0) + "%" : "–", "Recovery core", T.sRec.n ? `${T.recOk}/${T.sRec.n} lubang ≥ 90%` : "", T.sRec.n && T.sRec.min < 90 ? "#D62828" : "#1E9E69")}
-    ${T.selesaiSemua ? `${card(`${T.selesai.length}/${T.tl}`, "Titik target selesai", `EOH/STB · ${f(mCum, 1)} m dibor`, "#1E9E69")}${card(T.eta, "Status pemboran", `${T.recOk}/${T.sRec.n} lubang recovery ≥ 90%`, "#1E9E69")}`
+    ${T.selesaiSemua ? `${card(`${T.selesai.length}/${T.tl}`, "Titik target selesai", `EOH · ${f(mCum, 1)} m dibor`, "#1E9E69")}${card(T.eta, "Status pemboran", `${T.recOk}/${T.sRec.n} lubang recovery ≥ 90%`, "#1E9E69")}`
       : `${card(f(T.sisa, 0) + " m", "Sisa ke target", `target ${f(T.tgtM, 0)} m`, "#E0A100")}${card(T.eta ?? "–", "Perkiraan selesai", T.hariLagi ? `±${T.hariLagi} hari, laju sekarang` : "", "#12251E")}`}
     ${card(f(stb, 1) + " jam", "Standby + perbaikan", sbRows[0] ? esc(String(sbRows[0][0]).slice(0, 34)) : "", stb > 0 ? "#E0A100" : "#1E9E69")}${card(`${hit("PROGRES")} · ${hit("RENCANA")}`, "Sedang dibor · rencana", "")}</div>
     <div style="display:grid;grid-template-columns:1.15fr 1fr;gap:6px 22px;margin-top:6px">
@@ -6600,7 +6600,7 @@ async function waProgresClient(st0) {
       L.push("", `*KUMULATIF s/d ${tglPendek(to)} ${to.slice(0, 4)}*`, `• Total kedalaman dibor : ${f2(mCum)} m${PJ?.target_meter ? ` dari target ${fm(PJ.target_meter, 0)} m (${Math.round((100 * mCum) / PJ.target_meter)}%)` : ""}`);
       for (const b of dibor) { const asal = asalRedrill(b), punyaRedrill = dibor.find((x) => asalRedrill(x) === b), r = rec(sampai.filter((x) => x.bhid === b)), st = stat(b);
         L.push(`   – ${b} : ${f2(dalam(b))} m (${punyaRedrill ? `redrill → ${punyaRedrill}` : st === "LANJUT" ? "lanjut" : st.toLowerCase()}${asal ? `, redrill dari ${asal}` : ""}${o.conto && r != null ? `, recovery ${fm(r, 1)}%` : ""})`); }
-      L.push(`• Titik selesai (EOH/STB) : ${selesai.length}${nRen ? ` dari ${nRen} titik rencana (${Math.round((100 * selesai.length) / nRen)}%)` : ""}`);
+      L.push(`• Titik selesai (EOH) : ${selesai.length}${nRen ? ` dari ${nRen} titik rencana (${Math.round((100 * selesai.length) / nRen)}%)` : ""}`);
       L.push(`• Titik sedang dibor : ${dibor.filter((b) => stat(b) === "LANJUT" && !dibor.some((x) => asalRedrill(x) === b)).length} | Redrill : ${red.length}${red.length ? ` (${red.map((b) => asalRedrill(b)).join(", ")})` : ""}`);
       if (o.conto) { if (nc) L.push(`• Total sampel : ${nc}`); L.push(...barisKirim(dibor, nConto, "rig")); if (rc != null) L.push(`• Rata-rata recovery semua lubang : ${fm(rc, 1)}%`); }
     }
@@ -6892,7 +6892,7 @@ async function laporanProgres(st) {
     const kpiV = Object.fromEntries(K.map(([a, b, c]) => [a, { v: b, f: c }]));
     const notes = [];
     if (PJ?.target_meter) notes.push(`Realisasi kumulatif ${mCum.toFixed(1)} m dari target ${PJ.target_meter} m (${pct(mCum, PJ.target_meter)}%).`);
-    if (PJ?.target_lubang) notes.push(`Lubang selesai (EOH/STB) ${nSelesai} dari target ${PJ.target_lubang} lubang (${pct(nSelesai, PJ.target_lubang)}%); on progress ${nProg} lubang.`);
+    if (PJ?.target_lubang) notes.push(`Lubang selesai (EOH) ${nSelesai} dari target ${PJ.target_lubang} lubang (${pct(nSelesai, PJ.target_lubang)}%); on progress ${nProg} lubang.`);
     for (const [k, x] of Object.entries(kpiV)) if (x.f === "!") notes.push(`Perlu perhatian — ${k}: ${x.v}.`);
     if (!klien && lgc("TERLAMBAT")) notes.push(`${lgc("TERLAMBAT")} lubang Form Logging terlambat: ${HR.filter((h) => h.lstat === "TERLAMBAT").map((h) => h.b).join(", ")}.`);
     const lowOp = opRows.filter((r) => r[3] && (parseInt(r[7]) || 0) < 80); if (!klien && lowOp.length) notes.push(`Operator dengan kepatuhan kirim < 80%: ${lowOp.map((r) => `${r[0]} (${r[7]})`).join(", ")}.`);
@@ -6903,7 +6903,7 @@ async function laporanProgres(st) {
     const RC = await recoveryData(LB, HR, prof);
     const T = {
       ringkasan: [["Indikator", "Nilai"], ["Periode", `${st.from} s/d ${st.to}`], ["Proyek", PJ?.nama ?? "Semua proyek"], ["Rig", st.rig || "Semua rig"], ["Meter bor periode", mPer.toFixed(1) + " m"], ["Meter bor kumulatif", mCum.toFixed(1) + " m"],
-        ["Target meter proyek", PJ?.target_meter ? `${PJ.target_meter} m (${pct(mCum, PJ.target_meter)}%)` : "belum diisi admin"], ["Lubang selesai (EOH/STB) / on progress", `${nSelesai} / ${nProg}`], ["Target lubang proyek", PJ?.target_lubang ? `${PJ.target_lubang} (${pct(nSelesai, PJ.target_lubang)}%)` : "belum diisi admin"],
+        ["Target meter proyek", PJ?.target_meter ? `${PJ.target_meter} m (${pct(mCum, PJ.target_meter)}%)` : "belum diisi admin"], ["Lubang selesai (EOH) / on progress", `${nSelesai} / ${nProg}`], ["Target lubang proyek", PJ?.target_lubang ? `${PJ.target_lubang} (${pct(nSelesai, PJ.target_lubang)}%)` : "belum diisi admin"],
         ...K.filter(([a]) => a !== "Total meter bor").map(([a, b]) => [a, b])],
       rig: [["Rig", "Hari aktif", "Meter", "Run", "m/jam", "m/hari aktif", "Standby+perbaikan (jam)", "BBM (L)", "BBM (L/m)", "P2H", "DDR ber-TTD"], ...rigRows].map((r) => (klien ? r.filter((_, i) => i !== 7 && i !== 8) : r)),
       harian: [["Tanggal", "Rig aktif", "Meter", "Kumulatif proyek"], ...dayRows],
@@ -6940,7 +6940,7 @@ async function laporanProgres(st) {
     ${await babAwalLaporan({ PJ, st, LB, HR, prof, T })}
     <h2>4.1 Ringkasan kegiatan</h2>${NR.s41}${tbl(T.ringkasan)}
     <h2>4.2 Peta lokasi titik bor dan grafik per lubang</h2>${NR.s42}<div class="fig" data-cap="Peta lokasi titik bor dengan section kolom log, batas IUP dan grafik per lubang">${petaGrafik}</div>${gbF("gbr_citra", "Peta citra drone Blok 1 dengan batas IUP dan titik bor", "Ortofoto drone Blok 1 beserta posisi titik bor disajikan pada [[G:citra]]; citra ini menjadi dasar penempatan titik dan pengecekan akses lapangan.")}
-    <h3 style="font-size:12px;margin:8px 0 2px">Titik bor (rencana, progres, EOH/STB)</h3>${tbl(T.titik)}
+    <h3 style="font-size:12px;margin:8px 0 2px">Titik bor (rencana, progres, EOH)</h3>${tbl(T.titik)}
     <h2>4.3 Catatan dan hal yang perlu ditindaklanjuti</h2><ul>${notes.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
     <h2>4.4 Progres per rig</h2>${NR.s44}${tbl(T.rig)}
     <h2>4.5 Meter bor harian</h2>${NR.s45}<div class="fig" data-cap="Meter bor harian">${svg}</div>${tbl(T.harian)}
@@ -6950,7 +6950,7 @@ async function laporanProgres(st) {
       <tr><td>Hari aktif / kalender</td><td>${T2.aktif.length}/${T2.kal}</td><td>Tebal limonit rata-rata</td><td>${f(T2.sL.mean)} m (median ${f(T2.sL.med)})</td></tr>
       <tr><td>Kedalaman akhir rata-rata</td><td>${f(T2.sEOH.mean)} m (${f(T2.sEOH.min)}–${f(T2.sEOH.max)})</td><td>Tebal saprolit rata-rata</td><td>${f(T2.sS.mean)} m (median ${f(T2.sS.med)})</td></tr>
       <tr><td>Recovery core rata-rata</td><td>${f(T2.sRec.mean, 0)}% (${T2.recOk}/${T2.sRec.n} lubang ≥ 90%)</td><td>Kedalaman ke bluezone/bedrock</td><td>${f(T2.sBR.mean)} m</td></tr>
-      ${T2.selesaiSemua ? `<tr><td>Titik target selesai (EOH/STB)</td><td>${T2.selesai.length} dari ${T2.tl} titik</td><td>Status pemboran</td><td>${T2.eta}</td></tr>` : `<tr><td>Sisa meter ke target</td><td>${f(T2.sisa, 0)} m dari ${f(T2.tgtM, 0)} m</td><td>Perkiraan selesai (laju sekarang)</td><td>${T2.eta ?? "–"}</td></tr>`}</table>
+      ${T2.selesaiSemua ? `<tr><td>Titik target selesai (EOH)</td><td>${T2.selesai.length} dari ${T2.tl} titik</td><td>Status pemboran</td><td>${T2.eta}</td></tr>` : `<tr><td>Sisa meter ke target</td><td>${f(T2.sisa, 0)} m dari ${f(T2.tgtM, 0)} m</td><td>Perkiraan selesai (laju sekarang)</td><td>${T2.eta ?? "–"}</td></tr>`}</table>
       ${T2.zona.length ? `<div class="fig" data-cap="Sebaran ketebalan tiap layer (box plot)">${boxSVG(T2.zona.map((z) => ({ label: z.nama, warna: z.warna, s: z.s })), { unit: "tebal (m)", w: 760 })}</div>` : ""}${T2.bh.length && T2.bh.length < 5 ? `<p><i>Baru ${T2.bh.length} lubang berdata logging — statistik belum representatif.</i></p>` : ""}`; })()}
     <h2>4.8 Tampilan 3D pemboran</h2>${NR.s48}<div class="fig" data-cap="Tampilan 3D topografi DEMNAS, citra drone dan lubang bor (panjang lubang diperbesar)">${gbr3D}</div>${gbF("gbr_citra3d", "Peta 3D citra drone dan kolom log titik bor, tampak dari barat daya", "Tampilan 3D citra drone dengan kolom log setiap titik bor disajikan pada [[G:citra3d]]. Kolom bor diperbesar agar urutan zona terbaca, sedangkan permukaan menggunakan DEMNAS dengan eksagerasi vertikal 2×.")}
     ${await (async () => { const A = await analisisData(LB, prof, days), f = (x, d = 1) => (x == null || !Number.isFinite(+x) ? "–" : (+x).toFixed(d));
@@ -7996,7 +7996,7 @@ async function bawahPermukaan3D(L, PRF = []) {
     const u = label("U ↑", "#c00"); u.position.set(0, (zMax - zMin) * VE + span * 0.05, -hM / 2); grp.add(u);
     zonAkhir = zon;
     $("#bpL").innerHTML = [...zon].map(([n, w]) => `<div><span style="display:inline-block;width:12px;height:12px;background:${esc(w)};border:1px solid #fff;margin-right:6px;vertical-align:-1px"></span>${esc(n)}</div>`).join("")
-      + `<div>${["RENCANA", "PROGRES", "EOH"].map((k) => `<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${WARNA_STATUS[k]};border:1px solid #fff;margin:0 4px 0 0"></span>${k === "EOH" ? "EOH/STB" : LABEL_STATUS[k].replace(" (continue)", "")}`).join(" &nbsp;")}</div>
+      + `<div>${["RENCANA", "PROGRES", "EOH"].map((k) => `<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${WARNA_STATUS[k]};border:1px solid #fff;margin:0 4px 0 0"></span>${k === "EOH" ? "EOH" : LABEL_STATUS[k].replace(" (continue)", "")}`).join(" &nbsp;")}</div>
       <div style="opacity:.8">Relief ${zMin.toFixed(0)}–${zMax.toFixed(0)} m ×${VE} · lubang ×${HE} · garis putus = sisa rencana</div>${citra?.nama?.length || citra?.lapisan?.length ? `<div style="opacity:.8">${[...(citra.nama ?? []), ...(citra.lapisan ?? [])].map(esc).join(" · ")} · batas IUP merah</div>` : ""}`;
   };
   bangun();
@@ -8109,7 +8109,7 @@ function svgPenampang(R, o = {}) {
 }
 let petaML = null;
 const WARNA_STATUS = { RENCANA: "#ffffff", PROGRES: "#ffd400", EOH: "#22c55e", STB: "#22c55e", SELESAI: "#16a34a" };
-const LABEL_STATUS = { RENCANA: "Rencana", PROGRES: "Progres (continue)", EOH: "EOH", STB: "STB", SELESAI: "Selesai" };
+const LABEL_STATUS = { RENCANA: "Rencana", PROGRES: "Progres (continue)", EOH: "EOH", STB: "EOH", SELESAI: "Selesai" };
 // v.171: tujuan titik rencana (Twin Hole/verifikasi, Infill, Block Test …) — warna & filter di Peta
 const WARNA_TUJUAN_BAKU = [[/twin|verif/i, "#e11d48"], [/infill|sisip/i, "#2563eb"], [/block.*1|blok.*1/i, "#16a34a"], [/block.*2|blok.*2/i, "#9333ea"], [/block|blok/i, "#0d9488"], [/explor|eksplor|step.?out/i, "#ea580c"]];
 const PALET_TUJUAN = ["#ca8a04", "#0891b2", "#db2777", "#65a30d", "#7c3aed", "#b45309"];
@@ -8392,7 +8392,7 @@ async function petaView(v) {
       <button class="sec" id="pmL" style="flex:0">Lapisan ▾</button><button class="sec" id="pmF" style="flex:0">Impor file</button><input type="file" id="pmFi" multiple accept=".gpx,.zip,.shp,.dbf,.prj,.shx,.cpg,.kml,.kmz,.geojson,.json,.csv,.txt" style="display:none">
       ${isStaff() ? `<button class="sec" id="pmKK" style="flex:0;white-space:nowrap" title="Edit koordinat titik / hapus marking yang salah">🧭 Koordinat & marking</button>` : ""}<button class="sec" id="pmT" style="flex:0">● Lacak</button><button class="sec" id="pmTj" style="flex:0;white-space:nowrap;display:none" title="Warnai titik bor menurut tujuan: Twin Hole (verifikasi), Infill, Block Test">🎯 Twin / Infill</button><button class="sec" id="pmU" style="flex:0;white-space:nowrap" title="Ukur jarak / luas, atau gambar trek dengan mengetuk peta">📏 Ukur & gambar</button><button class="sec" id="pmPe" style="flex:0;white-space:nowrap" title="Gambar garis di peta → penampang elevasi berwarna kelas kemiringan lereng">📈 Penampang</button>${isStaff() && adaSow("mapping") ? `<button class="sec" id="pmMM" style="flex:0;white-space:nowrap" title="Tampilan khusus pemetaan: tracking tim, stasiun & litologi, foto aktivitas (internal)">🪨 Mode Mapping</button>` : ""}<button class="sec" id="pmI" style="flex:0">Ke IUP</button><button class="sec" id="pmO" style="flex:0">Simpan offline</button></div>
     <div style="position:relative"><div id="pmMMp" style="display:none;position:absolute;left:8px;top:8px;z-index:6;width:230px;max-width:calc(100% - 70px);max-height:calc(100% - 60px);overflow:auto;background:rgba(255,255,255,.96);border-radius:10px;padding:7px 9px;box-shadow:0 2px 10px rgba(0,0,0,.3);font-size:12.5px;line-height:1.45"></div><div id="pmLgTj" style="display:none;position:absolute;right:8px;bottom:34px;z-index:6;background:rgba(255,255,255,.95);border-radius:10px;padding:6px 9px;box-shadow:0 2px 10px rgba(0,0,0,.3);font-size:12.5px;line-height:1.55"></div><div id="pmUkur" style="display:none;position:absolute;left:8px;bottom:34px;z-index:7;max-width:calc(100% - 60px);background:rgba(255,255,255,.96);border-radius:10px;padding:6px 8px;box-shadow:0 2px 10px rgba(0,0,0,.3);font-size:13px"></div><div id="pmPos" style="display:none;position:absolute;left:8px;right:52px;top:16px;z-index:5;max-width:420px;background:rgba(255,255,255,.96);border-radius:10px;padding:6px 8px;box-shadow:0 2px 10px rgba(0,0,0,.3);font-size:13px;gap:8px;align-items:center"></div><div id="pmPanel" class="card" style="display:none;position:absolute;right:8px;top:16px;z-index:6;width:min(350px,calc(100% - 16px));max-height:calc(70vh - 24px);overflow:auto;margin:0;padding:8px 10px;background:rgba(253,253,250,.97);box-shadow:0 2px 12px rgba(0,0,0,.25)"></div><div id="pmap" style="height:70vh;margin-top:8px;border-radius:10px;overflow:hidden;background:#dfe5df"></div>
-      <div id="pmLeg" style="position:absolute;left:8px;top:16px;background:rgba(255,255,255,.88);border-radius:8px;padding:6px 8px;font-size:12px;line-height:1.6">${[["RENCANA", "Rencana"], ["PROGRES", "Progres (continue)"], ["EOH", "EOH / STB (selesai bor)"]].map(([k, t]) => `<div><span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${WARNA_STATUS[k]};border:1.5px solid #111;vertical-align:-1px"></span> ${t}</div>`).join("")}<div><span style="display:inline-block;width:11px;height:11px;border-radius:50%;border:2.5px solid #e00;vertical-align:-1px"></span> di luar IUP</div></div></div>
+      <div id="pmLeg" style="position:absolute;left:8px;top:16px;background:rgba(255,255,255,.88);border-radius:8px;padding:6px 8px;font-size:12px;line-height:1.6">${[["RENCANA", "Rencana"], ["PROGRES", "Progres (continue)"], ["EOH", "EOH (selesai bor)"]].map(([k, t]) => `<div><span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${WARNA_STATUS[k]};border:1.5px solid #111;vertical-align:-1px"></span> ${t}</div>`).join("")}<div><span style="display:inline-block;width:11px;height:11px;border-radius:50%;border:2.5px solid #e00;vertical-align:-1px"></span> di luar IUP</div></div></div>
     <div id="pmPen" style="display:none;margin-top:8px"></div><div id="pmInfo" hidden>Memuat peta…</div><div id="pm3info" style="font-size:12px;color:#12251E;margin-top:2px"></div></div>`;
   $("#pmKK")?.addEventListener("click", () => kelolaKoordinat());
   try { if (!window.maplibregl) { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "vendor/maplibre-gl.css"; document.head.appendChild(l); await muatJS("vendor/maplibre-gl.js", () => window.maplibregl); } }
@@ -8413,7 +8413,19 @@ async function petaView(v) {
         demhs: { type: "raster-dem", tiles: [demURL], tileSize: 256, minzoom: 10, maxzoom: demMaxZ, bounds: BB, encoding: "mapbox" } },
       layers: [{ id: "bg", type: "background", paint: { "background-color": "#dfe5df" } }, ...(SEN ? [{ id: "sen", type: "raster", source: "sen" }] : []), { id: "sat", type: "raster", source: "sat" }, { id: "osm", type: "raster", source: "osm", layout: { visibility: "none" } },
         { id: "hs", type: "hillshade", source: "demhs", paint: { "hillshade-exaggeration": 0.35, "hillshade-shadow-color": "#2b2b2b" } }] } }));
-  map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right"); map.addControl(new maplibregl.ScaleControl({ unit: "metric" }));
+  map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
+  // v.248: "zoom semua" di kelompok tombol zoom & arah utara: batas IUP, titik bor, dan jejak yang sedang direkam sekaligus
+  { const g = map.getContainer().querySelector(".maplibregl-ctrl-compass")?.parentElement, b = document.createElement("button"); b.type = "button"; b.id = "pmAll"; b.title = "Tampilkan semua"; b.setAttribute("aria-label", b.title);
+    b.innerHTML = `<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#333" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:auto"><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/><circle cx="12" cy="12" r="3.2" fill="#333" stroke="none"/></svg>`;
+    b.onclick = () => { const C = [...W.flatMap((w) => (w.titik ?? []).map((t) => [+t.lon, +t.lat])), ...L.map((f) => f.geometry.coordinates), ...(REKAM.trk?.pts ?? [])].filter((c) => Number.isFinite(c[0]) && Number.isFinite(c[1])); if (!C.length) return;
+      const bb = new maplibregl.LngLatBounds(); C.forEach((c) => bb.extend([c[0], c[1]])); map.fitBounds(bb, { padding: 30, bearing: 0, pitch: 0, maxZoom: 17, duration: 800 }); }; g?.appendChild(b); }
+  let kLacak = null;
+  // v.248 (permintaan user 1 Jan 2027): tombol rekam jejak langsung di atas peta, dekat arah utara & zoom; saat merekam berwarna merah dan menampilkan panjang jejak
+  map.addControl({ onAdd: () => { const d = document.createElement("div"); d.className = "maplibregl-ctrl maplibregl-ctrl-group"; d.innerHTML = `<button type="button" id="pmT2" style="width:auto;height:34px;padding:0 10px;font:700 13px system-ui;white-space:nowrap;border-radius:4px"></button>`; d.firstChild.onclick = () => $("#pmT").click(); return (kLacak = d); }, onRemove: () => kLacak?.remove() }, "top-right");
+  // v.249 (permintaan user 1 Jan 2027): tombol marking titik bor langsung di atas peta (peran sama dengan menu Progres bor), tetap jalan tanpa sinyal
+  let kMark = null; const marking = (bhid) => markingForm({ bhid, selesai: () => gambarMarkingAntre().catch(() => {}) });
+  if (isStaff()) map.addControl({ onAdd: () => { const d = document.createElement("div"); d.className = "maplibregl-ctrl maplibregl-ctrl-group"; d.innerHTML = `<button type="button" id="pmMk" title="Marking titik bor" style="width:auto;height:34px;padding:0 10px;font:700 13px system-ui;white-space:nowrap;border-radius:4px;color:#12251E">📍 Marking</button>`; d.firstChild.onclick = () => marking(); return (kMark = d); }, onRemove: () => kMark?.remove() }, "top-right");
+  map.addControl(new maplibregl.ScaleControl({ unit: "metric" }));
   // GPS: titik biru mengikuti posisi (GPS HP bekerja tanpa sinyal data)
   const geo = new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, fitBoundsOptions: { maxZoom: 16 }, trackUserLocation: true, showAccuracyCircle: true }); map.addControl(geo, "top-right");
   petaGeo = { map, geo, tutup: panahArah(map, geo) }; map._pj = proyekAktif(); map._sentuh = !!layarLama; if (layarLama) map.jumpTo(layarLama); // _sentuh: pengguna sudah menggerakkan peta ini
@@ -8799,13 +8811,17 @@ async function petaView(v) {
   // ---- pelacakan (tracking) GPS: tetap jalan tanpa sinyal selama layar menyala & aplikasi terbuka
   const jarak = jarakTrk, panjang = (P) => P.reduce((s2, p, i) => (i ? s2 + jarak(P[i - 1], p) : 0), 0) / 1000;
   const gambarTrack = () => { const T = REKAM.trk; map.getSource("trk")?.setData({ type: "FeatureCollection", features: T?.pts.length > 1 ? [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: T.pts.map((p) => [p[0], p[1]]) } }] : [] }); };
-  const tombolLacak = () => { const b = $("#pmT"), on = REKAM.watch !== null; if (!b) return; b.textContent = on ? "■ Berhenti lacak" : "● Lacak"; b.style.background = on ? "#C8281F" : ""; b.style.color = on ? "#fff" : ""; };
-  const mulaiLacak = () => { REKAM.lapor = (baru, akr) => { const I = $("#pmInfo"), T = REKAM.trk; if (!I || !T || petaML !== map) return; if (baru) gambarTrack();
-      if (akr != null) I.textContent = `Melacak · ${T.pts.length} titik · ${panjang(T.pts).toFixed(2)} km · akurasi ±${akr} m`; else if (!T.pts.length) I.textContent = "Menunggu sinyal GPS… (aktifkan Lokasi, coba di tempat terbuka)"; };
+  const tombolLacak = (akr) => { const b = $("#pmT"), b2 = $("#pmT2"), on = REKAM.watch !== null, T = REKAM.trk; if (b) { b.textContent = on ? "■ Berhenti lacak" : "● Lacak"; b.style.background = on ? "#C8281F" : ""; b.style.color = on ? "#fff" : ""; }
+    if (!b2) return; const km = on && T?.pts.length ? panjang(T.pts) : 0; b2.innerHTML = !on ? `<span style="color:#C8281F">●</span> Rekam jejak` : `■ ${!T?.pts.length ? "Mencari GPS…" : km < 1 ? `${Math.round(km * 1000)} m` : `${fmtNm(km, 2)} km`}`;
+    b2.style.background = on ? "#C8281F" : ""; b2.style.color = on ? "#fff" : "#12251E"; b2.title = on ? `Sedang merekam${akr != null ? `, akurasi ±${akr} m` : ""}. Ketuk untuk berhenti` : "Rekam jejak GPS"; b2.setAttribute("aria-label", b2.title); };
+  const mulaiLacak = () => { REKAM.lapor = (baru, akr) => { const I = $("#pmInfo"), T = REKAM.trk; if (!I || !T || petaML !== map) return; if (baru) { gambarTrack(); if (/^Menunggu sinyal GPS/.test(I.textContent)) { I.textContent = ringkasPeta; pos(""); } }
+      tombolLacak(akr); if (akr == null && !T.pts.length) I.textContent = "Menunggu sinyal GPS… (aktifkan Lokasi, coba di tempat terbuka)"; };
     REKAM.mulai(); tombolLacak(); };
   $("#pmT").onclick = () => {
-    if (REKAM.watch !== null) { REKAM.henti(); tombolLacak(); const T0 = REKAM.trk;
-      if (T0?.pts.length > 1) { const nama = prompt("Nama jejak:", `Jejak ${new Date().toLocaleString("id-ID")}`) || "Jejak"; const T = bacaLS("trackList", []); T.unshift({ nama, pts: T0.pts, km: panjang(T0.pts) });
+    if (REKAM.watch !== null) { const T0 = REKAM.trk; let nama = null;
+      if (T0?.pts.length > 1) { nama = prompt("Berhenti merekam dan simpan jejak?\nNama jejak (Batal = tetap merekam):", `Jejak ${new Date().toLocaleString("id-ID")}`); if (nama === null) return; }
+      REKAM.henti(); tombolLacak();
+      if (nama !== null) { nama = nama || "Jejak"; const T = bacaLS("trackList", []); T.unshift({ nama, pts: T0.pts, km: panjang(T0.pts) });
         if (!tulisLS("trackList", T.slice(0, 30))) return alert("Memori HP penuh, jejak belum masuk daftar tetapi masih tersimpan. Hapus jejak lama di Lapisan ▾, lalu tekan ● Lacak dan berhenti lagi."); }
       REKAM.trk = null; localStorage.removeItem("trackAktif"); gambarTrack(); panel(); return; }
     if (!navigator.geolocation) return alert("HP tidak mendukung GPS di browser.");
@@ -8926,7 +8942,7 @@ async function petaView(v) {
           return props.map((p) => `<option ${p === pilih ? "selected" : ""}>${esc(p)}</option>`).join(""); })()}</select>
         <label>Kolom rencana kedalaman (opsional)</label><select id="ikd"><option value="">—</option>${props.map((p) => `<option ${/depth|kedalaman|target|eoh/i.test(p) ? "selected" : ""}>${esc(p)}</option>`).join("")}</select>
         <label>Kolom tujuan titik — twin/infill/block test (opsional)</label><select id="itj"><option value="">—</option>${props.map((p) => `<option ${/purpose|tujuan|jenis|tipe|type/i.test(p) ? "selected" : ""}>${esc(p)}</option>`).join("")}</select>
-        <p class="muted">Titik dengan Hole ID yang sudah ada akan diperbarui posisinya. Begitu ada foto Mulai bor dengan Hole ID yang sama, warnanya otomatis berubah dari Rencana → Progres → EOH/STB.</p></div>
+        <p class="muted">Titik dengan Hole ID yang sudah ada akan diperbarui posisinya. Begitu ada foto Mulai bor dengan Hole ID yang sama, warnanya otomatis berubah dari Rencana → Progres → EOH.</p></div>
       <div class="row" style="margin-top:10px"><button id="iok">Impor</button><button class="sec" id="icx">Batal</button></div><div id="ime" class="err"></div>`);
     m.querySelector("#ijs").onchange = (x) => { m.querySelector("#ilay").style.display = x.target.value === "layer" ? "" : "none"; m.querySelector("#iren").style.display = x.target.value === "rencana" ? "" : "none"; };
     m.querySelector("#icx").onclick = () => m.remove();
@@ -8959,18 +8975,24 @@ async function petaView(v) {
     const pop = new maplibregl.Popup({ offset: 10 }).setLngLat(c).setHTML(`<b>${esc(p.bhid)}</b> · ${esc(LABEL_STATUS[p.status] ?? p.status)}${p.kunci ? `<br><b style="color:#8A1C12">🔒 Rencana lama, dikunci</b>` : ""}${p.tj ? `<br>Tujuan: <b style="color:${warnaTujuan(p.tj, L.map((f) => f.properties.tj).filter(Boolean))}">${esc(p.tj)}</b>` : ""}${p.rk != null ? `<br>Target kedalaman: <b>${esc(p.rk)} m</b>` : ""}${p.kd != null ? `<br>Kedalaman bor: ${esc(p.kd)} m${p.rk ? ` (${Math.round((p.kd / p.rk) * 100)}%)` : ""}` : ""}${p.rig ? `<br>${esc(p.rig)}` : ""}${p.dip != null ? `<br>Dip ${esc(p.dip)}° · azimuth ${esc(p.az)}°` : ""}<br>E ${u[0].toFixed(1)} N ${u[1].toFixed(1)} <span class="muted">(${esc(p.pos)}${p.akr != null ? ` ±${esc(p.akr)} m` : ""})</span>${p.status !== "RENCANA" && p.ukur === false ? `<br><b style="color:#B35F00">⚠ Posisi belum terukur — masih titik rencana. Lakukan 📍 Marking titik atau 🧭 isi koordinat collar.</b>` : ""}<br>Elevasi: <span data-z>${p.z != null ? `<b>${esc((+p.z).toFixed(1))} m</b> <span class="muted">(${esc(p.zs ?? "collar")})</span>` : `<span class="muted">mengambil DEMNAS…</span>`}</span>${p.dalam ? "" : `<br><b style="color:#c00">DI LUAR IUP</b>`}${SGP ? (() => { const k = khDi(SGP.fc, c[0], c[1]); return `<br>Kawasan (SIGAP): <b>${esc(k ? k.kelas : "di luar data")}</b>`; })() : ""}${isClient() || tutup ? "" : `<br><button class="sec" data-pakai="${esc(p.bhid)}" style="width:auto;padding:3px 10px;margin-top:6px">Pakai Hole ID ini di Progres bor</button>`}`).addTo(map);
     // v.217: elevasi collar kosong (DDR tanpa elevasi) → perkiraan dari DEMNAS di titik itu, ditandai jelas sebagai perkiraan
     if (p.z == null) tinggiDi(c[0], c[1]).then((h) => { const el = pop.getElement()?.querySelector("[data-z]"); if (el) el.innerHTML = h != null ? `±${h.toFixed(1)} m <span class="muted">(perkiraan DEMNAS — elevasi collar belum diisi)</span>` : `<span class="muted">belum ada (collar & DEMNAS kosong)</span>`; }).catch(() => {});
-    pop.getElement().insertAdjacentHTML("beforeend", `<button class="sec" data-prof style="margin-top:4px;width:auto;padding:6px 10px">📊 Profil bor</button>`);
+    // Di dalam kotak isi: elemen popup di luarnya "pointer-events:none", tombol di situ tampak tetapi sentuhannya tembus ke peta.
+    const aksi = document.createElement("div"); aksi.style.cssText = "display:flex;gap:4px;flex-wrap:wrap;margin-top:6px"; pop.getElement().querySelector(".maplibregl-popup-content").append(aksi);
+    aksi.insertAdjacentHTML("beforeend", `<button class="sec" data-prof style="width:auto;padding:6px 10px">📊 Profil bor</button>`);
     pop.getElement().querySelector("[data-prof]").addEventListener("click", () => profilModal(p.bhid));
+    if (isStaff() && !tutup) { aksi.insertAdjacentHTML("beforeend", `<button class="sec" data-mkt style="width:auto;padding:6px 10px">📍 Marking titik ini</button>`); pop.getElement().querySelector("[data-mkt]").addEventListener("click", () => { pop.remove(); marking(p.bhid); }); }
     // v.34: koreksi salah ploting langsung dari peta (staf): ubah koordinat lubang, edit / hapus pembacaan marking yang salah
-    if (bolehTitikTerkunci() && (p.kunci || p.status === "RENCANA")) { pop.getElement().insertAdjacentHTML("beforeend", `<button class="sec" data-knc style="margin-top:4px;width:auto;padding:6px 10px">${p.kunci ? "🔓 Buka kunci" : "🔒 Kunci titik"}</button>`);
+    if (bolehTitikTerkunci() && (p.kunci || p.status === "RENCANA")) { aksi.insertAdjacentHTML("beforeend", `<button class="sec" data-knc style="width:auto;padding:6px 10px">${p.kunci ? "🔓 Buka kunci" : "🔒 Kunci titik"}</button>`);
       pop.getElement().querySelector("[data-knc]").addEventListener("click", async () => {
         if (!confirm(p.kunci ? `Buka kunci ${p.bhid}? Tim lapangan bisa memilih dan mengisi titik ini lagi.` : `Kunci ${p.bhid}? Tim lapangan tidak bisa memilih atau mengisi titik ini lagi. Data yang sudah ada tidak berubah.`)) return;
         const { data, error } = await sb.from("rencana_lubang").update({ terkunci: !p.kunci }).eq("bhid", p.bhid).eq("project", proyekAktif()).select("bhid");
         if (error || !data?.length) return alert("Gagal: " + (error?.message ?? "titik ini tidak ada di daftar rencana"));
         await muatRencana(); toast(`✓ ${p.bhid} ${p.kunci ? "dibuka" : "dikunci"}`); render(); }); }
-    if (isStaff() && !tutup) { pop.getElement().insertAdjacentHTML("beforeend", `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px"><button class="sec" data-kor style="width:auto;padding:6px 10px">🧭 Edit koordinat</button><button class="sec" data-mkl style="width:auto;padding:6px 10px">📍 Marking (edit / hapus)</button></div>`);
+    if (isStaff() && !tutup) { aksi.insertAdjacentHTML("beforeend", `<div style="display:contents"><button class="sec" data-kor style="width:auto;padding:6px 10px">🧭 Edit koordinat</button><button class="sec" data-mkl style="width:auto;padding:6px 10px">📍 Marking (edit / hapus)</button></div>`);
       pop.getElement().querySelector("[data-kor]").addEventListener("click", () => { pop.remove(); koordinatLubang(p.bhid, () => render()); });
       pop.getElement().querySelector("[data-mkl]").addEventListener("click", () => { pop.remove(); daftarMarking(p.bhid); }); }
+    // Tombol menambah tinggi kartu: hitung ulang letak, lalu geser peta bila kartu keluar dari tepi layar
+    aksi.parentElement.style.cssText += ";max-height:" + Math.max(220, pm.clientHeight - 70) + "px;overflow:auto"; pop.getElement().style.zIndex = 3; aksi.querySelectorAll("button").forEach((b) => (b.style.fontSize = "13px")); pop.setLngLat(pop.getLngLat());
+    const muat = () => { if (!pop.isOpen()) return; const r = pop.getElement().getBoundingClientRect(), k = pm.getBoundingClientRect(), dy = r.top < k.top + 8 ? r.top - k.top - 40 : r.bottom > k.bottom - 8 ? r.bottom - k.bottom + 40 : 0, dx = r.left < k.left + 8 ? r.left - k.left - 8 : r.right > k.right - 8 ? r.right - k.right + 8 : 0; if (dx || dy) map.panBy([dx, dy], { duration: 250 });}; muat(); if (p.z == null) tinggiDi(c[0], c[1]).then(() => setTimeout(muat, 300)).catch(() => {}); // baris elevasi datang belakangan dan menambah tinggi
     pop.getElement().querySelector("[data-pakai]")?.addEventListener("click", (e) => { localStorage.setItem("bhid", e.target.dataset.pakai); document.body.style.overflow = ""; tab = "prog"; localStorage.setItem("tab", tab); render(); }); };
   // ---- 3D: kolom log tiap lubang (warna layer) + topografi diredupkan agar lubang terlihat ----
   let PRF = JSON.parse(localStorage.getItem("petaProfil") || "[]");
@@ -9018,11 +9040,11 @@ async function petaView(v) {
     terapkanVis();
   };
   // v.247: marking yang masih di HP (belum terkirim) langsung tampak di peta; hilang sesudah terkirim karena titik bor memakai posisi dari server
-  const gambarMarkingAntre = async () => { const M = new Map(); for (const x of (await qAll()).filter((y) => y.kind === "marking" && y.row?.lat != null)) { const a = M.get(x.row.bhid); if (!a || x.row.akurasi_m < a.akurasi_m) M.set(x.row.bhid, x.row); }
-    if (petaML !== map) return; for (const k of M.values()) { const el = document.createElement("div"); el.dataset.mkAntre = k.bhid; el.style.cssText = "display:flex;flex-direction:column;align-items:center;cursor:pointer";
+  let mkAntre = []; const gambarMarkingAntre = async () => { const M = new Map(); for (const x of (await qAll()).filter((y) => y.kind === "marking" && y.row?.lat != null)) { const a = M.get(x.row.bhid); if (!a || x.row.akurasi_m < a.akurasi_m) M.set(x.row.bhid, x.row); }
+    if (petaML !== map) return; mkAntre.forEach((k) => k.remove()); mkAntre = []; for (const k of M.values()) { const el = document.createElement("div"); el.dataset.mkAntre = k.bhid; el.style.cssText = "display:flex;flex-direction:column;align-items:center;cursor:pointer";
       el.innerHTML = `<span style="font:600 10.5px system-ui;background:#FFE58A;color:#4a3800;border-radius:4px;padding:0 4px;white-space:nowrap">${esc(k.bhid)} · antre</span><span style="font-size:20px;line-height:1">📍</span>`;
       el.addEventListener("click", (ev) => { ev.stopPropagation(); new maplibregl.Popup({ offset: 26 }).setLngLat([k.lon, k.lat]).setHTML(`<b>📍 Marking ${esc(k.bhid)}</b><br>Tersimpan di HP, dikirim saat ada sinyal<br>E ${fmtNm(k.x_utm, 1)} N ${fmtNm(k.y_utm, 1)} · ±${esc(k.akurasi_m)} m<br>${esc(fmtT(k.captured_at))}`).addTo(map); });
-      new maplibregl.Marker({ element: el, anchor: "bottom" }).setLngLat([k.lon, k.lat]).addTo(map); } };
+      mkAntre.push(new maplibregl.Marker({ element: el, anchor: "bottom" }).setLngLat([k.lon, k.lat]).addTo(map)); } };
   map.once("style.load", async () => {
     map.setTerrain({ source: "dem", exaggeration: eks() });
     // Relief dari DEMNAS (dibuat sekali di kantor, ikut tersimpan offline): warna elevasi, kemiringan lereng, kontur
@@ -9075,9 +9097,9 @@ async function petaView(v) {
       if (localStorage.getItem("petaModeMapping") && $("#pmMM")) await mmSet(true, zm).catch((er) => console.warn("mode mapping", er)); else if (zm) { try { zoomLapisan("ly_mapping_" + proyekAktif()); } catch {} } }
     if ($("#pmMM")) $("#pmMM").onclick = () => mmSet(!MM.on, true);
     if (REKAM.trk) mulaiLacak();
-    gambarMarkingAntre().catch(() => {});
+    tombolLacak(); gambarMarkingAntre().catch(() => {});
     const hit = (st) => L.filter((f) => f.properties.status === st).length;
-    $("#pmInfo").textContent = ringkasPeta = `${L.length} lubang (rencana ${hit("RENCANA")}, progres ${hit("PROGRES")}, EOH ${hit("EOH")}, STB ${hit("STB")})${(() => { const n = L.filter((f) => f.properties.status !== "RENCANA" && f.properties.ukur === false).map((f) => f.properties.bhid); return n.length ? ` · ⚠ ${n.length} lubang dibor posisinya belum terukur (${n.join(", ")})` : ""; })()} · ${LAY.length} lapisan tambahan · ketuk peta untuk koordinat & elevasi${MM.on ? " · 🪨 Mode Mapping: ketuk ◆ stasiun untuk litologi & foto, 📷 untuk foto aktivitas" : ""}${online() ? "" : " · OFFLINE: data terakhir yang tersimpan"}`;
+    $("#pmInfo").textContent = ringkasPeta = `${L.length} lubang (rencana ${hit("RENCANA")}, progres ${hit("PROGRES")}, EOH ${hit("EOH") + hit("STB")})${(() => { const n = L.filter((f) => f.properties.status !== "RENCANA" && f.properties.ukur === false).map((f) => f.properties.bhid); return n.length ? ` · ⚠ ${n.length} lubang dibor posisinya belum terukur (${n.join(", ")})` : ""; })()} · ${LAY.length} lapisan tambahan · ketuk peta untuk koordinat & elevasi${MM.on ? " · 🪨 Mode Mapping: ketuk ◆ stasiun untuk litologi & foto, 📷 untuk foto aktivitas" : ""}${online() ? "" : " · OFFLINE: data terakhir yang tersimpan"}`;
   });
   const info = async (ll) => { const zu = zonaUTMDari(ll.lng, ll.lat), u = buatUTM(zu.zona, zu.selatan).ke(ll.lng, ll.lat), h = await tinggiDi(ll.lng, ll.lat), i = W.length ? (W.some((w) => diDalam(ll.lng, ll.lat, w.titik)) ? "di dalam IUP" : "di luar IUP") : "";
     const lr = await lerengDi(ll.lng, ll.lat);
@@ -9127,7 +9149,7 @@ async function petaView(v) {
   const aturPenuh = (on) => {
     kartu.dataset.penuh = on ? "1" : "";
     if (on) {
-      gaya(kartu, "position:fixed;inset:0;z-index:60;margin:0;border-radius:0;padding:0;overflow:hidden;background:#000");
+      gaya(kartu, "position:fixed;inset:0;z-index:45;margin:0;border-radius:0;padding:0;overflow:hidden;background:#000"); // di bawah jendela formulir (50), supaya formulir tampil juga saat layar penuh
       gaya(kartu.firstElementChild, "display:none");
       gaya(pm, "height:100dvh;margin:0;border-radius:0;overflow:hidden;background:#dfe5df");
       gaya($("#pmPanel"), `position:absolute;top:8px;left:8px;right:52px;z-index:6;max-height:72dvh;overflow:auto;margin:0;padding:8px;background:rgba(246,247,242,.97);display:${$("#pmPanel").style.display === "none" ? "none" : ""}`);
@@ -9633,7 +9655,7 @@ function jejakHpModal(proj, sowM, selesai) {
   const T = JSON.parse(localStorage.getItem("trackList") || "[]"), A = JSON.parse(localStorage.getItem("trackAktif") || "null"), kirim = JSON.parse(localStorage.getItem("jejakTerkirim") || "{}");
   const waktuT = (t) => (t?.pts?.[0]?.[2] ? new Date(t.pts[0][2]) : null);
   const m = modal(`<h3 style="margin-top:0">📍 Jejak GPS dari HP · ${esc(proj)}</h3>
-    <p class="muted" style="margin-top:0">Rekam lintasan dengan tombol <b>● Lacak</b> di menu Peta (tetap jalan tanpa sinyal selama aplikasi terbuka), hentikan di akhir hari, lalu kirim di sini sebagai tracking tim.</p>
+    <p class="muted" style="margin-top:0">Rekam lintasan dengan tombol <b>● Rekam jejak</b> di atas peta (tetap jalan tanpa sinyal selama aplikasi terbuka), hentikan di akhir hari, lalu kirim di sini sebagai tracking tim.</p>
     ${A?.pts?.length ? `<p class="err" style="margin-top:0">Masih ada perekaman yang berjalan (${A.pts.length} titik). Hentikan dulu di menu Peta agar tersimpan.</p>` : ""}
     ${T.length ? `<ul class="list">${T.map((t, i) => { const w = waktuT(t); return `<li><label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" data-j="${i}" style="width:auto" ${kirim[t.nama + "|" + t.pts.length] ? "" : "checked"}>
       <span style="flex:1"><b>${esc(t.nama)}</b><br><span class="muted">${w ? esc(fmtT(w)) + " · " : ""}${fmtNm(t.km ?? 0, 2)} km · ${t.pts.length} titik${kirim[t.nama + "|" + t.pts.length] ? " · sudah pernah dikirim" : ""}</span></span></label></li>`; }).join("")}</ul>`
@@ -11023,16 +11045,21 @@ const SITE_REP = { nama: "Haryo Purnomo", jabatan: "Site Representative" };
 const SITE_REP_PILIHAN = ["Haryo Purnomo", "Muh. Iqbal"], SITE_REP_PROYEK = { DSN: "Muh. Iqbal" };
 const siteRepBawaan = (proyek) => SITE_REP_PROYEK[proyek] ?? SITE_REP.nama;
 const samaNama = (a, b) => String(a ?? "").trim().replace(/\s+/g, " ").toLowerCase() === String(b ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+// v.249 (keputusan user 29 Des 2026): istilah "STB" tidak dipakai lagi, semuanya "EOH". Nilai di database tidak diubah; kode nomor surat BA-STB tetap.
+// BA/BASTP baru dan DRAFT yang belum ditandatangani Direktur / Site Rep. diberi tanda isi.istilah = "EOH"; surat FINAL atau bertanda tangan tetap seperti saat ditandatangani.
+const istilahEoh = (t) => (typeof t === "string" ? t.replace(/\bEOH\s*\/\s*STB\b|\bSTB\s*\/\s*EOH\b/g, "EOH").replace(/(BA-)?\bSTB\b/g, (m, b) => (b ? m : "EOH")) : t);
+const isiEoh = (I) => { for (const k of ["status", "alasan", "catatan", "pernyataan", "penutup", "redrill"]) if (I[k]) I[k] = istilahEoh(I[k]); if (Array.isArray(I.titik)) I.titik = I.titik.map((t) => ({ ...t, status: istilahEoh(t.status), ket: istilahEoh(t.ket) })); I.istilah = "EOH"; return I; };
+const baBelumTtd = async (id) => { const { data, error } = await sb.from("ba_signature").select("slot").eq("ba_id", id).in("slot", ["SITE_REP", "DIREKTUR"]); return !error && !(data ?? []).length; };
 // v.92: template alasan stop bor
-const ALASAN_STOP = ["Selesai — pemboran telah menembus batuan dasar (bedrock) dan informasi geologi yang diinginkan telah diperoleh (EOH).", "Selesai — telah mencapai kedalaman rencana.", "Dihentikan (STB) — kondisi lubang tidak stabil (runtuh / pipa terjepit).",
-  "Dihentikan (STB) — kendala teknis peralatan bor.", "Dihentikan (STB) — atas instruksi pemberi kerja.", "Dihentikan (STB) — lubang dipindah / di-redrill."];
+const ALASAN_STOP = ["Selesai — pemboran telah menembus batuan dasar (bedrock) dan informasi geologi yang diinginkan telah diperoleh (EOH).", "Selesai — telah mencapai kedalaman rencana.", "Dihentikan (EOH) — kondisi lubang tidak stabil (runtuh / pipa terjepit).",
+  "Dihentikan (EOH) — kendala teknis peralatan bor.", "Dihentikan (EOH) — atas instruksi pemberi kerja.", "Dihentikan (EOH) — lubang dipindah / di-redrill."];
 const alasanStop = (st) => (st === "STB" ? ALASAN_STOP[2] : st ? ALASAN_STOP[0] : ""); // v.90: penanda tangan pihak PT Nusa Prima Gemilang di BA
 const BULAN_ROMAWI = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
 // v.169: nomor urut di depan nomor BA/BASTP ("07/BA-STB/...") → 7; nomor tanpa urut → 0
 const noUrutBA = (n) => { const m = /^(\d+)\//.exec(String(n ?? "").trim()); return m ? +m[1] : 0; };
 async function baView(v) {
   if (!online()) { v.innerHTML = `<div class="card"><h2>Berita Acara</h2><p class="muted">Perlu sinyal internet.</p></div>`; return; }
-  v.innerHTML = `<div class="card"><h2>Berita Acara</h2><p class="muted" style="margin-top:0"><b>BA stop bor</b> dibuat per titik yang sudah EOH/STB. <b>BASTP</b> (serah terima pekerjaan) dibuat per periode berisi titik yang selesai. Isi terisi otomatis dari data aplikasi dan bisa diedit sebelum dicetak.</p>
+  v.innerHTML = `<div class="card"><h2>Berita Acara</h2><p class="muted" style="margin-top:0"><b>BA stop bor</b> dibuat per titik yang sudah EOH. <b>BASTP</b> (serah terima pekerjaan) dibuat per periode berisi titik yang selesai. Isi terisi otomatis dari data aplikasi dan bisa diedit sebelum dicetak.</p>
     <div class="row" style="flex-wrap:wrap;align-items:flex-end"><div style="flex:1 1 170px"><label>BA stop bor untuk titik</label><select id="baB"><option value="">Memuat…</option></select></div><button id="baBuat" style="flex:0;white-space:nowrap">+ BA stop bor</button></div>
     <div class="row" style="flex-wrap:wrap;align-items:flex-end;margin-top:6px"><div style="flex:1 1 130px"><label>BASTP dari</label><input type="date" id="baF"></div><div style="flex:1 1 130px"><label>sampai</label><input type="date" id="baT" value="${todayWIB()}"></div><button id="baBuat2" style="flex:0;white-space:nowrap">+ BASTP</button></div><div id="baE" class="err"></div></div>
     <div class="card"><h3>Berita acara tersimpan</h3><ul class="list" id="baL"><li class="muted">Memuat…</li></ul></div><div id="baEd"></div>`;
@@ -11063,23 +11090,23 @@ async function baView(v) {
     const dalam = Math.max(0, ...xs.map((x) => +x.sampai_m), +(e?.depth_to ?? 0), +(h.eoh ?? 0));
     const pd = pindah(b), cl = CL.find((y) => y.holeid === b) ?? {};
     return { bhid: b, rig: [...new Set(xs.map((x) => x.rig))].join("/") || g.rig || "", mulai: (h.start_date ?? g.mulai ?? xs[0]?.tanggal ?? "").slice(0, 10), stop: (h.stop_date ?? e?.captured_at ?? pd?.stop ?? xs.at(-1)?.tanggal ?? "").slice(0, 10),
-      kedalaman: dalam, status: e?.status_akhir ?? (h.stop_date ? "EOH" : ""), alasan: e?.reason || alasanStop(e?.status_akhir ?? (h.stop_date ? "EOH" : "")), east: cl.east ?? h.east ?? "", north: cl.north ?? h.north ?? "", rl: cl.rl ?? h.rl ?? "", sistem: "UTM WGS84 Zona 51S", akurasi: cl.coord_akurasi_m ?? "", sumber_koord: cl.coord_source ?? h.coord_source ?? "",
+      kedalaman: dalam, status: istilahEoh(e?.status_akhir ?? (h.stop_date ? "EOH" : "")), alasan: istilahEoh(e?.reason) || alasanStop(e?.status_akhir ?? (h.stop_date ? "EOH" : "")), east: cl.east ?? h.east ?? "", north: cl.north ?? h.north ?? "", rl: cl.rl ?? h.rl ?? "", sistem: "UTM WGS84 Zona 51S", akurasi: cl.coord_akurasi_m ?? "", sumber_koord: cl.coord_source ?? h.coord_source ?? "",
       coring: +mC.toFixed(2), open: +mO.toFixed(2), recovery: (h.jumlah_conto > 0 && h.recovery_pct != null) ? +h.recovery_pct : cc.length ? +((100 * cc.reduce((s, x) => s + coreDihitung(x.core_m, +x.meter), 0)) / cc.reduce((s, x) => s + +x.meter, 0)).toFixed(1) : (h.recovery_pct ?? ""), sumber_recovery: h.jumlah_conto > 0 ? "logging" : "DDR",
       conto: h.jumlah_conto ?? "", limonit: h.tebal_limonit ?? "", saprolit: h.tebal_saprolit ?? "", redrill: [asalRedrill(b) ? `Redrill dari ${asalRedrill(b)}` : "", !e && !h.stop_date && pd ? `selesai (rig pindah ke ${pd.ke} sesudah ${pd.stop})` : ""].filter(Boolean).join("; ") }; };
   // titik selesai dalam periode → baris tabel BASTP
   const barisT = (b) => { const r = ringkas(b); return { bhid: b, rig: r.rig, mulai: r.mulai, stop: r.stop, kedalaman: r.kedalaman, status: r.status, coring: r.coring, open: r.open, recovery: r.recovery, conto: r.conto, ket: r.redrill }; };
   const KUNCI_BA = ["east", "north", "rl", "sistem", "akurasi", "rig", "mulai", "stop", "status", "kedalaman", "coring", "open", "recovery", "conto", "limonit", "saprolit", "alasan", "redrill"];
-  const segarIsiBA = (I, rk) => { let n = 0; const man = new Set(I.manual ?? []);
+  const segarIsiBA = (I, rk) => { let n = 0; const man = new Set([...(I.manual ?? []), ...(I.istilah ? [] : ["status", "alasan"])]); // surat lama yang sudah ditandatangani: status & alasan tidak disentuh
     for (const k of KUNCI_BA) { const v = rk[k] ?? ""; if (man.has(k) || v === "" || String(I[k] ?? "") === String(v)) continue; I[k] = v; n++; } return n; };
   // v.221: recovery > 100 % di BA/BASTP yang belum FINAL (angka lama atau ketikan) diganti nilai database; swelling dihitung 100 %
   const recBA = (v, b) => { if (!(Number(String(v ?? "").replace(",", ".")) > 100)) return v; const x = Number(ringkas(b).recovery); return Number.isFinite(x) && x > 0 ? Math.min(100, x) : 100; };
   const batasRecBA = (I, b) => { if (I.recovery != null) I.recovery = recBA(I.recovery, I.bhid || b); if (Array.isArray(I.titik)) I.titik = I.titik.map((t) => ({ ...t, recovery: recBA(t.recovery, t.bhid) })); return I; };
-  const segarBA = (r) => { if (r.status === "FINAL") return r; const I = { ...(r.isi ?? {}) }, man = new Set(I.manual ?? []);
+  const segarBA = (r, belumTtd) => { if (r.status === "FINAL") return r; const I = { ...(r.isi ?? {}) }; if (I.istilah || belumTtd) isiEoh(I);
     if (r.jenis === "BA_STOP") segarIsiBA(I, ringkas(I.bhid || r.bhid));
     batasRecBA(I, r.bhid); kunciTTD(I, r); return { ...r, isi: I }; };
   // v.91: penanda tangan TERKUNCI — wellsite = penanda tangan WELL SITE di DDR titik itu; pihak NPG = Site Representative pilihan di form (v.224)
   // simpan data terbaru (penanda tangan terkunci, data lubang) ke BA DRAFT sebelum dilihat/dicetak, supaya TTD otomatis memakai nama yang benar
-  const simpanSegar = async (r) => { const r2 = segarBA(r); if (r.status !== "FINAL" && JSON.stringify(r2.isi) !== JSON.stringify(r.isi)) await sb.from("berita_acara").update({ isi: r2.isi, updated_at: new Date().toISOString() }).eq("id", r.id); return r2; };
+  const simpanSegar = async (r) => { const r2 = segarBA(r, r.status !== "FINAL" && !r.isi?.istilah && (await baBelumTtd(r.id))); if (r.status !== "FINAL" && JSON.stringify(r2.isi) !== JSON.stringify(r.isi)) await sb.from("berita_acara").update({ isi: r2.isi, updated_at: new Date().toISOString() }).eq("id", r.id); return r2; };
   const kunciTTD = (I, r) => { if (r.jenis === "BA_STOP") { const w = WSG[I.bhid || r.bhid]; if (w) I.geologist = w; I.geologist_jabatan = "Wellsite Geologist"; }
     I.penerima = I.penerima || siteRepBawaan(r.project); I.penerima_jabatan = SITE_REP.jabatan; I.penerima_pt = KOP.pemberi; return I; };
   const titikPeriode = (f, t) => bhs.filter((b) => !RDR[b]).filter((b) => { const r = ringkas(b); return selesai(b) && r.stop >= f && r.stop <= t; }).map(barisT);
@@ -11124,13 +11151,13 @@ async function baView(v) {
       const draf = (ada ?? []).find((x) => x.status !== "FINAL");
       if (draf) { toast(`BA stop bor ${b} sudah ada (DRAFT) — dibuka untuk diedit`); return edit(draf.id); }
       if ((ada ?? []).length && !confirm(`BA stop bor ${b} sudah FINAL. Buat BA baru lagi?`)) return;
-      const isi = { ...ringkas(b), ...ttdAwal("BA_STOP", b), catatan: "", pernyataan: "Pada hari ini telah dilakukan pemberhentian pemboran (stop bor) pada titik tersebut di atas dengan rincian sebagai berikut. Berita acara ini dibuat dengan sebenarnya untuk dipergunakan sebagaimana mestinya." };
+      const isi = { ...ringkas(b), istilah: "EOH", ...ttdAwal("BA_STOP", b), catatan: "", pernyataan: "Pada hari ini telah dilakukan pemberhentian pemboran (stop bor) pada titik tersebut di atas dengan rincian sebagai berikut. Berita acara ini dibuat dengan sebenarnya untuk dipergunakan sebagaimana mestinya." };
       const { data, error } = await sb.from("berita_acara").insert({ jenis: "BA_STOP", nomor: await nomor("BA_STOP"), bhid: b, isi, project: proyekAktif() || null }).select("id").single(); if (error) return ($("#baE").textContent = error.message);
       await daftar(); await edit(data.id);
     } finally { tb.disabled = false; } };
   $("#baBuat2").onclick = async () => { const f = $("#baF").value, t = $("#baT").value, t0 = t; if (!f || !t || f > t) return ($("#baE").textContent = "Isi periode dengan benar.");
     const titik = titikPeriode(f, t);
-    const isi = { ...ttdAwal("BASTP"), titik, pekerjaan: "Jasa pemboran eksplorasi — site PT Luwuk Gas Sejati", rencana: "14", cek: BASTP_CEK.map((t) => ({ t, ya: "Ya" })), catatan: "",
+    const isi = { ...ttdAwal("BASTP"), istilah: "EOH", titik, pekerjaan: "Jasa pemboran eksplorasi — site PT Luwuk Gas Sejati", rencana: "14", cek: BASTP_CEK.map((t) => ({ t, ya: "Ya" })), catatan: "",
       serah: BASTP_SERAH.map((t) => ({ t, ya: "Ya", ket: /Database/.test(t) ? `File Excel ekspor database s/d ${t0 ?? ""} (semua sheet) + akses baca aplikasi` : "" })),
       penutup: "Dengan ditandatanganinya Berita Acara ini, PIHAK KEDUA menyatakan telah menerima hasil pekerjaan beserta data dan dokumen tersebut di atas dari PIHAK PERTAMA. Berita Acara ini dibuat dalam rangkap 2 (dua), masing-masing mempunyai kekuatan hukum yang sama, untuk dipergunakan sebagaimana mestinya.", pernyataan: `PIHAK PERTAMA menyerahkan kepada PIHAK KEDUA, dan PIHAK KEDUA menerima dari PIHAK PERTAMA, hasil pekerjaan pemboran eksplorasi periode ${f} s/d ${t} beserta seluruh data, dokumen dan database pemboran dengan rincian sebagai berikut.` };
     const { data, error } = await sb.from("berita_acara").insert({ jenis: "BASTP", nomor: await nomor("BASTP"), dari: f, sampai: t, isi, project: proyekAktif() || null }).select("id").single(); if (error) return ($("#baE").textContent = error.message);
@@ -11139,6 +11166,7 @@ async function baView(v) {
   const edit = async (id) => { const { data: r, error } = await sb.from("berita_acara").select("*").eq("id", id).maybeSingle(); if (error) return alert(error.message);
     if (!r) return alert("Berita acara tersimpan, tetapi tidak terbaca di proyek yang sedang aktif. Coba pilih proyek lain di kepala aplikasi, lalu buka lagi dari daftar.");
     const I = r.status === "FINAL" ? r.isi ?? {} : kunciTTD({ ...(r.isi ?? {}) }, r), TK = new Set(["geologist", "geologist_jabatan", "penerima", "penerima_jabatan", "penerima_pt"]);
+    if (r.status !== "FINAL" && (I.istilah || (await baBelumTtd(id)))) isiEoh(I);
     const inp = (k, l, w = "1 1 150px") => `<div style="flex:${w}"><label>${l}${TK.has(k) ? ' <span class="muted" style="font-size:11px">🔒 otomatis</span>' : ""}</label><input data-k="${k}" value="${esc(I[k] ?? "")}"${TK.has(k) ? ' readonly style="background:#EEF3F0;color:#333"' : ""}></div>`, kunci = r.status === "FINAL" && me?.role !== "admin";
     // v.224: dropdown Site Representative — terkunci bila BA sudah FINAL atau Site Rep. sudah tanda tangan (buka lewat 🔓 Buka TTD)
     let ttdRep = null, namaRep = [];
@@ -11161,10 +11189,10 @@ async function baView(v) {
     let rkBA = null;
     if (r.jenis === "BA_STOP" && r.status !== "FINAL" && (I.bhid || r.bhid)) { rkBA = ringkas(I.bhid || r.bhid); const n = segarIsiBA(I, rkBA); if (n) nBaru = -n; }
     if (r.status !== "FINAL") batasRecBA(I, r.bhid);
-    const kolomT = [["bhid", "Titik"], ["rig", "Rig"], ["mulai", "Mulai"], ["stop", "Stop"], ["kedalaman", "Kedalaman (m)"], ["status", "EOH/STB"], ["coring", "Coring (m)"], ["open", "Open hole (m)"], ["recovery", "Recovery (%)"], ["conto", "Sample"], ["ket", "Ket."]];
+    const kolomT = [["bhid", "Titik"], ["rig", "Rig"], ["mulai", "Mulai"], ["stop", "Stop"], ["kedalaman", "Kedalaman (m)"], ["status", "Status"], ["coring", "Coring (m)"], ["open", "Open hole (m)"], ["recovery", "Recovery (%)"], ["conto", "Sample"], ["ket", "Ket."]];
     $("#baEd").innerHTML = `<div class="card"><h3>✏️ Edit ${r.jenis === "BASTP" ? "BASTP" : "BA stop bor " + esc(r.bhid)}</h3>${kunci ? `<p class="err">Sudah FINAL — hanya admin yang bisa mengubah.</p>` : ""}
       <div class="row" style="flex-wrap:wrap"><div style="flex:2 1 220px"><label>Nomor</label><input id="eaN" value="${esc(r.nomor ?? "")}"></div>${inp("tempat", "Tempat")}${inp("tanggal", "Tanggal")}</div>
-      ${r.jenis === "BA_STOP" ? `<div class="row" style="flex-wrap:wrap">${inp("bhid", "Hole ID")}${inp("rig", "Rig")}${inp("mulai", "Tgl mulai")}${inp("stop", "Tgl stop")}${inp("status", "Status (EOH/STB)")}${inp("kedalaman", "Kedalaman akhir (m)")}</div>
+      ${r.jenis === "BA_STOP" ? `<div class="row" style="flex-wrap:wrap">${inp("bhid", "Hole ID")}${inp("rig", "Rig")}${inp("mulai", "Tgl mulai")}${inp("stop", "Tgl stop")}${inp("status", "Status akhir")}${inp("kedalaman", "Kedalaman akhir (m)")}</div>
         <div class="row" style="flex-wrap:wrap">${inp("alasan", "Alasan stop (pilih template atau ketik)", "2 1 240px").replace('data-k="alasan"', 'data-k="alasan" list="dlAlasan"')}<datalist id="dlAlasan">${ALASAN_STOP.map((x) => `<option value="${esc(x)}">`).join("")}</datalist>${inp("redrill", "Redrill")}</div>
         <div class="row" style="flex-wrap:wrap">${inp("east", "East / X")}${inp("north", "North / Y")}${inp("rl", "Elevasi / Z")}${inp("akurasi", "Akurasi GPS (± m)")}${inp("sistem", "Sistem koordinat")}</div>
         <div class="row" style="flex-wrap:wrap">${inp("coring", "Coring (m)")}${inp("open", "Open hole (m)")}${inp("recovery", "Recovery (%)")}${inp("conto", "Jumlah sample")}${inp("limonit", "Tebal limonit (m)")}${inp("saprolit", "Tebal saprolit (m)")}</div>`
@@ -11494,7 +11522,7 @@ async function cetakBA(id, opsi = {}) {
     const ttd = (sg, sl) => ((sg ?? []).some((g) => g.slot === sl) ? "✓" : "–");
     const kepala = (no, judul, ket) => `<section class="alir lamp"><h2>LAMPIRAN ${no} — ${judul}</h2><div class="no">Nomor BASTP: ${esc(r.nomor ?? "")}</div>${ket ? `<p style="font-size:11px">${ket}</p>` : ""}`;
     const L1 = kepala(1, "BERITA ACARA STOP BOR", `${BA.length} berita acara stop bor untuk ${BH.length} titik yang diserahkan. Dokumen lengkap tiap BA dapat dibuka di aplikasi X-Terra (menu Database utama → Berita acara).`)
-      + `<table class="d"><tr><th>No</th><th>Nomor BA</th><th>Titik</th><th>Tanggal stop</th><th>Kedalaman (m)</th><th>Status akhir</th><th>TTD Wellsite</th><th>TTD Site Rep.</th><th>Status</th></tr>${BA.map((b, i) => `<tr><td>${i + 1}</td><td>${esc(b.nomor ?? "")}</td><td>${esc(b.bhid ?? "")}</td><td>${esc(b.isi?.stop ?? "")}</td><td>${esc(b.isi?.kedalaman ?? "")}</td><td>${esc(b.isi?.status ?? "")}</td><td style="text-align:center">${ttd(b.ba_signature, "WELLSITE")}</td><td style="text-align:center">${ttd(b.ba_signature, "SITE_REP")}</td><td>${esc(b.status)}</td></tr>`).join("") || `<tr><td colspan="9">Belum ada BA stop bor tersimpan untuk titik ini.</td></tr>`}</table></section>`;
+      + `<table class="d"><tr><th>No</th><th>Nomor BA</th><th>Titik</th><th>Tanggal stop</th><th>Kedalaman (m)</th><th>Status akhir</th><th>TTD Wellsite</th><th>TTD Site Rep.</th><th>Status</th></tr>${BA.map((b, i) => `<tr><td>${i + 1}</td><td>${esc(b.nomor ?? "")}</td><td>${esc(b.bhid ?? "")}</td><td>${esc(b.isi?.stop ?? "")}</td><td>${esc(b.isi?.kedalaman ?? "")}</td><td>${esc((I.istilah ? istilahEoh(b.isi?.status) : b.isi?.status) ?? "")}</td><td style="text-align:center">${ttd(b.ba_signature, "WELLSITE")}</td><td style="text-align:center">${ttd(b.ba_signature, "SITE_REP")}</td><td>${esc(b.status)}</td></tr>`).join("") || `<tr><td colspan="9">Belum ada BA stop bor tersimpan untuk titik ini.</td></tr>`}</table></section>`;
     const L2 = kepala(2, "FORM PENGIRIMAN SAMPLE", `${KPx.length} form pengiriman · ${KPx.reduce((a, k) => a + (k.kirim_preparasi_item?.[0]?.count ?? 0), 0)} sample.`)
       + `<table class="d"><tr><th>No</th><th>Nomor form</th><th>Titik</th><th>Tanggal</th><th>Sample</th><th>Karung</th><th>No. segel</th><th>Pengirim</th><th>Penerima</th><th>Status</th></tr>${KPx.map((k, i) => `<tr><td>${i + 1}</td><td>${esc(k.no_kirim)}</td><td>${esc(bhKs(k.no_kirim))}</td><td>${esc(k.tanggal ?? "")}</td><td style="text-align:right">${k.kirim_preparasi_item?.[0]?.count ?? 0}</td><td style="text-align:right">${k.jumlah_karung ?? ""}</td><td>${esc(k.no_segel ?? "")}</td><td>${esc(k.pengirim ?? "")}${k.pengirim_ttd_at ? " ✓" : ""}</td><td>${esc(k.penerima ?? "")}${k.penerima_ttd_at ? " ✓" : ""}</td><td>${esc(k.penerima_ttd_at ? "DITERIMA" : k.status)}</td></tr>`).join("") || `<tr><td colspan="10">Belum ada form pengiriman sample.</td></tr>`}</table></section>`;
     const L3 = kepala(3, "DAILY DRILLING REPORT (DDR)", `${DD.length} DDR · coring ${d2(DD.reduce((a, d) => a + m2(d.coring), 0))} m · open hole ${d2(DD.reduce((a, d) => a + m2(d.open_hole), 0))} m. ✓ = sudah ditandatangani.`)
@@ -11509,7 +11537,7 @@ async function cetakBA(id, opsi = {}) {
   const tglPanjang = (t) => { try { return new Date(t + "T12:00:00").toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" }); } catch { return t; } };
   const baris = (l, v) => `<tr><td style="width:38%">${l}</td><td>${esc(v ?? "") || "-"}</td></tr>`;
   const isi = bast ? `<table>${baris("Pekerjaan", I.pekerjaan)}${baris("Periode", `${r.dari} s/d ${r.sampai}`)}${baris("Jumlah titik diserahkan", `${(I.titik ?? []).length}${I.rencana ? ` dari ${I.rencana} titik rencana` : ""}`)}${baris("Total kedalaman (m)", (I.titik ?? []).reduce((s, t) => s + (+String(t.kedalaman).replace(",", ".") || 0), 0).toFixed(2))}</table>
-      <table class="d"><tr><th>No</th><th>Titik</th><th>Rig</th><th>Mulai</th><th>Stop</th><th>Kedalaman (m)</th><th>EOH/STB</th><th>Coring (m)</th><th>Open hole (m)</th><th>Recovery (%)</th><th>Sample</th><th>Ket.</th></tr>${(I.titik ?? []).map((t, i) => `<tr><td>${i + 1}</td>${["bhid", "rig", "mulai", "stop", "kedalaman", "status", "coring", "open", "recovery", "conto", "ket"].map((k) => `<td>${esc(t[k] ?? "")}</td>`).join("")}</tr>`).join("")}</table>
+      <table class="d"><tr><th>No</th><th>Titik</th><th>Rig</th><th>Mulai</th><th>Stop</th><th>Kedalaman (m)</th><th>${I.istilah ? "Status" : "EOH/STB"}</th><th>Coring (m)</th><th>Open hole (m)</th><th>Recovery (%)</th><th>Sample</th><th>Ket.</th></tr>${(I.titik ?? []).map((t, i) => `<tr><td>${i + 1}</td>${["bhid", "rig", "mulai", "stop", "kedalaman", "status", "coring", "open", "recovery", "conto", "ket"].map((k) => `<td>${esc(t[k] ?? "")}</td>`).join("")}</tr>`).join("")}</table>
       <h3>2. Kriteria penerimaan pekerjaan</h3><table>${(I.cek ?? []).map((c) => `<tr><td>${esc(c.t)}</td><td style="width:90px;text-align:center"><b>${esc(c.ya)}</b></td></tr>`).join("")}</table>`
     : `<table>${baris("Hole ID", I.bhid)}${I.redrill ? baris("Keterangan", I.redrill) : ""}${baris("Rig", I.rig)}${baris("Tanggal mulai bor", I.mulai)}${baris("Tanggal stop bor", I.stop)}${baris("Status akhir", I.status)}${baris("Kedalaman akhir (m)", I.kedalaman)}${baris("Alasan stop", I.alasan)}
       ${baris("Koordinat East / X", I.east)}${baris("Koordinat North / Y", I.north)}${baris("Elevasi / Z", I.rl)}${baris("Akurasi koordinat (± m)", I.akurasi)}${baris("Sistem koordinat", I.sistem)}${baris("Panjang coring (m)", I.coring)}${baris("Panjang open hole (m)", I.open)}${baris("Recovery core (%)", I.recovery)}${baris("Jumlah sample", I.conto)}${baris("Tebal limonit (m)", I.limonit)}${baris("Tebal saprolit (m)", I.saprolit)}</table>`;
