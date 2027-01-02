@@ -498,7 +498,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2027-01-01.250";
+const APP_VERSION = "2027-01-02.251";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -6457,7 +6457,7 @@ const KD_FORMAL = [
   // ejaan & istilah
   [/\b(?:barell+|barel|vore barrel|barrell|core barell)\b/gi, "barrel"], [/\bcore barrel\b|\bbarrel\b/gi, "core barrel"], [/\b(?:batang|stang) root\b|\broot (?=sta?c?k)/gi, "batang bor "], [/\bstang\b/gi, "batang bor"],
   [/\bstak\b|\bstuck\b/gi, "terjepit"], [/\bst(?:eak|ake) ?out\b/gi, "stake out"], [/\bgir ?box\b|\bgeer ?box\b|\bgear ?box\b/gi, "gearbox"], [/\bbolder\b/gi, "boulder"], [/\bsap\b/gi, "saprolit"], [/\bsaprolite\b/gi, "saprolit"], [/\bzona BD\b/gi, "zona bedrock"], [/\bspeed mempam\b/gi, "speed mempam"],
-  [/\bNPC-DSN/gi, "NPG-DSN"], [/\bNPG-DSN ?(\d)/gi, "NPG-DSN-$1"], [/\brig ?0?(\d)\b/gi, "Rig $1"], [/\bketitik\b/gi, "ke titik"], [/\bkepermukaan\b/gi, "ke permukaan"], [/\bsehinbgga\b/gi, "sehingga"], [/\bcuttingan\b/gi, "cutting"], [/\bdi (keluar|naik|angkat|buka|bor|tambah|ganti|tumbuk)( kan|kan)?\b/gi, (_, a, b) => "di" + a.toLowerCase() + (b ? "kan" : "")], [/\bmaterial nya\b/gi, "material"],
+  [/\bterjepet\b/gi, "terjepit"], [/\bN(?:PC|GP)-DSN/gi, "NPG-DSN"], [/\bNPG-DSN ?(\d)/gi, "NPG-DSN-$1"], [/\brig ?0?(\d)\b/gi, "Rig $1"], [/\bketitik\b/gi, "ke titik"], [/\bkepermukaan\b/gi, "ke permukaan"], [/\bsehinbgga\b/gi, "sehingga"], [/\bcuttingan\b/gi, "cutting"], [/\bdi (keluar|naik|angkat|buka|bor|tambah|ganti|tumbuk)( kan|kan)?\b/gi, (_, a, b) => "di" + a.toLowerCase() + (b ? "kan" : "")], [/\bmaterial nya\b/gi, "material"],
   [/\bwater ?(?:table|tebel)\b/gi, "muka air tanah"], [/\bfini?sh? safety\b/gi, "Pengeboran dihentikan demi keselamatan"], [/\bclay-rich saprolit\b/gi, "Saprolit kaya lempung"], [/\bslow drilling progress\b/gi, "Kemajuan pengeboran lambat"],
   [/\bloss by mud and muka air tanah ([\d.,]+) m from ([\d.,]+) to ([\d.,]+)/gi, "Loss $1 m pada kedalaman $2–$3 m akibat lumpur dan muka air tanah"],
   // kedalaman & jam
@@ -6506,11 +6506,35 @@ function kumpulKendala(dd, ev) {
   for (const x of out) x.formal = kdFormal(x.teks);
   return out.sort((a, b) => a.rig.localeCompare(b.rig, "id", { numeric: true }) || a.tgl.localeCompare(b.tgl));
 }
+// ---------- v.251: lama moving tiap rig, dari rincian jam DDR ----------
+// Baris moving = keterangan jam menyebut moving/pindah, atau "DRILL SITE PREPARATION" tanpa keterangan pada hari yang catatan/kejadiannya menyebut moving.
+// Satu perpindahan berjalan sampai rig mulai coring lagi, jadi moving yang melewati hari dijumlahkan. Jam yang tidak wajar tidak dihitung, hanya ditandai.
+const MV_KATA = /moving|movingkan|\bpindah/i;
+const jamMenit = (mn) => { const j = Math.floor(mn / 60), m = Math.round(mn % 60); return [j ? `${j} jam` : "", m || !j ? `${m} menit` : ""].filter(Boolean).join(" "); };
+// shift siang yang "selesai" lebih awal dari "mulai" (mis. 13:00–02:45) = salah ketik, bukan lewat tengah malam
+const durWajar = (d, h) => { const a = hm2min(h.mulai), b = hm2min(h.selesai); return a === null || b === null || a === b || (b < a && d.shift !== "MALAM") ? null : durMin(h.mulai, h.selesai); };
+function hitungMoving(dd, ev) {
+  const out = [], jalan = {}, asal = {}, titikK = (t) => { const m = /\b(?:ke|to)\s+(?:titik\s+)?(?:selanjutnya\s*)?\(?\s*((?:N[PG]{2}|NPC)[- ]*DSN[- ]*\d+|PH ?\d+)/i.exec(t ?? ""); return m ? m[1].toUpperCase().replace(/^(?:N[PG]{2}|NPC)[- ]*DSN[- ]*(\d+)$/, "NPG-DSN-$1").replace(/^PH (\d)/, "PH$1") : null; };
+  for (const d of [...dd].sort((a, b) => a.report_date.localeCompare(b.report_date) || (a.shift === "MALAM") - (b.shift === "MALAM"))) {
+    const H = d.hours ?? [], r = d.rig, sebut = MV_KATA.test(d.notes ?? "") || ev.some((e) => e.rig === r && e.tgl === d.report_date), adaCoring = (d.coring ?? []).length + (d.open_hole ?? []).length > 0;
+    const isMv = (h) => jamMoving(d, h, ev), bor = (h) => /DRILLING$/.test(h.kategori ?? "");
+    const selesai = () => { if (jalan[r]) { jalan[r].tujuan = d.bhid || jalan[r].tujuan; delete jalan[r]; } asal[r] = d.bhid; };
+    const buka = () => (jalan[r] ??= (out.push({ rig: r, asal: asal[r] ?? null, tujuan: null, seg: [] }), out.at(-1)));
+    for (const h of H) {
+      if (bor(h)) selesai();
+      else if (isMv(h)) { const M = buka(); M.seg.push({ tgl: d.report_date, mulai: h.mulai, selesai: h.selesai, mn: durWajar(d, h) }); M.tujuan = (d.bhid && d.bhid !== M.asal ? d.bhid : titikK(h.ket) ?? titikK(d.notes)) ?? M.tujuan; }
+    }
+    if (!H.some(bor) && adaCoring) selesai(); // jam tidak diisi tetapi ada meter bor
+    else if (!H.some(isMv) && sebut && !adaCoring) { const M = buka(); M.seg.push({ tgl: d.report_date, mulai: null, selesai: null, mn: null }); M.tujuan = (d.bhid && d.bhid !== M.asal ? d.bhid : titikK(d.notes)) ?? M.tujuan; }
+  }
+  return out.map((m) => ({ ...m, tujuan: m.tujuan === m.asal ? null : m.tujuan, terbuka: jalan[m.rig] === m }));
+}
+const jamMoving = (d, h, ev) => MV_KATA.test(h.ket ?? "") || (h.kategori === "DRILL SITE PREPARATION" && !String(h.ket ?? "").trim() && (MV_KATA.test(d.notes ?? "") || ev.some((e) => e.rig === d.rig && e.tgl === d.report_date)));
 // ---------- Pesan WhatsApp progres pekerjaan untuk client ----------
 // Disusun dari data X-Terra (meter bor, lubang, conto, recovery, kendala). Tanpa data internal: BBM/oli, biaya, nama crew, kepatuhan operator.
 async function waProgresClient(st0) {
   if (!online()) return alert("Menyusun pesan WA perlu sinyal internet.");
-  const S = { format: "rig", jenis: "harian", salam: "Bapak/Ibu", pengirim: me?.full_name ?? "", lubang: true, kum: true, conto: true, kendala: true, rencana: "", catatan: "", ...JSON.parse(localStorage.getItem("waProgres") || "{}") };
+  const S = { format: "rig", jenis: "harian", salam: "Bapak/Ibu", pengirim: me?.full_name ?? "", lubang: true, kum: true, conto: true, kendala: true, moving: true, rencana: "", catatan: "", ...JSON.parse(localStorage.getItem("waProgres") || "{}") };
   S.rencana = ""; S.catatan = ""; S.kendala = true; // v.241: kendala selalu ikut saat dibuka; isi bebas tidak dibawa ke hari berikutnya
   const m = modal(`<h3 style="margin-top:0">💬 Pesan WhatsApp progres untuk client</h3>
     <p class="muted" style="margin-top:0">Disusun otomatis dari <b>DDR</b> (meter coring + open hole = progres resmi; foto run tidak dipakai), per titik bor untuk semua rig. Tidak memuat BBM/oli, biaya, nama crew maupun kepatuhan operator. Periksa dulu, teks boleh diubah sebelum dikirim.</p>
@@ -6521,8 +6545,9 @@ async function waProgresClient(st0) {
     <div class="row" style="flex-wrap:wrap"><div style="flex:1 1 140px"><label>Sapaan</label><input id="waS" value="${esc(S.salam)}"></div><div style="flex:1 1 160px"><label>Nama pengirim</label><input id="waP" value="${esc(S.pengirim)}"></div></div>
     <label>Rencana kerja berikutnya (opsional)</label><textarea id="waR" rows="2" placeholder="mis. RIG 1 lanjut TG-014, RIG 2 pindah ke TG-021"></textarea>
     <label>Catatan lain (opsional)</label><textarea id="waC" rows="2" placeholder="mis. akses jalan ke blok B diperbaiki"></textarea>
-    <div style="display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 0;font-size:13px">${[["lubang", "Rincian per lubang"], ["kum", "Kumulatif vs target"], ["conto", "Conto & recovery (data geologi)"], ["kendala", "Kendala & standby"]].map(([k, l]) => `<label style="display:flex;gap:4px;align-items:center;margin:0"><input type="checkbox" data-wa="${k}" ${S[k] ? "checked" : ""} style="width:auto">${l}</label>`).join("")}</div>
+    <div style="display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 0;font-size:13px">${[["lubang", "Rincian per lubang"], ["kum", "Kumulatif vs target"], ["conto", "Conto & recovery (data geologi)"], ["moving", "Lama moving tiap rig"], ["kendala", "Kendala & standby"]].map(([k, l]) => `<label style="display:flex;gap:4px;align-items:center;margin:0"><input type="checkbox" data-wa="${k}" ${S[k] ? "checked" : ""} style="width:auto">${l}</label>`).join("")}</div>
     <details id="waKd" open style="margin:6px 0;border:1px solid #D5DDD9;border-radius:10px;padding:8px 10px"><summary style="font-weight:700;cursor:pointer" id="waKs">Kendala dari laporan</summary><div id="waKl" style="font-size:13px;margin-top:6px"></div></details>
+    <div id="waMv" style="font-size:13px;margin:6px 0;color:#9A3B00"></div>
     <label>Pratinjau pesan (boleh diubah)</label><textarea id="waX" rows="14" style="font-family:ui-monospace,monospace;font-size:12.5px">Menyusun…</textarea>
     <p class="muted" id="waI" style="font-size:12px;margin:4px 0"></p>
     <div class="row"><button class="sec" id="waB">Tutup</button><button class="sec" id="waK">Salin</button><a class="btn" id="waW" target="_blank" rel="noopener" style="flex:1;text-align:center;background:#1FA855;color:#fff;border-radius:10px;padding:11px 8px;font-weight:700;text-decoration:none">💬 Kirim lewat WhatsApp</a></div>`);
@@ -6539,20 +6564,24 @@ async function waProgresClient(st0) {
     const pf = await proyekFilter(), PJs = JSON.parse(localStorage.getItem("projects") || "[]"), PJ = PJs.find((p) => p.code === st0.proj) ?? (PJs.length === 1 ? PJs[0] : null);
     const { data: pj } = PJ ? await sb.from("project").select("*").eq("code", PJ.code).maybeSingle() : { data: null };
     const R = (q) => (st0.rig ? q.eq("rig", st0.rig) : pf ? q.in("rig", pf.rigs.length ? pf.rigs : ["-"]) : q);
-    const [{ data: dd }, { data: hl }, LB0, EV0] = await Promise.all([
+    const [{ data: dd }, { data: hl }, LB0, EV0, MV0] = await Promise.all([
       R(sb.from("ddr").select("rig,report_date,shift,bhid,coring,open_hole,hours,target_m,total_depth_m,status,notes").lte("report_date", to)).order("report_date").order("shift"),
       sb.from("v_dash_hole").select("bhid,stop_date,eoh,jumlah_conto,recovery_pct"),
       ambilLubangPeta(),
       R(sb.from("drill_event").select("rig,bhid,event_type,reason,captured_at").in("event_type", ["STANDBY", "PERBAIKAN", "LAINNYA", "SELESAI_BOR"]).not("reason", "is", null)
         .gte("captured_at", `${from}T00:00:00${ofsZona(TZ)}`).lte("captured_at", `${to}T23:59:59${ofsZona(TZ)}`)).order("captured_at"),
+      // penanda hari moving; mundur 14 hari supaya moving yang melewati hari terjumlah utuh
+      R(sb.from("drill_event").select("rig,captured_at").or("event_type.eq.PINDAH_TITIK,reason.ilike.*moving*")
+        .gte("captured_at", new Date(new Date(`${from}T00:00:00${ofsZona(TZ)}`).getTime() - 14 * 864e5).toISOString()).lte("captured_at", `${to}T23:59:59${ofsZona(TZ)}`)).order("captured_at"),
     ]);
     const ev = (EV0.data ?? []).map((e) => ({ ...e, tgl: new Date(e.captured_at).toLocaleDateString("sv-SE", { timeZone: TZ }) }));
     // v.147: sample terkirim = item form Kirim Preparasi berstatus DIKIRIM/DITERIMA s/d tanggal laporan (DRAFT belum dihitung)
     const kp = await sb.from("v_kirim_preparasi").select("kirim_id,bhid,sample_no,status,jumlah_karung,tanggal,depth_from").not("depth_from", "is", null).lte("tanggal", to).limit(5000).then((r) => r.data ?? null, () => null); // v.225: sampel pemetaan (tanpa depth) tidak ikut
     const LB = (LB0.data ?? []).filter((x) => (!pf || pf.bhids.includes(x.bhid) || x.status === "RENCANA") && (!st0.rig || !x.rig || x.rig === st0.rig || x.status === "RENCANA"));
     const ddP = (dd ?? []).filter((d) => !pf || !d.bhid || pf.bhids.includes(d.bhid) || pf.rigs.includes(d.rig));
+    const evM = (MV0.data ?? []).map((e) => ({ rig: e.rig, tgl: new Date(e.captured_at).toLocaleDateString("sv-SE", { timeZone: TZ }) }));
     const kd = kumpulKendala(ddP.filter((d) => d.report_date >= from && d.report_date <= to), ev).map((x) => ({ ...x, pakai: x.jenis === "KENDALA" }));
-    return (D = { from, to, PJ: pj ?? PJ, evGagal: !!EV0.error, kd, dd: ddP, hl: hl ?? [], LB, kp: kp && (!pf ? kp : kp.filter((x) => pf.bhids.includes(x.bhid))) });
+    return (D = { from, to, PJ: pj ?? PJ, evGagal: !!(EV0.error || MV0.error), kd, evM, mv: hitungMoving(ddP, evM), dd: ddP, hl: hl ?? [], LB, kp: kp && (!pf ? kp : kp.filter((x) => pf.bhids.includes(x.bhid))) });
   }
   // satu baris DDR → [{bhid, rig, from, to, m, core, jenis}] ; Hole ID per baris (DDR dua lubang) bila ada, selain itu Hole ID header
   const barisDDR = (d) => [...(d.coring ?? []).map((x) => ({ ...x, jenis: "coring" })), ...(d.open_hole ?? []).map((x) => ({ ...x, jenis: "open" }))]
@@ -6565,7 +6594,21 @@ async function waProgresClient(st0) {
     const G = new Map(); for (const x of D.kd) if (x.pakai && x.rig === r) { const k = `${x.bhid}|${x.formal.toLowerCase()}`; G.has(k) ? G.get(k).t.add(x.tgl) : G.set(k, { x, t: new Set([x.tgl]) }); }
     return [...G.values()].map(({ x, t }) => x.formal + (D.from === D.to ? "" : ` (${x.bhid ? x.bhid + ", " : ""}${[...t].sort().map(tglPendek).join(", ")})`));
   };
+  // v.251: satu baris per perpindahan rig di tanggal laporan. Jam kosong/tidak wajar → lamanya tidak ditulis di pesan, pengirim diberi tahu di layar.
+  const jamT = (x) => String(x).replace(":", "."), jalurMv = (x) => [x.asal, x.tujuan].filter(Boolean).length === 2 ? `${x.asal} → ${x.tujuan}` : x.tujuan ? `ke ${x.tujuan}` : x.asal ? `dari ${x.asal}` : "pindah titik";
+  const movingRig = (r) => D.mv.filter((x) => x.rig === r).map((x) => {
+    const ini = x.seg.filter((g) => g.tgl >= D.from && g.tgl <= D.to); if (!ini.length) return null;
+    const harian = D.from === D.to, jml = (a) => a.reduce((t, g) => t + g.mn, 0), utuh = (a) => a.every((g) => g.mn != null), tgl = [...new Set(x.seg.map((g) => g.tgl))];
+    const jam = harian ? ` (${ini.reduce((a, g) => { const k = a.at(-1); k && k[1] === g.mulai ? (k[1] = g.selesai) : a.push([g.mulai, g.selesai]); return a; }, []).map((k) => k.map(jamT).join("–")).join(", ")})` : ` (${[...new Set(ini.map((g) => g.tgl))].map(tglPendek).join(", ")})`;
+    const awal = ini.find((g) => g.mulai)?.mulai;
+    return `${jalurMv(x)}${utuh(ini) ? `, ${jamMenit(jml(ini))}${jam}` : harian && awal ? `, mulai pukul ${jamT(awal)}` : harian ? "" : jam}${x.seg.some((g) => g.tgl < D.from) && utuh(x.seg) ? `; total ${jamMenit(jml(x.seg))} sejak ${tglPendek(tgl[0])} (${tgl.length} hari)` : ""}`;
+  }).filter(Boolean);
+  const gambarMv = () => {
+    const W = D.mv.flatMap((x) => x.seg.filter((g) => g.mn == null && g.tgl <= D.to && x.seg.some((y) => y.tgl >= D.from && y.tgl <= D.to)).map((g) => `<b>${esc(x.rig)}</b>, ${tglPendek(g.tgl)}: ${g.mulai && g.selesai ? `jam moving ${esc(jamT(g.mulai))}–${esc(jamT(g.selesai))} tidak wajar` : "jam moving tidak diisi lengkap"}`));
+    $m("#waMv").innerHTML = W.length ? `⚠️ Lama moving tidak ditulis di pesan karena jam di DDR perlu dikoreksi:<br>${W.join("<br>")}` : "";
+  };
   const gambarKd = () => {
+    gambarMv();
     const J = { KENDALA: "", KEGIATAN: "kegiatan, bukan kendala", INTERNAL: "tampak internal" }, dipakai = $m('[data-wa="kendala"]').checked;
     $m("#waKs").textContent = `Kendala dari laporan: ${D.kd.filter((x) => x.pakai).length} dari ${D.kd.length} catatan masuk pesan`;
     $m("#waKl").innerHTML = (dipakai ? "" : `<p class="muted" style="margin:0 0 6px">Pilihan "Kendala & standby" sedang mati, jadi tidak ada yang masuk pesan.</p>`) + (D.kd.length ? D.kd.map((x, i) => `<label style="display:flex;gap:6px;align-items:flex-start;margin:0 0 5px;font-weight:400"><input type="checkbox" data-kd="${i}" ${x.pakai ? "checked" : ""} style="width:auto;margin-top:3px"><span><b>${esc(x.rig)}</b> ${esc(x.bhid ?? "")}${D.from === D.to ? "" : ` · ${tglPendek(x.tgl)}`}: ${esc(x.formal)}${x.formal !== x.teks ? `<br><span class="muted" style="font-size:12px">Catatan asli: ${esc(x.teks)}</span>` : ""}${J[x.jenis] ? ` <i class="muted">(${J[x.jenis]})</i>` : ""}</span></label>`).join("") : `<p class="muted" style="margin:0">Tidak ada catatan kendala di laporan tanggal ini.</p>`);
@@ -6574,7 +6617,7 @@ async function waProgresClient(st0) {
   // v.213: keterangan lanjutan untuk client — ada rig yang moving/setting (tanpa meter bor di tanggal laporan, atau lubangnya selesai)
   // → "Continue moving, setting and drilling"; semua rig sedang mengebor → "Continue drilling".
   const selesaiPada = (b, to) => { const h = D.hl.find((x) => x.bhid === b); if (h?.stop_date) return h.stop_date.slice(0, 10) <= to; return ["EOH", "STB"].includes(D.LB.find((x) => x.bhid === b)?.status); };
-  const rigMoving = (r, to, semua) => { const xs = semua.filter((x) => x.rig === r && x.tgl === to); if (!xs.length) return true; const akhir = xs.reduce((a, x) => (x.to >= a.to ? x : a)); return selesaiPada(akhir.bhid, to); };
+  const rigMoving = (r, to, semua) => { if (D.mv.some((x) => x.rig === r && x.terbuka && x.seg.at(-1).tgl === to)) return true; const xs = semua.filter((x) => x.rig === r && x.tgl === to); if (!xs.length) return true; const akhir = xs.reduce((a, x) => (x.to >= a.to ? x : a)); return selesaiPada(akhir.bhid, to); };
   const ketLanjut = () => { const { to, dd } = D, semua = dd.flatMap(barisDDR), rigs = [...new Set(dd.filter((d) => d.report_date === to).map((d) => d.rig).filter(Boolean))];
     if (!rigs.length) return ""; return rigs.some((r) => rigMoving(r, to, semua)) ? "Continue moving, setting and drilling" : "Continue drilling"; };
   // v.147: baris sample terkirim / belum terkirim (per titik bor yang sudah dibor)
@@ -6602,7 +6645,7 @@ async function waProgresClient(st0) {
     let mHari = 0, cHari = 0;
     for (const r of rigs) {
       const xsR = per.filter((x) => x.rig === r), titik = [...new Set(xsR.map((x) => x.bhid))], dR = ddPer.filter((d) => d.rig === r);
-      const K = {}; for (const d of dR) for (const h of d.hours ?? []) if (KENDALA.includes(h.kategori)) { const mn = durMin(h.mulai, h.selesai); if (mn) { const k = NAMA_K[h.kategori] + (h.ket ? ` (${kdFormal(kdRapi(h.ket))})` : ""); K[k] = (K[k] ?? 0) + mn; } }
+      const K = {}; for (const d of dR) for (const h of d.hours ?? []) if (KENDALA.includes(h.kategori) && !(o.moving && jamMoving(d, h, D.evM))) { const mn = durWajar(d, h); if (mn) { const k = NAMA_K[h.kategori] + (h.ket ? ` (${kdFormal(kdRapi(h.ket))})` : ""); K[k] = (K[k] ?? 0) + mn; } }
       const sbT = Object.entries(K).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${fm(v / 60)} jam ${k}`).join("; ");
       const kdR = kendalaRig(r), daftarT = titik.length ? titik : [dR[0]?.bhid ?? "-"];
       for (const b of daftarT) {
@@ -6613,6 +6656,7 @@ async function waProgresClient(st0) {
         if (o.conto) { L.push(`• Recovery : ${rc != null ? fm(rc, 0) + "%" : "–"}`); L.push(`• Jumlah sampel : ${nc || "–"}`); }
         const sl = xs.length && ["EOH", "STB"].includes(stat(b)) ? `${stat(b)} (${f2(dalam(b))} m) · ` : "", mv = rigMoving(r, to, semua);
         L.push(`• Status : ${sl}${mv ? "Continue moving, setting and drilling" : "Continue drilling"}`);
+        if (o.moving && b === daftarT.at(-1)) for (const x of movingRig(r)) L.push(`• Moving : ${x}`);
         // standby & kendala tercatat per rig: ditulis sekali, di titik terakhir rig itu
         if (o.kendala && b === daftarT.at(-1)) { L.push(`• Standby : ${sbT || "–"}`); L.push(...(kdR.length ? ["• Kendala :", ...kdR.map((x) => `   – ${x}`)] : ["• Kendala : tidak ada yang tercatat"])); }
         if (asal && o.conto) { const xa = semua.filter((x) => x.bhid === asal), ra = rec(xa);
@@ -6680,8 +6724,12 @@ async function waProgresClient(st0) {
         if (ci) L.push(`• Recovery core rata-rata: ${fm((100 * cr.reduce((s, x) => s + x.core, 0)) / ci, 0)}%`); }
       L.push("");
     }
+    if (o.moving) {
+      const MR = rigs.map((r) => [r, movingRig(r)]).filter(([, x]) => x.length);
+      if (MR.length) L.push(`🚚 *Moving rig*`, ...MR.flatMap(([r, x]) => x.map((y) => `• ${r}: ${y}`)), "");
+    }
     if (o.kendala) {
-      const K = {}; for (const d of ddPer) for (const h of d.hours ?? []) if (KENDALA.includes(h.kategori)) { const mn = durMin(h.mulai, h.selesai); if (mn) { const k = `${NAMA_K[h.kategori]}${h.ket ? ` (${kdFormal(kdRapi(h.ket))})` : ""}`; K[k] = (K[k] ?? { m: 0, r: new Set() }); K[k].m += mn; K[k].r.add(d.rig); } }
+      const K = {}; for (const d of ddPer) for (const h of d.hours ?? []) if (KENDALA.includes(h.kategori) && !(o.moving && jamMoving(d, h, D.evM))) { const mn = durWajar(d, h); if (mn) { const k = `${NAMA_K[h.kategori]}${h.ket ? ` (${kdFormal(kdRapi(h.ket))})` : ""}`; K[k] = (K[k] ?? { m: 0, r: new Set() }); K[k].m += mn; K[k].r.add(d.rig); } }
       const top = Object.entries(K).sort((a, b) => b[1].m - a[1].m).filter(([, x]) => x.m >= 15).slice(0, 5);
       const rigK = [...new Set([...rigs, ...D.kd.map((x) => x.rig)])].map((r) => [r, kendalaRig(r)]), ada = rigK.filter(([, k]) => k.length), nihil = rigK.filter(([, k]) => !k.length).map(([r]) => r);
       L.push(`⚠️ *Kendala di lapangan*`);
