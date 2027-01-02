@@ -498,7 +498,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2027-01-02.251";
+const APP_VERSION = "2027-01-02.252";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -9710,6 +9710,13 @@ async function simpanSk(path, blob) { try { if (!(await (await modulSketsa()).ba
 async function ambilSk(path) { try { return (await (await (await caches.open(RAK_SK)).match(kunciSk(path)))?.blob()) ?? null; } catch { return null; } }
 async function buangSk(path) { urlFotoMap.delete(path); try { await (await caches.open(RAK_SK)).delete(kunciSk(path)); } catch {} }
 const urlSatu = async (path) => { const b = await ambilSk(path); if (b) return URL.createObjectURL(b); if (!online()) return null; return (await sb.storage.from("mapping-files").createSignedUrl(path, 3600)).data?.signedUrl ?? null; };
+// v.252: tombol Buka di Database utama → folder Mapping. Foto tampil di dalam aplikasi (bisa diperbesar), file lain (GPX/KML/PDF) lewat bukaFile
+async function bukaFileMapping(path) {
+  if (!/\.(jpe?g|png|webp|gif)$/i.test(path)) return bukaFile("mapping-files", path);
+  toast("Membuka foto…"); const u = await urlSatu(path).catch(() => null);
+  if (!u) return alert(online() ? "Foto tidak bisa dibuka: file tidak ditemukan atau akun ini tidak punya akses." : "Foto perlu sinyal.");
+  return zoomFoto(path, u);
+}
 async function zoomFoto(path, src, ubah) { let b; try { b = await (await fetch(src)).blob(); } catch { return toast("Foto perlu sinyal"); } lihatZoom(b, ubah); simpanSk(path, b); }
 // Perubahan sketsa yang sudah terkirim masuk antrean HP dulu (sama seperti foto), lalu dikirim: file baru diunggah, barisnya dialihkan, baru file lama dihapus bila boleh
 // asal = lembar sebelum diubah (dipulihkan bila perubahannya dihapus dari antrean); jejak = kiriman sebelumnya yang mungkin baru saja sampai di server
@@ -11509,8 +11516,8 @@ async function dbUtamaView(v) {
   if (klien) { try { const { data } = await sb.from("drive_client").select("bucket,path,drive_id").eq("user_id", session.user.id).limit(5000); for (const d of data ?? []) if (d.drive_id) DV[d.bucket + ":" + d.path] = `https://drive.google.com/file/d/${d.drive_id}/view`; } catch {} } // v.129: salinan Drive milik client
   for (const x of Object.values(F).flat()) if (x.file && DV[x.file[0] + ":" + x.file[1]]) x.drive = DV[x.file[0] + ":" + x.file[1]];
   if (!klien) F.MAPPING = [...(mu.data ?? []).filter((m) => m.file_path).map((m) => ({ bh: `${m.tanggal}${m.tim ? " · " + m.tim : ""}`, t: m.created_at, judul: `${m.jenis} · ${m.nama_file}`,
-      ket: `${m.panjang_km > 0 ? fmtNm(m.panjang_km, 2) + " km · " : ""}${m.n_titik ? m.n_titik + " titik · " : ""}${m.status}`, file: ["mapping-files", m.file_path] })),
-    ...(ms.data ?? []).flatMap((s2) => (s2.foto ?? []).map((p, i) => ({ bh: `${s2.tanggal}${s2.tim ? " · " + s2.tim : ""}`, t: s2.tanggal, judul: `Foto stasiun ${s2.kode}${(s2.foto ?? []).length > 1 ? ` (${i + 1})` : ""}`, ket: `${s2.litologi ?? ""} · ${s2.status}`, file: ["mapping-files", p] })))];
+      ket: `${m.panjang_km > 0 ? fmtNm(m.panjang_km, 2) + " km · " : ""}${m.n_titik ? m.n_titik + " titik · " : ""}${m.status}`, file: ["mapping-files", m.file_path], buka: () => bukaFileMapping(m.file_path) })),
+    ...(ms.data ?? []).flatMap((s2) => (s2.foto ?? []).map((p, i) => ({ bh: `${s2.tanggal}${s2.tim ? " · " + s2.tim : ""}`, t: s2.tanggal, judul: `Foto stasiun ${s2.kode}${(s2.foto ?? []).length > 1 ? ` (${i + 1})` : ""}`, ket: `${s2.litologi ?? ""} · ${s2.status}`, file: ["mapping-files", p], buka: () => bukaFileMapping(p) })))];
   if (klien) delete F.ARSIP; // v.119: client tidak melihat folder Arsip formulir lapangan
   const GAL = { MAPPING: mu.galat || ms.galat, DDR: ddr.galat, LOGGING: lg.galat, KIRIM: kp.galat, BA: ba.galat, CORE: cp.galat, AKTIVITAS: ev.galat, ARSIP: fp.galat };
   const DF = {}; for (const f of df.data ?? []) if (!DF[f.kunci] || f.user_id) DF[f.kunci] = f.url;
