@@ -8,6 +8,25 @@ let _cekSesi = 0;
 // v.231: batas waktu permintaan — pada "sinyal semu" (HP merasa online tetapi server tidak menjawab) permintaan menggantung selamanya,
 // sehingga sesi login tidak pulih dan antrean macet sampai aplikasi ditutup. Unggah foto diberi waktu lebih panjang; Edge Function (AI) tidak dibatasi.
 const batasPermintaan = (u, cara) => /\/auth\/v1\//.test(u) ? 15e3 : /\/storage\/v1\//.test(u) ? 300e3 : /\/rest\/v1\//.test(u) ? (cara === "GET" ? 45e3 : 60e3) : 0;
+// v.253: server hanya memberi paling banyak 1.000 baris per permintaan, sisanya hilang tanpa pesan galat (mis. .limit(5000) → 1.000 baris pertama,
+// sehingga panjang coring di BA stop bor lebih kecil daripada DDR). Permintaan baca dengan limit > 1.000 sekarang diambil per halaman lalu digabung.
+const BARIS_SERVER = 1000;
+const ambilPenuh = async (input, init, r) => {
+  let u; try { u = new URL(String(input?.url ?? input)); } catch { return r; }
+  const batas = +(u.searchParams.get("limit") ?? 0), cara = init?.method ?? input?.method ?? "GET";
+  if (!r.ok || cara !== "GET" || !/\/rest\/v1\//.test(u.pathname) || !(batas > BARIS_SERVER)) return r;
+  const awal = +(u.searchParams.get("offset") ?? 0), semua = await r.clone().json().catch(() => null);
+  if (!Array.isArray(semua) || semua.length !== BARIS_SERVER) return r;
+  while (semua.length < batas) {
+    const minta = Math.min(BARIS_SERVER, batas - semua.length);
+    u.searchParams.set("offset", awal + semua.length); u.searchParams.set("limit", minta);
+    const ambil = () => fetch(u.href, { ...init, ...(AbortSignal.timeout && !init?.signal ? { signal: AbortSignal.timeout(45e3) } : {}) });
+    let h = await ambil().catch(() => null); if (!h?.ok) h = await ambil(); // satu kali coba ulang; bila tetap gagal, galatnya diteruskan (bukan data sepotong)
+    if (!h.ok) return h;
+    const isi = await h.json(); semua.push(...isi); if (isi.length < minta) break;
+  }
+  return new Response(JSON.stringify(semua), { status: 200, headers: { "content-type": "application/json", "content-range": `${awal}-${awal + semua.length - 1}/*` } });
+};
 const fetchJaga = async (input, init) => {
   const ms = init?.signal ? 0 : batasPermintaan(String(input?.url ?? input), init?.method ?? input?.method ?? "GET");
   const r = await fetch(input, ms && AbortSignal.timeout ? { ...init, signal: AbortSignal.timeout(ms) } : init);
@@ -20,7 +39,7 @@ const fetchJaga = async (input, init) => {
       if (navigator.onLine) { session = null; try { localStorage.setItem("pesanLogin", "Sesi Anda sudah habis. Silakan masuk lagi."); } catch {} render(); }
     } catch {} }, 0);
   }
-  return r;
+  return ambilPenuh(input, init, r);
 };
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true }, global: { fetch: fetchJaga } });
 const $ = (s, el = document) => el.querySelector(s);
@@ -498,7 +517,7 @@ function setZona(lat, lon) { const z = zonaKoordinat(lat, lon); if (z) { zonaGPS
 const zonaProyekP = (async () => { try { const { data } = await sb.rpc("zona_proyek"); if (JAM_ZONA[data]) { ZP = data; try { localStorage.setItem("zonaProyek", data); } catch {} if (!zonaGPS) TZ = data; } } catch {} return ZP ?? TZ; })();
 // saat aplikasi dibuka: bila izin lokasi sudah diberikan, ambil posisi kasar sekali untuk menentukan zona (tanpa memunculkan permintaan izin)
 try { navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") navigator.geolocation.getCurrentPosition((p) => setZona(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600e3 }); }).catch(() => {}); } catch {}
-const APP_VERSION = "2027-01-02.252";
+const APP_VERSION = "2027-01-02.253";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
     const cek = () => reg.update().catch(() => {});
@@ -1193,7 +1212,7 @@ async function dataView(v) {
   v.innerHTML = `<div class="card" id="ddrLog"></div><div class="card"><h2>Data tersimpan & hasil cek</h2><div class="row"><select id="bh"><option value="">Memuat daftar titik…</option></select><button id="go" style="flex:0">Tampilkan</button></div><div id="dout"></div></div>`;
   // Dropdown titik yang sudah masuk database (conto logging / lubang dibor), terbaru dipilih otomatis
   (async () => {
-    const [{ data: H }, { data: G }, { data: DB }] = await Promise.all([sb.from("v_dash_hole").select("bhid,jumlah_conto"), sb.from("v_logging_lubang").select("bhid,kedalaman_bor,status"), sb.from("v_ddr_baris").select("bhid").limit(5000)]);
+    const [{ data: H }, { data: G }, { data: DB }] = await Promise.all([sb.from("v_dash_hole").select("bhid,jumlah_conto"), sb.from("v_logging_lubang").select("bhid,kedalaman_bor,status"), sb.from("v_ddr_baris").select("bhid").order("tanggal").order("rig").order("dari_m").limit(5000)]);
     const A = {}; for (const h of H ?? []) A[h.bhid] = { ...A[h.bhid], conto: +h.jumlah_conto || 0 };
     for (const g of G ?? []) A[g.bhid] = { ...A[g.bhid], dalam: g.kedalaman_bor, st: g.status };
     for (const x of DB ?? []) A[x.bhid] = { conto: 0, ...A[x.bhid] };
@@ -2306,7 +2325,7 @@ async function isiSusulan(tok, mulai) {
   const dari = new Date(Date.now() - 30 * 864e5).toLocaleDateString("en-CA", { timeZone: TZ });
   const [{ data: E }, { data: D }] = await Promise.all([
     sb.from("v_drill_event_qc").select("bhid,rig,event_type,tanggal,captured_at").gte("tanggal", dari).not("bhid", "is", null).limit(5000),
-    sb.from("v_ddr_baris").select("bhid,rig,tanggal").gte("tanggal", dari).not("bhid", "is", null).limit(5000)]);
+    sb.from("v_ddr_baris").select("bhid,rig,tanggal").gte("tanggal", dari).not("bhid", "is", null).order("tanggal").order("rig").order("dari_m").limit(5000)]);
   if (tok !== progView.tok || !$("#susulan")) return;
   const H = {}, akhirRig = {};
   const catat = (bh, rig, tgl, w, ev) => { const h = (H[bh] ??= { bhid: bh, rig, akhir: "", ev: new Set() }); if (`${tgl}|${w}` > h.akhir) { h.akhir = `${tgl}|${w}`; h.rig = rig || h.rig; h.tgl = tgl; }
@@ -3702,7 +3721,7 @@ async function dashView(v) {
   ]);
   // Redrill (v.15): statistik per lubang memakai lubang AKTIF (lubang lama yang sudah di-redrill tidak dihitung); meter redrill & meter lubang lama ditampilkan terpisah
   const RDR = await petaRedrill().catch(() => ({}));
-  const { data: VB } = await sb.from("v_ddr_baris").select("bhid,meter,tanggal,rig").gte("tanggal", st.from).lte("tanggal", st.to).limit(5000);
+  const { data: VB } = await sb.from("v_ddr_baris").select("bhid,meter,tanggal,rig").gte("tanggal", st.from).lte("tanggal", st.to).order("tanggal").order("rig").order("dari_m").limit(5000);
   if (basi()) return;
   // v.56: bila rig dipilih, statistik per lubang (histogram recovery, tebal zona, KPI lubang) hanya lubang yang dibor rig itu pada periode ini (dari DDR)
   const bhRig = st.rig ? new Set((VB ?? []).filter((x) => String(x.rig ?? "").toUpperCase() === st.rig.toUpperCase()).map((x) => x.bhid)) : null, okRig = (h) => !bhRig || bhRig.has(h.bhid);
@@ -6638,7 +6657,7 @@ async function waProgresClient(st0) {
     const HL = Object.fromEntries(hl.map((h) => [h.bhid, h])), ST = Object.fromEntries(LB.map((x) => [x.bhid, x]));
     const dalam = (b) => Math.max(0, ...semua.filter((x) => x.bhid === b && x.tgl <= to).map((x) => x.to));
     const rec = (xs) => { const c = xs.filter((x) => x.coring && x.core != null), i = c.reduce((s, x) => s + x.m, 0); return i ? (100 * c.reduce((s, x) => s + x.core, 0)) / i : null; };
-    const stat = (b) => { const s = ST[b]?.status; return s === "EOH" || s === "STB" ? s : HL[b]?.stop_date ? "SELESAI" : "LANJUT"; };
+    const stat = (b) => { const s = ST[b]?.status; return s === "EOH" || s === "STB" ? "EOH" : HL[b]?.stop_date ? "SELESAI" : "LANJUT"; };
     const nConto = (b) => n(HL[b]?.jumlah_conto);
     const L = [`*PROGRES BOR ${harian ? "HARIAN" : "PERIODE"}*`, `*${String(PJ?.nama ?? "Proyek eksplorasi nikel").toUpperCase()}*`, harian ? tglPanjang(to) : `${tglPendek(from)} – ${tglPendek(to)} ${to.slice(0, 4)}`, ""];
     const rigs = [...new Set([...ddPer.map((d) => d.rig), ...per.map((x) => x.rig)])].sort((a, b) => a.localeCompare(b, "id", { numeric: true }));
@@ -6696,7 +6715,7 @@ async function waProgresClient(st0) {
     const HL = Object.fromEntries(hl.map((h) => [h.bhid, h])), ST = Object.fromEntries(LB.map((x) => [x.bhid, x]));
     const dalam = (b) => Math.max(0, ...semua.filter((x) => x.bhid === b).map((x) => x.to));
     const TG = {}; for (const d of dd) if (d.bhid && d.target_m) TG[d.bhid] = +d.target_m;
-    const statusL = (b) => { const s = ST[b]?.status; return s === "EOH" || s === "STB" ? s : HL[b]?.stop_date ? "selesai" : "berjalan"; };
+    const statusL = (b) => { const s = ST[b]?.status; return s === "EOH" || s === "STB" ? "EOH" : HL[b]?.stop_date ? "selesai" : "berjalan"; };
     L.push(`📍 *${harian ? "Hari ini" : "Periode ini"}*`);
     L.push(`• Meter bor: *${fm(mPer)} m*${rigs.length > 1 ? ` (${rigs.map((r) => `${r} ${fm(perRig[r] ?? 0)} m`).join(" · ")})` : ""}`);
     if (!harian) { const hari = new Set(per.map((x) => x.tgl)).size; L.push(`• Hari bor aktif: ${hari} · rata-rata ${hari ? fm(mPer / hari) : "0"} m/hari`); }
@@ -7870,7 +7889,7 @@ const OKV = new Set(["OK", "OK-SW", "MENUNGGU LAB", "MENUNGGU CEK"]);
 async function petaRedrill() {
   if (!online()) return JSON.parse(localStorage.getItem("petaRedrill") || "{}");
   const [{ data: D }, { data: E }, { data: V }] = await Promise.all([sb.from("ddr").select("bhid,lubang_asal").not("lubang_asal", "is", null),
-    sb.from("drill_event").select("bhid,lubang_asal").not("lubang_asal", "is", null), sb.from("v_ddr_baris").select("bhid").ilike("bhid", "%R").limit(5000)]);
+    sb.from("drill_event").select("bhid,lubang_asal").not("lubang_asal", "is", null), sb.from("v_ddr_baris").select("bhid").ilike("bhid", "%R").order("tanggal").order("rig").order("dari_m").limit(5000)]);
   const P = {}; for (const x of [...(D ?? []), ...(E ?? [])]) if (x.lubang_asal && x.bhid && bakuBH(x.lubang_asal) !== x.bhid) P[bakuBH(x.lubang_asal)] = x.bhid;
   for (const x of V ?? []) { const a = asalRedrill(x.bhid); if (a && !P[a]) P[a] = x.bhid; }
   localStorage.setItem("petaRedrill", JSON.stringify(P)); return P;
@@ -9363,7 +9382,7 @@ async function dbView(v) {
   const read = () => ({ ds: $("#ds").value, bh: $("#fb").value.trim().toUpperCase(), bad: $("#fbad").checked, page: st.page, proj: projF, lub: $("#flub").value, rd: RD, rig: $("#frig").value, rigBH: RIGBH[$("#frig").value] ?? [] });
   // v.33: filter Unit rig — sheet yang punya kolom rig difilter langsung; sheet per lubang/conto difilter dengan Hole ID yang dibor rig itu (DDR, progres bor, data lubang)
   let RIGBH = {};
-  if (online()) { const [{ data: a }, { data: b2 }, { data: c }] = await Promise.all([sb.from("v_ddr_baris").select("rig,bhid").limit(5000), sb.from("drill_event").select("rig,bhid").not("bhid", "is", null).limit(5000), sb.from("borehole").select("rigmc_id,bhid")]);
+  if (online()) { const [{ data: a }, { data: b2 }, { data: c }] = await Promise.all([sb.from("v_ddr_baris").select("rig,bhid").order("tanggal").order("rig").order("dari_m").limit(5000), sb.from("drill_event").select("rig,bhid").not("bhid", "is", null).limit(5000), sb.from("borehole").select("rigmc_id,bhid")]);
     const M = {}; for (const x of [...(a ?? []), ...(b2 ?? []), ...(c ?? []).map((y) => ({ rig: y.rigmc_id, bhid: y.bhid }))]) { const r = String(x.rig ?? "").trim().toUpperCase().replace(/\s+/g, " "); if (!r || !x.bhid) continue; (M[r] ??= new Set()).add(x.bhid); }
     RIGBH = Object.fromEntries(Object.entries(M).map(([r, s]) => [r, [...s]]));
     const lama = $("#frig").value, rigs = [...new Set([...Object.keys(RIGBH), ...(myTugas?.rigs ?? [])])].sort(urutBH); try { localStorage.setItem("daftarRig", JSON.stringify(rigs)); } catch {}
@@ -11226,7 +11245,8 @@ async function baView(v) {
     <div class="row" style="flex-wrap:wrap;align-items:flex-end;margin-top:6px"><div style="flex:1 1 130px"><label>BASTP dari</label><input type="date" id="baF"></div><div style="flex:1 1 130px"><label>sampai</label><input type="date" id="baT" value="${todayWIB()}"></div><button id="baBuat2" style="flex:0;white-space:nowrap">+ BASTP</button></div><div id="baE" class="err"></div></div>
     <div class="card"><h3>Berita acara tersimpan</h3><ul class="list" id="baL"><li class="muted">Memuat…</li></ul></div><div id="baEd"></div>`;
   const [{ data: H }, { data: LG }, { data: EV }] = await Promise.all([sb.from("v_dash_hole").select("*"), sb.from("v_logging_lubang").select("bhid,rig,kedalaman_bor,mulai,terakhir_bor"), sb.from("drill_event").select("bhid,status_akhir,depth_to,reason,captured_at").eq("event_type", "SELESAI_BOR").not("status_akhir", "is", null)]);
-  const ddrB = (await sb.from("v_ddr_baris").select("tanggal,rig,bhid,jenis,dari_m,sampai_m,meter,core_m").limit(5000)).data ?? [];
+  const { data: ddrB, error: gDDR } = await sb.from("v_ddr_baris").select("tanggal,rig,bhid,jenis,dari_m,sampai_m,meter,core_m").order("tanggal").order("rig").order("dari_m").limit(20000);
+  if (gDDR || !ddrB) { $("#baE").textContent = `Data DDR tidak terbaca lengkap, jadi BA belum bisa dibuat. Coba buka lagi menu ini. (${gDDR?.message ?? "tanpa data"})`; $("#baL").innerHTML = ""; $("#baBuat").disabled = $("#baBuat2").disabled = true; return; }
   const CL = (await sb.from("v_dh_collar").select("holeid,east,north,rl,coord_source,coord_akurasi_m")).data ?? []; // v.63: koordinat terbaru + akurasi untuk BA
   const RDR = await petaRedrill().catch(() => ({})); // v.65: lubang lama → lubang redrill; BASTP & dokumentasi memakai lubang redrill
   // v.90: wellsite geologist per titik = penanda tangan WELL SITE terbanyak di DDR titik itu (cadangan: pengirim Form Logging)
@@ -11904,7 +11924,7 @@ async function dokWord(html, nama, kabar = () => {}) {
 async function panelDdrLogging(el, pilih) {
   el.innerHTML = `<p class="muted">Memeriksa DDR vs logging…</p>`;
   const [{ data: B, error: e1 }, { data: S, error: e2 }] = await Promise.all([
-    sb.from("v_ddr_baris").select("tanggal,rig,bhid,dari_m,sampai_m,meter").limit(10000),
+    sb.from("v_ddr_baris").select("tanggal,rig,bhid,dari_m,sampai_m,meter").order("tanggal").order("rig").order("dari_m").limit(10000),
     sb.from("sample").select("bhid,depth_from,depth_to").limit(20000)]);
   if (e1 || e2) return (el.innerHTML = `<p class="err">${esc((e1 ?? e2).message)}</p>`);
   const hari = todayWIB(), kemarin = new Date(Date.now() - 864e5).toLocaleDateString("en-CA", { timeZone: TZ });
